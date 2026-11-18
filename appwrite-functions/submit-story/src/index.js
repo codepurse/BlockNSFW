@@ -8,6 +8,15 @@ const DEFAULT_PAGE = 10;                    // approved stories per feed page
 const MAX_PAGE = 50;                        // hard cap per request
 const REPORT_HIDE_THRESHOLD = 3;            // distinct devices needed to auto-hide
 
+// Feature votes ("would you use this?" on ideas the app previews before building
+// them). Anonymous: a vote is the feature, the answer, the app version and a
+// random per-question token that only exists so a changed answer replaces the
+// old one. Stored in their own collection (VOTES_COLLECTION_ID), never alongside
+// stories, and keyed by the token so one phone can't count twice per feature.
+const VOTE_FEATURES = new Set(['witness', 'head_start']); // mirrors FeatureVotes.ALL in the app
+const VOTE_CHOICES = new Set(['yes', 'no']);
+const VOTE_TOKEN = /^[0-9a-f]{32}$/;
+
 // --- Feed cache ------------------------------------------------------------
 // Appwrite bills one database read per document a query returns, and the free
 // plan stops answering at 500K reads a month. In Nov 2026 the feed used all of
@@ -137,6 +146,29 @@ module.exports = async ({ req, res, log, error }) => {
     // --- GET: return the approved feed (public, read-only) -----------------
     if (method === 'GET') {
       const q = req.query || {};
+
+      // ?tally=<feature> → { yes, no } counts. Public on purpose: totals only.
+      if (q.tally) {
+        const votesId = process.env.VOTES_COLLECTION_ID;
+        const feature = String(q.tally);
+        if (!votesId) {
+          return res.json({ ok: false, message: 'Voting is not set up.' }, 503);
+        }
+        if (!VOTE_FEATURES.has(feature)) {
+          return res.json({ ok: false, message: 'Unknown feature.' }, 400);
+        }
+        const counts = {};
+        for (const choice of VOTE_CHOICES) {
+          const page = await databases.listDocuments(dbId, votesId, [
+            Query.equal('feature', feature),
+            Query.equal('choice', choice),
+            Query.limit(1),
+          ]);
+          counts[choice] = page.total;
+        }
+        return res.json({ ok: true, feature, ...counts });
+      }
+
       const limit = Math.min(Math.max(parseInt(q.limit, 10) || DEFAULT_PAGE, 1), MAX_PAGE);
       const offset = Math.max(parseInt(q.offset, 10) || 0, 0);
       const now = Date.now();
@@ -227,6 +259,33 @@ module.exports = async ({ req, res, log, error }) => {
           log(`Cached feed not kept through a like: ${e.message}`);
         }
         return res.json({ ok: true, likes });
+      }
+
+      // Vote on a previewed idea — one record per token, so a changed answer
+      // replaces the old one instead of adding to the count.
+      if (payload.action === 'vote') {
+        const votesId = process.env.VOTES_COLLECTION_ID;
+        if (!votesId) {
+          return res.json({ ok: false, message: 'Voting is not set up.' }, 503);
+        }
+        const feature = String(payload.feature || '');
+        const choice = String(payload.choice || '');
+        const token = String(payload.token || '');
+        if (!VOTE_FEATURES.has(feature) || !VOTE_CHOICES.has(choice) || !VOTE_TOKEN.test(token)) {
+          return res.json({ ok: false, message: 'Invalid vote.' }, 400);
+        }
+        const data = { feature, choice, version: String(payload.version || '').slice(0, 32) };
+        try {
+          await databases.updateDocument(dbId, votesId, token, data);
+        } catch (e) {
+          if (e && e.code === 404) {
+            await databases.createDocument(dbId, votesId, token, data);
+          } else {
+            throw e;
+          }
+        }
+        log(`Vote: ${feature}=${choice}`);
+        return res.json({ ok: true });
       }
 
       // Report a story as inappropriate — deduped per device via reportedBy.
