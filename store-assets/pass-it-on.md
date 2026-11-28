@@ -52,14 +52,14 @@ If you post something, send me the link. I'd love to read it.
 - You never have to show your face or use your real name. An anonymous account is fine.
 - I never share your post, your name or your email without asking you first.
 
-To: support@monolab.dev · Subject: Pass it on · Link to my post · OK to share it without my name?
+To: blocknsfw@monolab.dev · Subject: Pass it on · Link to my post · OK to share it without my name?
 [Send me the link]
 
 04 · THANK YOU (the pine band)
 
 Thank you for passing it on. Someone is looking tonight, and what you write might be what they find.
 
-Alfon, makes BlockNSFW · Questions: support@monolab.dev
+Alfon, makes BlockNSFW · Questions: blocknsfw@monolab.dev
 ```
 
 ## Inside the extension
@@ -92,7 +92,7 @@ The mailto link opens an email with the subject and what to include already
 in it:
 
 ```
-mailto:support@monolab.dev?subject=Pass%20it%20on&body=Link%20to%20my%20post%3A%0A%0AOK%20to%20share%20it%20without%20my%20name%3F%20%28yes%2Fno%29%3A
+mailto:blocknsfw@monolab.dev?subject=Pass%20it%20on&body=Link%20to%20my%20post%3A%0A%0AOK%20to%20share%20it%20without%20my%20name%3F%20%28yes%2Fno%29%3A
 ```
 
 ### Where it shows
