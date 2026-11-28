@@ -599,6 +599,22 @@ test('an offer is words and a last day; anything else is no offer', () => {
     { name: '', title: '', text: 'Words only.', until: '2026-11-13', prices: {} });
 });
 
+test('an offer may name its first day; a first day it can’t read is no offer', () => {
+  assert.deepEqual(Supporter.cleanOffer({ ...OFFER, from: '2026-11-01' }), { ...OFFER, from: '2026-11-01' });
+  for (const from of ['1 November', 20261101, null, '', '2026-11-14']) {
+    assert.equal(Supporter.cleanOffer({ ...OFFER, from }), null, JSON.stringify(from));
+  }
+  assert.equal(Supporter.cleanOffer({ ...OFFER, from: '2026-11-13' }).from, '2026-11-13', 'one day long is fine');
+});
+
+test('an offer with a first day shows from the start of it, not before', () => {
+  const later = { ...OFFER, from: '2026-11-10' };
+  assert.equal(Supporter.activeOffer(new Date(2026, 10, 9, 23, 59).getTime(), later), null);
+  assert.equal(Supporter.activeOffer(new Date(2026, 10, 10, 0, 0).getTime(), later).text, OFFER.text);
+  assert.equal(Supporter.activeOffer(new Date(2026, 10, 13, 23, 59).getTime(), later).text, OFFER.text);
+  assert.equal(Supporter.activeOffer(new Date(2026, 10, 14, 0, 0).getTime(), later), null);
+});
+
 test('an offer says when it ends, and says so on its last day', () => {
   assert.match(Supporter.offerEnds(OFFER, new Date(2026, 9, 14, 9).getTime()), /^until .*13/);
   assert.equal(Supporter.offerEnds(OFFER, new Date(2026, 10, 13, 0, 1).getTime()), 'last day');
@@ -629,6 +645,12 @@ test('an offer shows until the end of its last day, then ends by itself', () => 
   assert.equal(Supporter.activeOffer(new Date(2030, 0, 1).getTime(), { text: 'Broken' }), null);
   const broken = Supporter.activeOffer(lastDay, { text: 'Broken' });
   assert.notEqual(broken && broken.text, 'Broken', 'a broken offer is never shown');
+});
+
+test('the Christmas offer starts on 1 December, not when a November update lands', () => {
+  assert.equal(Supporter.activeOffer(new Date(2026, 10, 28, 12).getTime(), null), null);
+  assert.equal(Supporter.activeOffer(new Date(2026, 10, 30, 23, 59).getTime(), null), null);
+  assert.equal(Supporter.activeOffer(new Date(2026, 11, 1, 0, 0).getTime(), null).name, 'Christmas');
 });
 
 test('the Christmas offer is built in: 45% off Lifetime, through New Year’s Day', () => {

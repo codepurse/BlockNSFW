@@ -77,11 +77,14 @@
     },
     // Christmas 2026: a note from the maker, and the holiday prices. No key,
     // so nothing is kept: it opens on every visit, and its × folds it for
-    // that visit only. It is shown until the end of New Year's Day by this
-    // computer's calendar, the last day of Supporter.OFFER, and not after.
+    // that visit only. It is shown from 1 December to the end of New Year's
+    // Day by this computer's calendar, the same days as Supporter.OFFER, and
+    // the Christmas snow starts the same morning. A store update that lands
+    // in November leaves it hidden until then.
     {
       card: 'holiday-card',
       attr: 'data-holiday-read',
+      from: new Date(2026, 11, 1).getTime(),
       until: new Date(2027, 0, 2).getTime(),
       gone: 'data-holiday-gone'
     },
@@ -100,6 +103,7 @@
 
   WELCOME_CARDS.forEach(function (w) {
     if (w.only && !w.only.test(manifestVersion())) root.setAttribute(w.gone, '');
+    if (w.from && Date.now() < w.from) root.setAttribute(w.gone, '');
     if (w.until && Date.now() >= w.until) root.setAttribute(w.gone, '');
     try {
       if (w.key && w.shows && localStorage.getItem(w.key) === w.shows) root.setAttribute(w.attr, '');

@@ -142,12 +142,38 @@ test('the Christmas note takes Pass It On’s place, which is hidden', () => {
   assert.match(card, /data-store-firefox="https:\/\/addons\.mozilla\.org\//);
 });
 
-test('the Christmas note shows through New Year’s Day, then is gone', () => {
+test('the Christmas note shows from 1 December through New Year’s Day, and not outside it', () => {
   const at = (...day) => load({ version: '2.0.8', now: new Date(...day).getTime() }).atFirstPaint;
-  assert.ok(!('data-holiday-gone' in at(2026, 10, 28, 12)));
+  // An update that lands in November keeps it hidden until the first.
+  assert.ok('data-holiday-gone' in at(2026, 10, 28, 12));
+  assert.ok('data-holiday-gone' in at(2026, 10, 30, 23, 59));
+  assert.ok(!('data-holiday-gone' in at(2026, 11, 1, 0, 0)));
+  assert.ok(!('data-holiday-gone' in at(2026, 11, 24, 12)));
   assert.ok(!('data-holiday-gone' in at(2027, 0, 1, 23, 59)));
   assert.ok('data-holiday-gone' in at(2027, 0, 2, 0, 0));
-  assert.ok(!('data-release-gone' in at(2027, 0, 2, 0, 0)), 'the 2.0 band has its own rule');
+  assert.ok(!('data-release-gone' in at(2026, 10, 28, 12)), 'the 2.0 band has its own rule');
+  assert.ok(!('data-release-gone' in at(2027, 0, 2, 0, 0)));
+});
+
+test('the Christmas note keeps the same days as the Christmas offer and the snow', () => {
+  const Supporter = require('../shared/supporter.js');
+  const sandbox = {};
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'shared', 'season.js'), 'utf8'), sandbox);
+  const Season = sandbox.Season;
+  const shown = (...day) => !('data-holiday-gone' in load({ version: '2.0.8', now: new Date(...day).getTime() }).atFirstPaint);
+  for (const day of [[2026, 10, 30, 23, 59], [2026, 11, 1, 0, 0], [2026, 11, 31, 23, 59], [2027, 0, 1, 23, 59], [2027, 0, 2, 0, 0]]) {
+    const when = new Date(...day);
+    const offer = Supporter.activeOffer(when.getTime(), null);
+    assert.equal(shown(...day), !!(offer && offer.name === 'Christmas'), 'offer on ' + when);
+    assert.equal(shown(...day), Season.inSeason(when), 'snow on ' + when);
+  }
+});
+
+test('outside the note’s days, Warden leads Welcome without the gap kept for the note', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  assert.match(html, /html\[data-holiday-gone\] #holiday-card \{\s*display: none;/);
+  assert.match(html, /html:not\(\[data-holiday-gone\]\) #holiday-card \+ #dev-message-card,/);
+  assert.ok(!/^\s*#holiday-card \+ #dev-message-card,/m.test(html), 'the gap rule is never unconditional');
 });
 
 test('the Christmas note opens on every visit; its × folds it for that visit only', () => {

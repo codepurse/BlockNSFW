@@ -12,10 +12,14 @@ All notable project changes should be documented here going forward.
   is free for everyone, always, and lists the holiday prices: 45% off
   BlockNSFW and Sieve Lifetime, 30% off Warden Pro. It leads Welcome, above
   Warden, and opens on every visit; its × folds it to one line for that
-  visit. It is gone from 2 January 2027. Pass It On is hidden for now.
-- Settings › Supporter shows Lifetime at $49.49 instead of $89.99 through New
-  Year's Day (the built-in offer; the founding offer it replaces ended on
-  13 November).
+  visit. It shows from 1 December, the day the Christmas snow starts, even
+  when 2.0.9 arrives in November, and is gone from 2 January 2027. Pass It
+  On is hidden for now.
+- Settings › Supporter shows Lifetime at $49.49 instead of $89.99 from
+  1 December through New Year's Day (the built-in offer; the founding offer
+  it replaces ended on 13 November). An offer may now name its first day
+  (`from`, in `Supporter.OFFER` or version.json's `offer`), so one can ship
+  before it starts.
 
 ### Changed
 

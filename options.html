@@ -1603,8 +1603,9 @@
       padding: 14px var(--space-5);
     }
     /* The Christmas note leads the Welcome section, then Warden; the bands
-       under it keep a gap, and What's New, after the last band, a wider one. */
-    #holiday-card + #dev-message-card,
+       under it keep a gap, and What's New, after the last band, a wider one.
+       Outside the note's days Warden leads, flush with the section head. */
+    html:not([data-holiday-gone]) #holiday-card + #dev-message-card,
     #dev-message-card + #release-card {
       margin-top: var(--space-4);
     }
@@ -3924,9 +3925,10 @@
         <!-- Christmas 2026: a note from the maker, and the holiday prices. It
              leads Welcome, above Warden, and took Pass It On's place, which is
              hidden below. It opens on every visit; its × folds it for that
-             visit only. From 2 January 2027 it isn't shown (options-layout.js).
-             The Lifetime price Settings › Supporter shows is Supporter.OFFER
-             (shared/supporter.js), which ends the same day. -->
+             visit only. It shows from 1 December 2026; from 2 January 2027 it
+             isn't shown (options-layout.js). The Lifetime price Settings ›
+             Supporter shows is Supporter.OFFER (shared/supporter.js), which
+             starts and ends on the same days. -->
         <div class="welcome-card band-pine" id="holiday-card">
           <button type="button" class="welcome-strip" data-welcome="open">
             <span class="welcome-strip-title">Merry Christmas<svg class="holiday-strip-star" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 1.5l2.4 5.8 6.3.5-4.8 4.1 1.5 6.1L10 14.7 4.6 18l1.5-6.1-4.8-4.1 6.3-.5z" /></svg></span>

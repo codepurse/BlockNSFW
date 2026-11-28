@@ -43,9 +43,10 @@ In `shared/supporter.js`:
 - [ ] Each plan's `url` is its live checkout link, and Lifetime's `url` is
       filled in (a plan without a link stays hidden)
 - [ ] The prices in `PLANS` match Polar's, and `OFFER` is null or has the
-      right end date
+      right first day (`from`, if it ships early) and end date, the same days
+      as the Polar discount
 - [ ] An offer in `data/version.json` (`offer`) matches the Polar discount
-      preset on the checkout links: same prices, same last day. Starting or
+      preset on the checkout links: same prices, same first and last day. Starting or
       ending an offer is a push of that file plus the Polar change, not a
       release
 - [ ] `grep -n "sandbox" shared/supporter.js` shows only three lines: the

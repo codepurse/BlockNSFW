@@ -105,18 +105,22 @@
   //     Settings heads the plans with it: the name and the last day small,
   //     the title large, the text under it. The sidebar's Supporter entry
   //     says the name and the last day too. `name`, `title` and `prices` are
-  //     optional; each price must be lower than the plan's own.
+  //     optional; each price must be lower than the plan's own. `from`
+  //     ("2026-12-01") is optional too: the first day, for an offer that
+  //     ships before it starts.
   // OFFER is the same thing built in, for an offer that ships with a release;
-  // one from version.json wins. Settings drops either by itself once its
-  // last day has passed. null for none.
-  // Christmas 2026: 45% off Lifetime through New Year's Day, as the
-  // Christmas note on Settings › Welcome says. Its Polar discount has to be
-  // on the Lifetime checkout link for the same days. 45% off $89.99 is
-  // $40.4955 off; $49.49 assumes Polar rounds that to $40.50.
+  // one from version.json wins. Settings shows either only from its first
+  // day, and drops it by itself once its last day has passed. null for none.
+  // Christmas 2026: 45% off Lifetime from 1 December through New Year's Day,
+  // the days the Christmas note on Settings › Welcome shows and says it.
+  // Its Polar discount has to be on the Lifetime checkout link for the same
+  // days. 45% off $89.99 is $40.4955 off; $49.49 assumes Polar rounds that
+  // to $40.50.
   var OFFER = {
     name: 'Christmas',
     title: '45% off Lifetime',
     text: 'A small gift for the holidays, and my thanks. Blocking stays free for everyone, always.',
+    from: '2026-12-01',
     until: '2027-01-01',
     prices: { lifetime: '$49.49' }
   };
@@ -720,21 +724,30 @@
     var name = words(raw.name, 40);
     var title = words(raw.title, 80);
     if (!text || name === null || title === null) return null;
-    if (typeof raw.until !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.until)) return null;
+    var day = /^\d{4}-\d{2}-\d{2}$/;
+    if (typeof raw.until !== 'string' || !day.test(raw.until)) return null;
+    if (raw.from !== undefined && (typeof raw.from !== 'string' || !day.test(raw.from) || raw.from > raw.until)) return null;
     var given = raw.prices && typeof raw.prices === 'object' ? raw.prices : {};
     var prices = {};
     PLANS.forEach(function (p) {
       var now = amountOf(given[p.id]);
       if (now > 0 && now < amountOf(p.price)) prices[p.id] = given[p.id];
     });
-    return { name: name, title: title, text: text, until: raw.until, prices: prices };
+    var offer = { name: name, title: title, text: text, until: raw.until, prices: prices };
+    if (raw.from !== undefined) offer.from = raw.from;
+    return offer;
   }
 
   // The offer to show now: the one from version.json, else the built-in
-  // one, until the end of its last day, by this computer's calendar.
+  // one, from the start of its first day to the end of its last, by this
+  // computer's calendar.
   function activeOffer(now, remote) {
     var offer = cleanOffer(remote) || cleanOffer(OFFER);
     if (!offer) return null;
+    if (offer.from) {
+      var f = offer.from.split('-').map(Number);
+      if (now < new Date(f[0], f[1] - 1, f[2]).getTime()) return null;
+    }
     var d = offer.until.split('-').map(Number);
     return now < new Date(d[0], d[1] - 1, d[2] + 1).getTime() ? offer : null;
   }
