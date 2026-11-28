@@ -332,6 +332,12 @@
     els.offOwn.addEventListener('input', clearOwnError);
     renderOffLock();
 
+    // Hard to remove: Extension Guard is a Windows app, so any other computer
+    // gets the locks that work there instead of its download.
+    if (self.Platform) {
+      try { self.Platform.apply(document, await self.Platform.detect(browserAPI, navigator.userAgent)); } catch (_) {}
+    }
+
     // Copy buttons for the device-level resolver addresses. The label reads
     // "Copied" for a moment; the live region says which addresses.
     document.querySelectorAll('.copy-btn').forEach((btn) => {

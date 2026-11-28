@@ -2844,10 +2844,14 @@ function setStatusWord(el, word, on) {
 // Security › Hard to remove. Extension Guard (a separate Windows app)
 // installs BlockNSFW by browser policy, and the browser then reports the
 // install type as "admin": Remove and Turn off are greyed out. getSelf needs
-// no permission, in Chrome or Firefox.
+// no permission, in Chrome or Firefox. Off Windows the group says the Guard
+// isn't there and names what works instead (shared/platform.js).
 async function renderGuardStatus() {
   const badge = $('guard-status');
   if (!badge) return;
+  if (typeof Platform !== 'undefined') {
+    try { Platform.apply(document, await Platform.detect(browserAPI, navigator.userAgent)); } catch (_) {}
+  }
   let type = '';
   try {
     if (browserAPI && browserAPI.management && typeof browserAPI.management.getSelf === 'function') {

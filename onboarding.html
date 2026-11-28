@@ -263,13 +263,33 @@
         </div>
       </section>
 
-      <!-- Step 4: Desktop Guard -->
+      <!-- Step 4: Hard to remove. Extension Guard runs only on Windows, so
+           data-os shows its download there and, on any other computer, the
+           locks that work there (shared/platform.js). -->
       <section class="step" data-step="4" hidden>
-        <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">04</span> / 05 · Desktop Guard</p>
+        <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">04</span> / 05 · Hard to remove</p>
         <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 4 of 5: </span>Make BlockNSFW hard to remove.</h1>
-        <p class="lede">Anyone can remove or turn off this extension from the browser in two clicks. Extension Guard, a free app for Windows, closes that gap.</p>
+        <p class="lede" data-os="win">Anyone can remove or turn off this extension from the browser in two clicks. Extension Guard, a free app for Windows, closes that gap.</p>
+        <p class="lede" data-os="other" hidden>Anyone can remove or turn off this extension from the browser in two clicks. Extension Guard, the app that closes that gap, runs only on Windows for now. Here’s what works on <span class="os-name">this computer</span>.</p>
         <div class="step-body">
-          <ul class="rows rows-closed">
+          <ul class="rows rows-closed" data-os="other" hidden>
+            <li class="row">
+              <div class="row-text">
+                <span class="row-label">Lock the extensions page</span>
+                <p class="row-desc">With a PIN set (step 3), Settings › Security can make the browser’s extensions page ask for it, so BlockNSFW can’t be turned off there without it.</p>
+              </div>
+            </li>
+            <li class="row">
+              <div class="row-text">
+                <span class="row-label">Lock it in by policy</span>
+                <p class="row-desc">If you look after this computer, the browser’s policy can install BlockNSFW for everyone, which greys out Remove and Turn off. It’s the lock Extension Guard sets on Windows.</p>
+              </div>
+            </li>
+          </ul>
+
+          <p class="aside" data-os="other" hidden>BlockNSFW itself works the same on <span class="os-name">this computer</span>. Only Extension Guard is Windows-only.</p>
+
+          <ul class="rows rows-closed" data-os="win">
             <li class="row">
               <div class="row-text">
                 <span class="row-label">Remove and Turn off are greyed out</span>
@@ -290,7 +310,7 @@
             </li>
           </ul>
 
-          <p class="aside"><a class="link" href="https://github.com/codepurse/extension-guard/releases/latest" target="_blank" rel="noopener noreferrer">Get Extension Guard</a>. Free and open source, for Windows. It isn’t signed yet, so Windows may say it’s from an unknown publisher: choose More info, then Run anyway.</p>
+          <p class="aside" data-os="win"><a class="link" href="https://github.com/codepurse/extension-guard/releases/latest" target="_blank" rel="noopener noreferrer">Get Extension Guard</a>. Free and open source, for Windows. It isn’t signed yet, so Windows may say it’s from an unknown publisher: choose More info, then Run anyway.</p>
         </div>
       </section>
 
@@ -375,6 +395,7 @@
 
   <script src="shared/pin-hash.js"></script>
   <script src="shared/off-lock.js"></script>
+  <script src="shared/platform.js"></script>
   <script src="onboarding.js"></script>
 </body>
 </html>

@@ -30,6 +30,21 @@ All notable project changes should be documented here going forward.
   - **Whole site instead** puts just the site name in the field.
   - Long paths keep their first part and their last two
     (`shortWhitelistPath`, `whitelistScopeHint` in `shared/validate-domain.js`).
+- **Hard to remove says what works on Linux and Mac.** Extension Guard, the
+  app that locks BlockNSFW into the browser, runs only on Windows, but setup
+  step 4 and Settings › Security offered its download on every computer as
+  "a free app for Windows". A store review from Chromium on Ubuntu
+  (2026-11-28) read that as BlockNSFW itself being Windows-only.
+  - On any computer but Windows, both places now say the Guard is
+    Windows-only for now and that BlockNSFW works the same there, and name
+    the two locks that do work: the extensions page lock, and the browser's
+    own install policy (ExtensionInstallForcelist, or ExtensionSettings in
+    Firefox). The download and its "unknown publisher" hint show on Windows
+    only.
+  - The computer comes from `runtime.getPlatformInfo`, then the user agent;
+    with neither, the Windows copy stays (`shared/platform.js`).
+  - Setup step 4 is labelled "Hard to remove", like Settings, instead of
+    "Desktop Guard".
 
 ### Fixed
 
