@@ -35,7 +35,7 @@ function card() {
 }
 
 // Runs options-layout.js once, as a page load would, and returns what it left.
-function load({ version = '1.8.0', stored = {} } = {}) {
+function load({ version = '1.8.0', stored = {}, now = null } = {}) {
   const attrs = {};
   const root = {
     getAttribute: (n) => (n in attrs ? attrs[n] : null),
@@ -44,7 +44,7 @@ function load({ version = '1.8.0', stored = {} } = {}) {
     hasAttribute: (n) => n in attrs
   };
   const store = Object.assign({}, stored);
-  const cards = { 'release-card': card(), 'pass-card': card(), 'dev-message-card': card(), 'whats-new-card': card() };
+  const cards = { 'release-card': card(), 'holiday-card': card(), 'pass-card': card(), 'dev-message-card': card(), 'whats-new-card': card() };
   const meta = element();
   // Attributes as they stood once the <head> script had run, before any
   // listener: what the first paint sees.
@@ -69,6 +69,13 @@ function load({ version = '1.8.0', stored = {} } = {}) {
     },
     chrome: { runtime: { getManifest: () => ({ version }) } }
   };
+  // A fixed moment, by this computer's calendar, for what ends on a date.
+  if (now !== null) {
+    context.Date = class extends Date {
+      constructor(...args) { super(...(args.length ? args : [now])); }
+      static now() { return now; }
+    };
+  }
   vm.runInNewContext(SOURCE, context);
   return { attrs, atFirstPaint, store, cards, meta };
 }
@@ -111,11 +118,49 @@ test('the banner opens on every visit, whatever an earlier build stored', () => 
   assert.ok(!('data-dev-message-read' in atFirstPaint));
 });
 
-test('the Warden banner is the first row of Welcome, above the 2.0 card, Pass It On and What’s New', () => {
+test('the Christmas note is the first row of Welcome, above Warden, the 2.0 card, Pass It On and What’s New', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   const section = html.slice(html.indexOf('id="section-welcome"'), html.indexOf('id="section-protection"'));
   const order = [...section.matchAll(/<div class="welcome-card[^"]*" id="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['dev-message-card', 'release-card', 'pass-card', 'whats-new-card']);
+  assert.deepEqual(order, ['holiday-card', 'dev-message-card', 'release-card', 'pass-card', 'whats-new-card']);
+});
+
+test('the Christmas note takes Pass It On’s place, which is hidden', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  assert.match(html, /<div class="welcome-card band-pine" id="pass-card" hidden>/);
+  assert.match(html, /<div class="welcome-card band-pine" id="holiday-card">/);
+  const start = html.indexOf('id="holiday-card"');
+  const card = html.slice(start, html.indexOf('id="pass-card"', start));
+  assert.match(card, /Merry Christmas, and happy holidays\./);
+  assert.match(card, /Blocking is free for everyone, and it always will be\./);
+  for (const offer of [/BlockNSFW[\s\S]*?Lifetime[\s\S]*?45% off/, /Sieve[\s\S]*?Lifetime[\s\S]*?45% off/, /Warden[\s\S]*?Pro[\s\S]*?30% off/]) {
+    assert.match(card, offer);
+  }
+  assert.match(card, /a note from the maker · 45% off Lifetime · 30% off Warden Pro/, 'the folded strip says it too');
+  assert.ok(!/\$40 off/.test(card));
+  // Sieve's link is picked per browser, as the sidebar promo's is.
+  assert.match(card, /data-store-firefox="https:\/\/addons\.mozilla\.org\//);
+});
+
+test('the Christmas note shows through New Year’s Day, then is gone', () => {
+  const at = (...day) => load({ version: '2.0.8', now: new Date(...day).getTime() }).atFirstPaint;
+  assert.ok(!('data-holiday-gone' in at(2026, 10, 28, 12)));
+  assert.ok(!('data-holiday-gone' in at(2027, 0, 1, 23, 59)));
+  assert.ok('data-holiday-gone' in at(2027, 0, 2, 0, 0));
+  assert.ok(!('data-release-gone' in at(2027, 0, 2, 0, 0)), 'the 2.0 band has its own rule');
+});
+
+test('the Christmas note opens on every visit; its × folds it for that visit only', () => {
+  const first = load();
+  assert.ok(!('data-holiday-read' in first.atFirstPaint), 'open by default');
+  first.cards['holiday-card'].parts['[data-welcome="ack"]'].click();
+  assert.ok('data-holiday-read' in first.attrs);
+  assert.ok(first.cards['holiday-card'].parts['[data-welcome="open"]'].focused);
+  assert.deepEqual(Object.keys(first.store), [], 'nothing is kept');
+  const later = load({ stored: first.store });
+  assert.ok(!('data-holiday-read' in later.atFirstPaint), 'open again on the next visit');
+  // Whatever an earlier build of this card stored.
+  assert.ok(!('data-holiday-read' in load({ stored: { pblocker_holiday_2026_read: '1' } }).atFirstPaint));
 });
 
 test('the Warden banner says open beta and links to the download', () => {

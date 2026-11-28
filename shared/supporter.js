@@ -109,12 +109,16 @@
   // OFFER is the same thing built in, for an offer that ships with a release;
   // one from version.json wins. Settings drops either by itself once its
   // last day has passed. null for none.
+  // Christmas 2026: 45% off Lifetime through New Year's Day, as the
+  // Christmas note on Settings › Welcome says. Its Polar discount has to be
+  // on the Lifetime checkout link for the same days. 45% off $89.99 is
+  // $40.4955 off; $49.49 assumes Polar rounds that to $40.50.
   var OFFER = {
-    name: 'Founding offer',
-    title: '30% off Yearly and Lifetime',
-    text: 'For our first supporters. A yearly plan keeps this price for as long as you stay.',
-    until: '2026-11-13',
-    prices: { yearly: '$20.99', lifetime: '$62.99' }
+    name: 'Christmas',
+    title: '45% off Lifetime',
+    text: 'A small gift for the holidays, and my thanks. Blocking stays free for everyone, always.',
+    until: '2027-01-01',
+    prices: { lifetime: '$49.49' }
   };
 
   // A store code is asked about again once its receipt is this old, so a

@@ -1432,18 +1432,21 @@
       padding: var(--space-3) 0;
     }
     html[data-release-read] #release-card > :not(.welcome-strip),
+    html[data-holiday-read] #holiday-card > :not(.welcome-strip),
     html[data-pass-read] #pass-card > :not(.welcome-strip),
     html[data-dev-message-read] #dev-message-card > :not(.welcome-strip),
     html[data-whats-new-read] #whats-new-card > :not(.welcome-strip) {
       display: none;
     }
     html[data-release-read] #release-card > .welcome-strip,
+    html[data-holiday-read] #holiday-card > .welcome-strip,
     html[data-pass-read] #pass-card > .welcome-strip,
     html[data-dev-message-read] #dev-message-card > .welcome-strip,
     html[data-whats-new-read] #whats-new-card > .welcome-strip {
       display: flex;
     }
-    html[data-release-gone] #release-card {
+    html[data-release-gone] #release-card,
+    html[data-holiday-gone] #holiday-card {
       display: none;
     }
 
@@ -1599,8 +1602,9 @@
     html[data-dev-message-read] #dev-message-card {
       padding: 14px var(--space-5);
     }
-    /* Warden leads the Welcome section; the bands under it keep a gap, and
-       What's New, after the last band, a wider one. */
+    /* The Christmas note leads the Welcome section, then Warden; the bands
+       under it keep a gap, and What's New, after the last band, a wider one. */
+    #holiday-card + #dev-message-card,
     #dev-message-card + #release-card {
       margin-top: var(--space-4);
     }
@@ -2026,6 +2030,421 @@
     }
     @media (max-width: 640px) {
       #pass-card {
+        padding: var(--space-5);
+      }
+    }
+
+    /* Christmas 2026: a note from the maker, signed by hand, beside a tree
+       woven of stitched hairlines, as the supporter's heart is: a brass star
+       on top, a gold garland a spark runs along now and then, ornaments that
+       warm and cool, and two gifts under it. The holiday prices run across
+       the foot in hairline columns. It sits on the 2.0 band's ink; the pine
+       stays Warden's. The letter rises line by line and the signature writes
+       itself; the tree's rows open from the middle, top to bottom, then the
+       garland is drawn and the star and ornaments come on. From then on the
+       rows drift past each other. Reduced motion gets the finished card,
+       still. It leads Welcome and opens on every visit; options-layout.js
+       folds it for a visit, and ends it after New Year's Day. */
+    #holiday-card {
+      --holiday-ground: var(--color-ink);
+      padding: 30px 32px 26px;
+      border-top: 0;
+      background: var(--holiday-ground);
+      container-type: inline-size;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-scheme="light"]) #holiday-card {
+        --holiday-ground: var(--color-recess-2);
+      }
+    }
+    :root[data-scheme="dark"] #holiday-card {
+      --holiday-ground: var(--color-recess-2);
+    }
+    html[data-holiday-read] #holiday-card {
+      padding: 14px var(--space-5);
+    }
+    #holiday-card .welcome-strip {
+      color: var(--color-on-band);
+    }
+    #holiday-card .welcome-strip-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    #holiday-card .welcome-strip-meta {
+      color: var(--color-on-band-2);
+    }
+    #holiday-card .welcome-strip-open {
+      color: var(--color-on-band);
+    }
+    .holiday-strip-star {
+      width: 13px;
+      height: 13px;
+      fill: var(--color-band-signal);
+    }
+    .holiday-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 232px;
+      grid-template-areas:
+        "letter tree"
+        "gifts gifts";
+      column-gap: 44px;
+      padding-right: var(--space-5);
+    }
+    .holiday-letter {
+      grid-area: letter;
+      min-width: 0;
+      max-width: 36rem;
+    }
+    .holiday-kicker .holiday-name {
+      color: var(--color-band-signal);
+    }
+    .holiday-title {
+      margin-top: var(--space-3);
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 400;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--color-on-band);
+      text-wrap: balance;
+    }
+    /* "Hi, everyone." on a line of its own, the greeting under it. */
+    .holiday-title em {
+      display: block;
+      font-style: italic;
+    }
+    .holiday-title:focus {
+      outline: none;
+    }
+    .holiday-lead {
+      margin-top: 14px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      line-height: 1.5;
+      letter-spacing: -0.005em;
+      color: var(--color-on-band);
+      text-wrap: pretty;
+    }
+    .holiday-text {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--color-on-band-2);
+      text-wrap: pretty;
+    }
+    /* The promise, set apart on a brass rule. */
+    .holiday-promise {
+      margin-top: 14px;
+      padding: 2px 0 2px 14px;
+      border-left: 2px solid var(--color-band-signal);
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-style: italic;
+      line-height: 1.4;
+      color: var(--color-on-band);
+    }
+    .holiday-close {
+      margin-top: 18px;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-style: italic;
+      color: var(--color-on-band-2);
+    }
+    /* Room around the word for the script's swashes, which run past it. */
+    .holiday-sign {
+      display: inline-block;
+      padding: 0 18px 0 2px;
+      font-family: var(--font-signature);
+      font-size: 52px;
+      line-height: 1.05;
+      color: var(--color-on-band);
+      animation: thanks-write 1.7s cubic-bezier(0.55, 0.1, 0.35, 0.95) 1100ms backwards;
+    }
+    .holiday-rise {
+      animation: thanks-rise 700ms var(--ease-out-quint) calc(var(--d, 0) * 110ms) backwards;
+    }
+    .holiday-dismiss {
+      position: absolute;
+      top: var(--space-2);
+      right: var(--space-2);
+      z-index: 1;
+    }
+
+    /* The tree. */
+    .holiday-tree {
+      grid-area: tree;
+      align-self: center;
+      width: 232px;
+    }
+    .holiday-tree svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .tree-row {
+      transform-box: fill-box;
+      transform-origin: center;
+      fill: none;
+      stroke: var(--color-on-band-2);
+      stroke-width: 1.1;
+      opacity: 0.85;
+    }
+    .tree-row.stitch-1 {
+      stroke-dasharray: 24 6;
+      animation: heart-open 600ms var(--ease-out-quint) calc(200ms + var(--i) * 45ms) backwards, heart-drift-1 7s linear infinite;
+    }
+    .tree-row.stitch-2 {
+      stroke-dasharray: 34 8;
+      animation: heart-open 600ms var(--ease-out-quint) calc(200ms + var(--i) * 45ms) backwards, heart-drift-2 9s linear infinite;
+    }
+    .tree-row.stitch-3 {
+      stroke-dasharray: 16 5;
+      animation: heart-open 600ms var(--ease-out-quint) calc(200ms + var(--i) * 45ms) backwards, heart-drift-3 6s linear infinite;
+    }
+    .tree-row.drift-back {
+      animation-direction: normal, reverse;
+    }
+    .tree-row.tree-trunk {
+      stroke-width: 1.4;
+      opacity: 1;
+      animation: heart-open 600ms var(--ease-out-quint) calc(200ms + var(--i) * 45ms) backwards;
+    }
+    .tree-floor {
+      stroke: var(--color-band-rule);
+      stroke-width: 1;
+    }
+    .tree-gifts {
+      animation: tree-fade 900ms var(--ease-out-quint) 1500ms backwards;
+    }
+    .tree-gift {
+      fill: var(--holiday-ground);
+      stroke: var(--color-on-band-2);
+      stroke-width: 1;
+    }
+    .tree-ribbon {
+      fill: none;
+      stroke: var(--color-band-signal);
+      stroke-width: 1.2;
+      stroke-linejoin: round;
+    }
+    .tree-garland {
+      fill: none;
+      stroke: var(--color-band-signal);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-dasharray: 340;
+      animation: tree-draw 1.6s cubic-bezier(0.45, 0.05, 0.3, 1) 1500ms backwards;
+    }
+    .tree-spark {
+      fill: none;
+      stroke: var(--color-on-band);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-dasharray: 18 520;
+      stroke-dashoffset: 18;
+      animation: tree-spark 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) 3600ms infinite backwards;
+    }
+    /* The ornaments sit in a ring of the band's own ground, so the rows
+       behind them part around them. */
+    .tree-bauble {
+      stroke: var(--holiday-ground);
+      stroke-width: 2.4;
+      paint-order: stroke;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: tree-pop 500ms var(--ease-out-quint) calc(2400ms + var(--o) * 90ms) backwards, tree-warm 4s ease-in-out calc(3600ms + var(--o) * 370ms) infinite alternate;
+    }
+    .bauble-brass {
+      fill: var(--color-band-signal);
+    }
+    .bauble-snow {
+      fill: var(--color-on-band);
+    }
+    .tree-star {
+      fill: var(--color-band-signal);
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: tree-star 900ms var(--ease-out-quint) 2700ms backwards;
+    }
+    .tree-rays {
+      fill: none;
+      stroke: var(--color-band-signal);
+      stroke-width: 1;
+      stroke-linecap: round;
+      animation: tree-fade 600ms ease-out 3300ms backwards, tree-twinkle 3.2s ease-in-out 3900ms infinite alternate;
+    }
+    @keyframes tree-fade {
+      from { opacity: 0; }
+    }
+    @keyframes tree-draw {
+      from { stroke-dashoffset: 340; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes tree-spark {
+      0% { stroke-dashoffset: 18; }
+      70%, 100% { stroke-dashoffset: -340; }
+    }
+    @keyframes tree-pop {
+      from { opacity: 0; transform: scale(0); }
+    }
+    @keyframes tree-warm {
+      from { opacity: 1; }
+      to { opacity: 0.55; }
+    }
+    @keyframes tree-star {
+      from { opacity: 0; transform: translateY(-6px) rotate(-72deg); }
+    }
+    @keyframes tree-twinkle {
+      from { opacity: 1; }
+      to { opacity: 0.2; }
+    }
+
+    /* The holiday prices: three hairline columns, each a way through. */
+    .holiday-gifts {
+      grid-area: gifts;
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid var(--color-band-rule);
+    }
+    .holiday-gifts-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-4);
+    }
+    .band-pine .holiday-gifts-label {
+      color: var(--color-band-signal);
+    }
+    .holiday-gift-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 12px;
+    }
+    .holiday-gift-list > li {
+      min-width: 0;
+      border-left: 1px solid var(--color-band-rule);
+    }
+    .holiday-gift-list > li:first-child {
+      border-left: 0;
+    }
+    .holiday-gift {
+      display: grid;
+      grid-template-areas:
+        "name"
+        "plan"
+        "off";
+      justify-items: start;
+      height: 100%;
+      padding: 4px 20px 6px;
+      color: var(--color-on-band);
+      text-decoration: none;
+    }
+    .holiday-gift-list > li:first-child .holiday-gift {
+      padding-left: 0;
+    }
+    .holiday-gift-name {
+      grid-area: name;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      line-height: 1.3;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+    }
+    .holiday-gift-name .icon {
+      color: var(--color-on-band-2);
+    }
+    .holiday-gift-plan {
+      grid-area: plan;
+      margin-top: 2px;
+    }
+    .holiday-gift-off {
+      grid-area: off;
+      margin-top: 10px;
+      font-family: var(--font-display);
+      font-size: 32px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--color-band-signal);
+    }
+    .holiday-gift:hover .holiday-gift-name {
+      text-decoration-line: underline;
+    }
+    .holiday-gift:hover .holiday-gift-name .icon {
+      color: var(--color-on-band);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #holiday-card,
+      #holiday-card * {
+        animation: none !important;
+      }
+      .tree-spark {
+        display: none;
+      }
+    }
+    /* A little narrower: a smaller tree, still beside the letter. */
+    @container (max-width: 54rem) {
+      .holiday-band {
+        grid-template-columns: minmax(0, 1fr) 176px;
+        column-gap: 32px;
+      }
+      .holiday-tree {
+        width: 176px;
+      }
+    }
+    /* Too narrow for the tree beside the letter: it stands under it. */
+    @container (max-width: 40rem) {
+      .holiday-band {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          "letter"
+          "tree"
+          "gifts";
+        padding-right: 0;
+      }
+      .holiday-tree {
+        justify-self: center;
+        width: 184px;
+        margin-top: 24px;
+      }
+    }
+    /* Too narrow for three columns: one row each, the price at the right. */
+    @container (max-width: 34rem) {
+      .holiday-gift-list {
+        grid-template-columns: minmax(0, 1fr);
+        margin-top: 4px;
+      }
+      .holiday-gift-list > li {
+        border-left: 0;
+        border-top: 1px solid var(--color-band-rule);
+      }
+      .holiday-gift-list > li:first-child {
+        border-top: 0;
+      }
+      .holiday-gift,
+      .holiday-gift-list > li:first-child .holiday-gift {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "name off"
+          "plan off";
+        align-items: center;
+        padding: 10px 0;
+      }
+      .holiday-gift-off {
+        margin-top: 0;
+        font-size: 26px;
+      }
+    }
+    @media (max-width: 640px) {
+      #holiday-card {
         padding: var(--space-5);
       }
     }
@@ -3502,6 +3921,103 @@
           <p class="section-desc">What’s new in this version, and where to start.</p>
         </header>
 
+        <!-- Christmas 2026: a note from the maker, and the holiday prices. It
+             leads Welcome, above Warden, and took Pass It On's place, which is
+             hidden below. It opens on every visit; its × folds it for that
+             visit only. From 2 January 2027 it isn't shown (options-layout.js).
+             The Lifetime price Settings › Supporter shows is Supporter.OFFER
+             (shared/supporter.js), which ends the same day. -->
+        <div class="welcome-card band-pine" id="holiday-card">
+          <button type="button" class="welcome-strip" data-welcome="open">
+            <span class="welcome-strip-title">Merry Christmas<svg class="holiday-strip-star" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 1.5l2.4 5.8 6.3.5-4.8 4.1 1.5 6.1L10 14.7 4.6 18l1.5-6.1-4.8-4.1 6.3-.5z" /></svg></span>
+            <span class="welcome-strip-meta">a note from the maker · 45% off Lifetime · 30% off Warden Pro</span>
+            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
+          </button>
+          <div class="holiday-band">
+            <div class="holiday-letter">
+              <p class="meta holiday-kicker holiday-rise"><span class="holiday-name">Merry Christmas</span> · a note from the maker</p>
+              <h3 class="holiday-title holiday-rise" style="--d: 1" data-welcome="heading" tabindex="-1">Hi, everyone. <em>Merry Christmas, and happy holidays.</em></h3>
+              <p class="holiday-lead holiday-rise" style="--d: 2">I hope you’re doing well, truly. Every day you’ve stayed away from porn is yours, and every hard moment you waited out counts, even the ones nobody saw. If this year had harder days too, you’re still here, still trying, and that means more than you know.</p>
+              <p class="holiday-text holiday-rise" style="--d: 3">From the bottom of my heart, thank you for using BlockNSFW. You’re the reason I keep making it.</p>
+              <p class="holiday-promise holiday-rise" style="--d: 4">Blocking is free for everyone, and it always will be.</p>
+              <p class="holiday-text holiday-rise" style="--d: 5">I hope this December brings you rest, warmth and people who are good to you, and that the new year is gentle with you.</p>
+              <p class="holiday-close holiday-rise" style="--d: 6">With love,</p>
+              <p class="holiday-sign">Monolab</p>
+            </div>
+            <!-- A tree woven of stitched hairlines, like the supporter's heart:
+                 a brass star, a gold garland, ornaments and two gifts. -->
+            <div class="holiday-tree" aria-hidden="true">
+              <svg viewBox="0 -4 240 244" focusable="false">
+                <path class="tree-row stitch-1" style="--i: 0" d="M111.8 38H128.2" />
+                <path class="tree-row stitch-2 drift-back" style="--i: 1" d="M106.2 45H133.8" />
+                <path class="tree-row stitch-3" style="--i: 2" d="M100.6 52H139.4" />
+                <path class="tree-row stitch-1 drift-back" style="--i: 3" d="M95 59H145" />
+                <path class="tree-row stitch-2" style="--i: 4" d="M89.4 66H150.6" />
+                <path class="tree-row stitch-3 drift-back" style="--i: 5" d="M83.8 73H156.2" />
+                <path class="tree-row stitch-1" style="--i: 6" d="M78.2 80H161.8" />
+                <path class="tree-row stitch-2 drift-back" style="--i: 7" d="M72.6 87H167.4" />
+                <path class="tree-row stitch-3" style="--i: 8" d="M86.4 94H153.6" />
+                <path class="tree-row stitch-1 drift-back" style="--i: 9" d="M80.8 101H159.2" />
+                <path class="tree-row stitch-2" style="--i: 10" d="M75.2 108H164.8" />
+                <path class="tree-row stitch-3 drift-back" style="--i: 11" d="M69.6 115H170.4" />
+                <path class="tree-row stitch-1" style="--i: 12" d="M64 122H176" />
+                <path class="tree-row stitch-2 drift-back" style="--i: 13" d="M58.4 129H181.6" />
+                <path class="tree-row stitch-3" style="--i: 14" d="M52.8 136H187.2" />
+                <path class="tree-row stitch-1 drift-back" style="--i: 15" d="M47.2 143H192.8" />
+                <path class="tree-row stitch-2" style="--i: 16" d="M41.6 150H198.4" />
+                <path class="tree-row stitch-3 drift-back" style="--i: 17" d="M61.2 157H178.8" />
+                <path class="tree-row stitch-1" style="--i: 18" d="M55.6 164H184.4" />
+                <path class="tree-row stitch-2 drift-back" style="--i: 19" d="M50 171H190" />
+                <path class="tree-row stitch-3" style="--i: 20" d="M44.4 178H195.6" />
+                <path class="tree-row stitch-1 drift-back" style="--i: 21" d="M38.8 185H201.2" />
+                <path class="tree-row stitch-2" style="--i: 22" d="M33.2 192H206.8" />
+                <path class="tree-row stitch-3 drift-back" style="--i: 23" d="M27.6 199H212.4" />
+                <path class="tree-row stitch-1" style="--i: 24" d="M22 206H218" />
+                <path class="tree-row tree-trunk" style="--i: 25" d="M112 213H128" />
+                <path class="tree-row tree-trunk" style="--i: 26" d="M112 219H128" />
+                <path class="tree-row tree-trunk" style="--i: 27" d="M112 225H128" />
+                <path class="tree-floor" d="M44 236.5H196" />
+                <g class="tree-gifts">
+                  <rect class="tree-gift" x="78.5" y="216.5" width="24" height="20" />
+                  <path class="tree-ribbon" d="M90.5 216.5v20M78.5 224.5h24M90.5 216.5c-3-5-9-5-7-1.5 1 1.6 4 1.5 7 1.5c3-5 9-5 7-1.5-1 1.6-4 1.5-7 1.5" />
+                  <rect class="tree-gift" x="140.5" y="212.5" width="28" height="24" />
+                  <path class="tree-ribbon" d="M154.5 212.5v24M140.5 221.5h28M154.5 212.5c-3.5-6-10.5-6-8-1.8 1.2 1.9 4.6 1.8 8 1.8c3.5-6 10.5-6 8-1.8-1.2 1.9-4.6 1.8-8 1.8" />
+                </g>
+                <path class="tree-garland" d="M96 58Q116 80 150 68M77 106Q120 138 176 122M57 163Q118 202 200 184" />
+                <path class="tree-spark" d="M96 58Q116 80 150 68M77 106Q120 138 176 122M57 163Q118 202 200 184" />
+                <circle class="tree-bauble bauble-brass" style="--o: 0" cx="110" cy="52" r="3.4" />
+                <circle class="tree-bauble" style="--o: 1" cx="134" cy="82" r="3.4" fill="#d0402f" />
+                <circle class="tree-bauble bauble-snow" style="--o: 2" cx="96" cy="99" r="3.4" />
+                <circle class="tree-bauble bauble-brass" style="--o: 3" cx="148" cy="104" r="3.4" />
+                <circle class="tree-bauble" style="--o: 4" cx="106" cy="134" r="3.4" fill="#d0402f" />
+                <circle class="tree-bauble bauble-snow" style="--o: 5" cx="166" cy="140" r="3.4" />
+                <circle class="tree-bauble bauble-brass" style="--o: 6" cx="68" cy="148" r="3.4" />
+                <circle class="tree-bauble bauble-brass" style="--o: 7" cx="130" cy="168" r="3.4" />
+                <circle class="tree-bauble" style="--o: 8" cx="80" cy="182" r="3.4" fill="#d0402f" />
+                <circle class="tree-bauble bauble-snow" style="--o: 9" cx="172" cy="196" r="3.4" />
+                <path class="tree-rays" d="M120 7V-1M129.2 11.8L132 9M134 21H142M106 21H98M110.8 11.8L108 9" />
+                <path class="tree-star" d="M120 10.5L122.5 17.5L130 17.8L124.1 22.3L126.2 29.5L120 25.3L113.8 29.5L115.9 22.3L110 17.8L117.5 17.5Z" />
+              </svg>
+            </div>
+            <div class="holiday-gifts">
+              <p class="holiday-gifts-head"><span class="meta holiday-gifts-label">A small gift from me</span><span class="meta">through New Year’s Day</span></p>
+              <ul class="holiday-gift-list">
+                <li><a class="holiday-gift" href="#supporter"><span class="holiday-gift-name">BlockNSFW <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span><span class="meta holiday-gift-plan">Supporter · Lifetime</span><span class="holiday-gift-off">45% off</span></a></li>
+                <li><a class="holiday-gift" id="holiday-sieve"
+                     href="https://chromewebstore.google.com/detail/sieve-%E2%80%93-content-filter-si/ipdgekalafnmgejbgapendbhdidjgdeg"
+                     data-store-chrome="https://chromewebstore.google.com/detail/sieve-%E2%80%93-content-filter-si/ipdgekalafnmgejbgapendbhdidjgdeg"
+                     data-store-edge="https://microsoftedge.microsoft.com/addons/detail/sieve-%E2%80%93-content-filter-/flboopfbcclogcdpialeimionkkjliok"
+                     data-store-firefox="https://addons.mozilla.org/en-US/firefox/addon/sieve-site-content-blocker/"
+                     target="_blank" rel="noopener noreferrer"><span class="holiday-gift-name">Sieve <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg></span><span class="meta holiday-gift-plan">Lifetime</span><span class="holiday-gift-off">45% off</span></a></li>
+                <li><a class="holiday-gift" href="https://monolab.dev/warden" target="_blank" rel="noopener noreferrer"><span class="holiday-gift-name">Warden <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg></span><span class="meta holiday-gift-plan">Pro</span><span class="holiday-gift-off">30% off</span></a></li>
+              </ul>
+            </div>
+          </div>
+          <button type="button" class="icon-btn holiday-dismiss" data-welcome="ack" aria-label="Hide this message">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+          </button>
+        </div>
+
         <div class="welcome-card band-pine" id="dev-message-card">
           <button type="button" class="welcome-strip" data-welcome="open">
             <span class="welcome-strip-title">Warden</span>
@@ -3581,9 +4097,11 @@
           </button>
         </div>
 
-        <!-- Pass It On. Its × folds it for good (options-layout.js). It
-             promises nothing for a post: see store-assets/pass-it-on.md. -->
-        <div class="welcome-card band-pine" id="pass-card">
+        <!-- Pass It On. Hidden while the Christmas note takes its place; take
+             away `hidden` to bring it back. Its × folds it for good
+             (options-layout.js). It promises nothing for a post: see
+             store-assets/pass-it-on.md. -->
+        <div class="welcome-card band-pine" id="pass-card" hidden>
           <button type="button" class="welcome-strip" data-welcome="open">
             <span class="welcome-strip-title">Pass it on<span class="pass-strip-caret" aria-hidden="true"></span></span>
             <span class="welcome-strip-meta">someone typed this tonight · tell them what helped</span>

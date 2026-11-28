@@ -47,8 +47,10 @@
     root.setAttribute('data-section', sectionFromHash(location.hash) || 'welcome');
   } catch (_) {}
 
-  // The cards at the top of Settings. The 2.0 band shows for 2.0.x only and
-  // stays folded once its × is pressed, and so does Pass It On. What's New
+  // The cards at the top of Settings. The Christmas note leads them until
+  // New Year's Day and, like the developer's banner, opens on every visit.
+  // The 2.0 band shows for 2.0.x only and stays folded once its × is
+  // pressed, and so does Pass It On. What's New
   // remembers the version it was
   // showing when "Got it" was pressed, and opens in full again by itself on
   // the next one. The developer's banner remembers nothing: it opens on every
@@ -73,7 +75,18 @@
       only: /^2\.0(\.|$)/,
       gone: 'data-release-gone'
     },
-    // Pass It On. Its × folds it for good.
+    // Christmas 2026: a note from the maker, and the holiday prices. No key,
+    // so nothing is kept: it opens on every visit, and its × folds it for
+    // that visit only. It is shown until the end of New Year's Day by this
+    // computer's calendar, the last day of Supporter.OFFER, and not after.
+    {
+      card: 'holiday-card',
+      attr: 'data-holiday-read',
+      until: new Date(2027, 0, 2).getTime(),
+      gone: 'data-holiday-gone'
+    },
+    // Pass It On. Hidden in options.html while the Christmas note is there.
+    // Its × folds it for good.
     { card: 'pass-card', attr: 'data-pass-read', key: 'pblocker_pass_it_on_read', shows: '1' },
     // No key, so nothing is kept.
     { card: 'dev-message-card', attr: 'data-dev-message-read' },
@@ -87,6 +100,7 @@
 
   WELCOME_CARDS.forEach(function (w) {
     if (w.only && !w.only.test(manifestVersion())) root.setAttribute(w.gone, '');
+    if (w.until && Date.now() >= w.until) root.setAttribute(w.gone, '');
     try {
       if (w.key && w.shows && localStorage.getItem(w.key) === w.shows) root.setAttribute(w.attr, '');
     } catch (_) {}

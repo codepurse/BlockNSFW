@@ -3798,14 +3798,18 @@ function requestUpdateCheck() {
 // companion extension has to be chosen here. Mirrors detectBrowserKey() in
 // background.js: Edge's UA also carries "Chrome/", so it must be tested first.
 // Chromium forks (Brave, Opera, Vivaldi) fall through to the Chrome Web Store,
-// which is where they install from anyway.
+// which is where they install from anyway. The sidebar promo and the
+// Christmas note's Sieve link both carry the data-store-* attributes.
 function applySievePromoLink() {
-  const promo = $('sieve-promo');
-  if (!promo) return;
+  const links = document.querySelectorAll('a[data-store-chrome]');
+  if (!links.length) return;
   const key = BrowserKey.detectBrowserKey();
-  const url = promo.dataset[`store${key.charAt(0).toUpperCase()}${key.slice(1)}`];
-  // Leave the markup's Chrome fallback in place if this browser has no entry.
-  if (url) promo.href = url;
+  const name = `store${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+  links.forEach((link) => {
+    const url = link.dataset[name];
+    // Leave the markup's Chrome fallback in place if this browser has no entry.
+    if (url) link.href = url;
+  });
 }
 
 

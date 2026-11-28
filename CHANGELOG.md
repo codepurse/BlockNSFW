@@ -2,6 +2,21 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Added
+
+- **A Christmas note on Settings › Welcome.** A short letter from the maker,
+  signed by hand, beside a tree woven of hairlines with a brass star, a gold
+  garland and two gifts under it. It says thank you, says again that blocking
+  is free for everyone, always, and lists the holiday prices: 45% off
+  BlockNSFW and Sieve Lifetime, 30% off Warden Pro. It leads Welcome, above
+  Warden, and opens on every visit; its × folds it to one line for that
+  visit. It is gone from 2 January 2027. Pass It On is hidden for now.
+- Settings › Supporter shows Lifetime at $49.49 instead of $89.99 through New
+  Year's Day (the built-in offer; the founding offer it replaces ended on
+  13 November).
+
 ## [2.0.8] - 2026-11-18
 
 ### Fixed

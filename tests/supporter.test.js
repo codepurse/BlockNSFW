@@ -631,11 +631,17 @@ test('an offer shows until the end of its last day, then ends by itself', () => 
   assert.notEqual(broken && broken.text, 'Broken', 'a broken offer is never shown');
 });
 
-test('the founding offer is built in, and ends after November 13', () => {
-  const offer = Supporter.activeOffer(new Date(2026, 9, 14, 12).getTime(), null);
-  assert.equal(offer.name, 'Founding offer');
-  assert.deepEqual(offer.prices, { yearly: '$20.99', lifetime: '$62.99' });
-  assert.equal(Supporter.activeOffer(new Date(2026, 10, 14, 0, 0).getTime(), null), null);
+test('the Christmas offer is built in: 45% off Lifetime, through New Year’s Day', () => {
+  const offer = Supporter.activeOffer(new Date(2026, 11, 24, 12).getTime(), null);
+  assert.equal(offer.name, 'Christmas');
+  assert.equal(offer.title, '45% off Lifetime');
+  assert.deepEqual(offer.prices, { lifetime: '$49.49' });
+  // 45% off what Lifetime costs, to the cent.
+  const lifetime = Supporter.PLANS.find((p) => p.id === 'lifetime');
+  const cents = (price) => Math.round(Number(price.slice(1)) * 100);
+  assert.equal(cents(offer.prices.lifetime), cents(lifetime.price) - Math.round(cents(lifetime.price) * 0.45));
+  assert.equal(Supporter.activeOffer(new Date(2027, 0, 1, 23, 59).getTime(), null).name, 'Christmas');
+  assert.equal(Supporter.activeOffer(new Date(2027, 0, 2, 0, 0).getTime(), null), null);
 });
 
 test('during an offer, a plan it lowers shows both prices, and yearly its new month', () => {
