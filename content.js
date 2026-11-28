@@ -2415,38 +2415,89 @@ async function isCurrentPageWhitelisted() {
 // stops being true.
 let _whitelistNearestExpiry = 0;
 
+// A frame is part of the page it sits in, so it is allowed when that page is.
+// Checking only the frame's own address left a whitelisted site filtering
+// everything it shows in a frame: a course tool or a slide deck embedded from
+// another host, and the about:blank frames rich-text editors draw into, which
+// have no host at all (2026-11-20: a student's whitelisted schoolwork site
+// still blurred a picture of a handshake). Only the image and video filters
+// follow the page. A frame whose own address is blocked is still held by
+// instantBlockEarly, which judges the frame by itself.
 async function computeCurrentPageWhitelisted() {
   _whitelistNearestExpiry = 0;
   try {
     const result = await browserAPI.storage.local.get(['pblocker_whitelist', 'pblocker_remote_whitelist_v1']);
-    const list = result.pblocker_whitelist || [];
-    const now = Date.now();
-    const hostname = location.hostname.replace(/^www\./, '').toLowerCase();
-    const pathname = location.pathname || '/';
-    const pathMatches = (self.DomainValidate && self.DomainValidate.whitelistPathMatches)
-      ? self.DomainValidate.whitelistPathMatches
-      : (_p, storedPath) => !storedPath;
-    const userWhitelisted = list.some(item => {
-      const domain = (item.domain || '').toLowerCase();
-      const valid = item.type === 'permanent' || (item.expiresAt && item.expiresAt > now);
-      if (!valid) return false;
-      const hostOk = hostname === domain || hostname.endsWith('.' + domain);
-      const match = hostOk && pathMatches(pathname, item.path);
-      // Remember the soonest expiry that mattered, so a temporary allowance is
-      // never cached beyond the moment it lapses.
-      if (match && item.type !== 'permanent' && item.expiresAt) {
-        _whitelistNearestExpiry = _whitelistNearestExpiry
-          ? Math.min(_whitelistNearestExpiry, item.expiresAt)
-          : item.expiresAt;
-      }
-      return match;
-    });
-    if (userWhitelisted) return true;
-    const remoteWL = result.pblocker_remote_whitelist_v1 || [];
-    return remoteWL.some(d => hostMatchesDomain(hostname, d));
+    const list = Array.isArray(result.pblocker_whitelist) ? result.pblocker_whitelist : [];
+    const remoteWL = Array.isArray(result.pblocker_remote_whitelist_v1) ? result.pblocker_remote_whitelist_v1 : [];
+    if (whitelistAllowsAddress(location.hostname, location.pathname || '/', list, remoteWL)) return true;
+    if (IS_TOP_FRAME || (list.length === 0 && remoteWL.length === 0)) return false;
+    const top = await getTopPageAddress();
+    if (!top) return false;
+    return whitelistAllowsAddress(top.hostname, top.pathname || '/', list, remoteWL);
   } catch (e) {
     return false;
   }
+}
+
+function whitelistAllowsAddress(host, pathname, list, remoteWL) {
+  const hostname = String(host || '').replace(/^www\./, '').toLowerCase();
+  // about:blank and srcdoc frames have no host. An empty host must not match
+  // an empty or damaged entry; such a frame is allowed only through its page.
+  if (!hostname) return false;
+  const now = Date.now();
+  const pathMatches = (self.DomainValidate && self.DomainValidate.whitelistPathMatches)
+    ? self.DomainValidate.whitelistPathMatches
+    : (_p, storedPath) => !storedPath;
+  const userWhitelisted = list.some(item => {
+    const domain = String((item && item.domain) || '').toLowerCase();
+    if (!domain) return false;
+    const valid = item.type === 'permanent' || (item.expiresAt && item.expiresAt > now);
+    if (!valid) return false;
+    const hostOk = hostname === domain || hostname.endsWith('.' + domain);
+    const match = hostOk && pathMatches(pathname, item.path);
+    // Remember the soonest expiry that mattered, so a temporary allowance is
+    // never cached beyond the moment it lapses.
+    if (match && item.type !== 'permanent' && item.expiresAt) {
+      _whitelistNearestExpiry = _whitelistNearestExpiry
+        ? Math.min(_whitelistNearestExpiry, item.expiresAt)
+        : item.expiresAt;
+    }
+    return match;
+  });
+  if (userWhitelisted) return true;
+  return remoteWL.some(d => hostMatchesDomain(hostname, d));
+}
+
+// The address of the page this sub-frame sits in. A cross-origin frame cannot
+// read window.top.location and Firefox has no location.ancestorOrigins, so the
+// background answers from the tab (sender.tab.url; the `tabs` permission makes
+// it present). Null when it cannot say, which leaves the frame filtered.
+async function getTopPageAddress() {
+  const reply = await sendRuntimeMessageForResponse({ type: 'frame_top_page' });
+  const url = reply && typeof reply.url === 'string' ? reply.url : '';
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+// The one place pageWhitelisted changes, so the AI image blocker always agrees
+// with it. Allowing a page already open also puts back what was hidden on it:
+// processContent stops filtering a whitelisted page but never undid anything.
+function setPageWhitelisted(value) {
+  const next = value === true;
+  const changed = next !== pageWhitelisted;
+  pageWhitelisted = next;
+  if (typeof window.AIImageBlocker !== 'undefined' &&
+      window.AIImageBlocker &&
+      typeof window.AIImageBlocker.setPageAllowed === 'function') {
+    window.AIImageBlocker.setPageAllowed(next);
+  }
+  if (changed && next) restoreBlockedMediaElements();
 }
 
 // Configurable threshold for metadata blocking (title/meta)
@@ -5637,7 +5688,9 @@ function setupIntersectionObserver() {
     for (const entry of entries) {
       const img = entry.target;
       if (entry.isIntersecting) {
-        if (!isEnabled) {
+        // An image watched before the page was found whitelisted (or allowed
+        // while it was open) is let go here, not judged.
+        if (!isEnabled || pageWhitelisted) {
           imageObserver.unobserve(img);
           continue;
         }
@@ -5929,7 +5982,7 @@ async function processContent() {
   enforceInstagramReelsBlock();
   // Respect whitelist and temporary disable
   const whitelisted = await isCurrentPageWhitelisted();
-  pageWhitelisted = whitelisted;
+  setPageWhitelisted(whitelisted);
   if (!isEnabled || whitelisted) return;
   
   isProcessing = true;
@@ -6627,6 +6680,11 @@ async function init() {
     consoleLogPageTitle('init');
     log('Content script initializing on', window.location.hostname);
     await warmCurrentPageBlocklistHost();
+    // Known before the observers start. pageWhitelisted used to be set only
+    // once processContent's own read came back, and every image the parser
+    // added in that gap went to the AI on a site the user had allowed. The
+    // read is cached, so processContent's call below costs nothing.
+    setPageWhitelisted(await isCurrentPageWhitelisted());
 
     // Set up event listeners and observers
     setupEventListeners();

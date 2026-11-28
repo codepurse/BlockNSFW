@@ -2,6 +2,30 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Fixed
+
+- **A whitelisted site still blurred pictures shown in frames.** A student
+  doing IT schoolwork on a whitelisted site had a picture of a handshake
+  blurred (2026-11-20). A second report came from Mathletics, whose exercises
+  sit in a frame (2026-11-27). Three gaps let the AI image blocker past the
+  whitelist:
+  - Every frame judged the whitelist by its own address. A course tool or
+    slide deck embedded from another host was never "the whitelisted site".
+    Neither was the about:blank frame a rich-text editor draws into. A
+    sub-frame now asks the background which page it sits in
+    (`frame_top_page`, from the tab's address) and follows that page's entry.
+    A frame whose own address is blocked is still held.
+  - The whitelist answer arrived after the observers had started. Images the
+    parser added in that gap went to the AI. It is now settled first.
+  - Nothing in the AI path asked about the whitelist, and allowing a site
+    never undid a blur already on the page. `AIImageBlocker.setPageAllowed`
+    now stops the AI and clears its blurs.
+- Settings › Image filtering level now says it judges images by their address
+  and file name, and that a blur comes from the AI image blocker, which has
+  its own strictness.
+
 ## [2.0.9] - 2026-11-28
 
 ### Added

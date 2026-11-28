@@ -3229,6 +3229,12 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
     })();
     return true;
+  } else if (message.type === 'frame_top_page') {
+    // A sub-frame asking which page it sits in, so it can follow that page's
+    // whitelist entry (content.js getTopPageAddress). Only a content script in
+    // a tab has a sender.tab; anything else gets no address.
+    sendResponse({ url: (sender && sender.tab && typeof sender.tab.url === 'string') ? sender.tab.url : '' });
+    return false;
   } else if (message.type === 'should_block_url' && typeof message.url === 'string') {
     (async () => {
       try {

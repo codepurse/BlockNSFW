@@ -31,7 +31,10 @@
     pendingQueue: [],
     queuedImages: new WeakSet(),
     lru: new Map(),
-    settings: null
+    settings: null,
+    // True while the page this frame belongs to is on the whitelist. content.js
+    // sets it (setPageAllowed) as soon as it knows; see isAiActive.
+    pageAllowed: false
   };
 
   function injectStyles() {
@@ -299,10 +302,15 @@
     }
   }
 
+  // A whitelisted page is off for the AI too. Every path that hides or blurs
+  // asks this first — including a verdict landing after the whitelist answer
+  // did — so a site the user allowed never has a picture blurred
+  // (2026-11-20: a student's whitelisted schoolwork site blurred a handshake).
   function isAiActive() {
     return !!(state.settings &&
       state.settings.enabled !== false &&
-      state.settings.aiImageBlocker !== false);
+      state.settings.aiImageBlocker !== false &&
+      !state.pageAllowed);
   }
 
   function activeModelId() {
@@ -644,6 +652,24 @@
       } else {
         drainQueue();
       }
+    },
+    // Whether the page this frame belongs to is whitelisted. Allowing it
+    // unblurs and reveals everything already judged here, so adding a site
+    // takes effect on the open page; removing it starts filtering again.
+    setPageAllowed(allowed) {
+      const next = allowed === true;
+      if (state.pageAllowed === next) return;
+      state.pageAllowed = next;
+      if (next) {
+        clearModelRetryTimer();
+        state.pendingQueue.length = 0;
+        state.queuedImages = new WeakSet();
+        clearAIBlockedImages();
+        return;
+      }
+      if (!isAiActive()) return;
+      if (state.modelReady) drainQueue();
+      else if (!state.modelPingInFlight) setTimeout(() => pingModel(false), 50);
     },
     onImageVisible,
     onImageSrcChanged,
