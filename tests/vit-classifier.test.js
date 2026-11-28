@@ -375,7 +375,9 @@ test('classify normalizes to (x/255 - 0.5) / 0.5 in NHWC', async () => {
   assert.equal(h.canvas.drawn[0].w, INPUT_SIZE);
   assert.equal(h.canvas.drawn[0].h, INPUT_SIZE);
 
-  const input = h.disposed.find((t) => t.shape && t.shape.length === 4);
+  // The picture's input is the last 4-D tensor released; the load's warm-up
+  // passes release blank ones first.
+  const input = h.disposed.filter((t) => t.shape && t.shape.length === 4).pop();
   assert.ok(input, 'an input tensor should have been created and disposed');
   assert.deepEqual(Array.from(input.shape), [1, INPUT_SIZE, INPUT_SIZE, 3]);
   assert.equal(input._data.length, INPUT_SIZE * INPUT_SIZE * 3);
@@ -452,7 +454,9 @@ test('n017 normalizes with ImageNet mean/std per channel, NHWC', async () => {
   const model = await h.api.load('n017');
   await h.api.classify(model, { width: 224, height: 224 }, 'n017');
 
-  const input = h.disposed.find((t) => t.shape && t.shape.length === 4);
+  // The last 4-D tensor released is the picture's (the load's warm-up passes
+  // release blank ones first).
+  const input = h.disposed.filter((t) => t.shape && t.shape.length === 4).pop();
   assert.ok(input, 'an input tensor should have been created and disposed');
   assert.deepEqual(Array.from(input.shape), [1, 224, 224, 3]);
   assert.ok(Math.abs(input._data[0] - (1 - 0.485) / 0.229) < 1e-6);
@@ -487,6 +491,72 @@ test('n017 releases its input and both outputs', async () => {
   const before = h.disposed.length;
   await h.api.classify(model, { width: 100, height: 50 }, 'n017');
   assert.equal(h.disposed.length - before, 3);
+});
+
+// ─── first results after a load (2026-11-24, 2026-11-28) ─────────────────
+// In a browser that had never compiled the model's shaders, n017's first one
+// or two results came back with Unsafe ~0.9 while its own Safe said 0.99+.
+
+// A graph whose predict() answers from a list, one entry per call.
+function sequencedTf(sequence) {
+  const stub = makeTfStub({ outputs: N017_OUTPUTS });
+  let calls = 0;
+  const load = stub.tf.loadGraphModel;
+  stub.tf.loadGraphModel = async (handler) => {
+    const graph = await load(handler);
+    graph.predict = (input) => {
+      const outputs = sequence[Math.min(calls, sequence.length - 1)];
+      calls++;
+      return outputs.map(([data, shape]) => ({
+        data: async () => Float32Array.from(data), shape, _data: data,
+        dispose() { stub.disposed.push(this); }
+      }));
+    };
+    return graph;
+  };
+  return { stub, calls: () => calls };
+}
+
+const SANE = [[[0.009], [1, 1]], [[0.997, 0.001, 0.0015, 0.0005], [1, 4]]];
+const GLITCH = [[[0.97], [1, 1]], [[0.997, 0.001, 0.0015, 0.0005], [1, 4]]];
+
+test('a loaded graph model runs two throwaway passes before its first picture', async () => {
+  const seq = sequencedTf([SANE]);
+  const h = loadClassifier({ tfStub: seq.stub });
+  await h.api.load('n017');
+  assert.equal(seq.calls(), 2);
+  // Their blank inputs and every output are released.
+  assert.equal(h.disposed.filter((t) => t.shape && t.shape.length === 4).length, 2);
+  assert.equal(h.disposed.length, 2 + 2 * 2);
+});
+
+test('n017 re-runs a picture when its two outputs contradict each other', async () => {
+  // Calls 1-2 are the warm-up; the picture's first pass glitches, the next is right.
+  const seq = sequencedTf([SANE, SANE, GLITCH, SANE]);
+  const h = loadClassifier({ tfStub: seq.stub });
+  const model = await h.api.load('n017');
+  const scores = await h.api.classify(model, { width: 292, height: 221 }, 'n017');
+  assert.ok(Math.abs(scores.Unsafe - 0.009) < 1e-6, 'the contradictory answer is not the one kept');
+  assert.equal(seq.calls(), 4);
+});
+
+test('a contradiction that comes back every time stands, after three passes', async () => {
+  const seq = sequencedTf([SANE, SANE, GLITCH]);
+  const h = loadClassifier({ tfStub: seq.stub });
+  const model = await h.api.load('n017');
+  const scores = await h.api.classify(model, { width: 100, height: 100 }, 'n017');
+  assert.ok(Math.abs(scores.Unsafe - 0.97) < 1e-6);
+  assert.equal(seq.calls(), 2 + 3);
+});
+
+test('agreeing outputs are read once, hard cases included', async () => {
+  // A hard crop measured on 2026-11-24: Unsafe 0.52 with Safe 0.58.
+  const hard = [[[0.519], [1, 1]], [[0.579, 0.032, 0.122, 0.267], [1, 4]]];
+  const seq = sequencedTf([SANE, SANE, hard]);
+  const h = loadClassifier({ tfStub: seq.stub });
+  const model = await h.api.load('n017');
+  await h.api.classify(model, { width: 100, height: 100 }, 'n017');
+  assert.equal(seq.calls(), 3);
 });
 
 // ─── downloads a filter or proxy swallowed ──────────────────────────────

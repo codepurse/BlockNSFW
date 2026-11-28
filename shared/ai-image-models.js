@@ -11,7 +11,9 @@
 //
 //   nsfwjs  MobileNetV2, a tfjs *layers* model loaded through nsfwjs. Five
 //           classes (Porn/Hentai/Sexy/Drawing/Neutral). Bundled in the
-//           package (2.6 MB) so it works offline on first run. The default.
+//           package (2.6 MB) so it works offline on first run. The fallback:
+//           it judges pictures whenever the chosen model can't, including
+//           while a downloaded model's first download is still running.
 //
 //   vit384  Marqo/nsfw-image-detection-384 (`vit_tiny_patch16_384`), a tfjs
 //           *graph* model loaded directly with tf.loadGraphModel — nsfwjs is
@@ -30,7 +32,8 @@
 //           Trained on images captured from real browsing sessions. In the
 //           2026-11 benchmark (docs/research/nsfw-image-models-2026-11.md) it
 //           wrongly blurred far fewer ordinary photos than NSFW.js, no safe
-//           anime, and caught more suggestive photos.
+//           anime, and caught more suggestive photos. The default since 2.0.9
+//           for anyone who hasn't picked a model in Settings.
 //
 // Why a graph model is worth the extra machinery: NSFW.js's "Sexy" class
 // fires on beaches, fitness, fashion and ordinary portraits, which is why
@@ -166,7 +169,19 @@
     }
   };
 
-  var DEFAULT_MODEL_ID = 'nsfwjs';
+  // What someone who has never picked a model gets. Two separate ideas, kept
+  // apart on purpose since 2.0.9:
+  //   DEFAULT_MODEL_ID   the model a user who hasn't chosen runs (and what an
+  //                      absent or unknown setting means)
+  //   FALLBACK_MODEL_ID  the bundled model that judges pictures whenever the
+  //                      chosen one can't run (offline first download, a
+  //                      download in progress, a failed load). It must always
+  //                      be bundled, or "can't run" would mean "unfiltered".
+  // A 2026-11-24 report showed NSFW.js 0.90 to 0.997 sure that a hand holding
+  // a pen was porn, on every resize, crop and brightness, so no strictness
+  // could pass it; N017 scored it 0.01.
+  var DEFAULT_MODEL_ID = 'n017';
+  var FALLBACK_MODEL_ID = 'nsfwjs';
   var DEFAULT_STRICTNESS = 'balanced';
 
   function getModel(id) {
@@ -174,11 +189,16 @@
     return Object.prototype.hasOwnProperty.call(MODELS, key) ? MODELS[key] : null;
   }
 
-  // Never throws and never returns null: an unknown/absent id falls back to
-  // the bundled default, so a corrupt setting degrades to a working model
-  // rather than to no filtering at all.
+  // Never throws and never returns null: an unknown/absent id means the
+  // default. If the default can't run yet, the classifier hands the picture to
+  // the bundled fallback, so a corrupt setting still degrades to a working
+  // model rather than to no filtering at all.
   function resolveModel(id) {
     return getModel(id) || MODELS[DEFAULT_MODEL_ID];
+  }
+
+  function fallbackModel() {
+    return MODELS[FALLBACK_MODEL_ID];
   }
 
   function normalizeModelId(id) {
@@ -251,9 +271,11 @@
   var exported = {
     MODELS: MODELS,
     DEFAULT_MODEL_ID: DEFAULT_MODEL_ID,
+    FALLBACK_MODEL_ID: FALLBACK_MODEL_ID,
     DEFAULT_STRICTNESS: DEFAULT_STRICTNESS,
     getModel: getModel,
     resolveModel: resolveModel,
+    fallbackModel: fallbackModel,
     normalizeModelId: normalizeModelId,
     normalizeStrictness: normalizeStrictness,
     getThresholds: getThresholds,

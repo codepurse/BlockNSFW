@@ -214,7 +214,8 @@ test('an unknown model id in settings is normalized, not passed through', async 
   h.api.onImageVisible(makeImg('https://cdn.example.com/b.jpg'));
   await new Promise((r) => setTimeout(r, 10));
 
-  assert.equal(h.classifyRequests()[0].model, 'nsfwjs');
+  // An unknown id means the default model (N017 since 2.0.9).
+  assert.equal(h.classifyRequests()[0].model, 'n017');
 });
 
 test('scores cached under one model are re-classified after switching models', async () => {

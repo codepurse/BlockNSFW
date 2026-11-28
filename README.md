@@ -39,7 +39,7 @@ BlockNSFW combines several protection layers:
 - Domain blocking with local fallback rules plus cached remote blocklist updates. IDN / punycode hostnames (e.g. `xn--porn-tqa.net`) are retained at runtime, not silently dropped.
 - Hostname smart filter that scans both the ASCII / punycode form and the decoded Unicode form of a hostname, with multilingual adult-hostword coverage (Chinese, Korean, Russian, Arabic, Thai, plus transliterated Latin).
 - Page and visible-content filtering through a Manifest V3 content script
-- **On-device AI image detection** (opt-in). Two models: a bundled NSFW.js MobileNetV2, or Marqo's ViT-384 whose weights are fetched once on first use. Images are never uploaded.
+- **On-device AI image detection** (opt-in). Three models: Wingman N017 (the default) or Marqo's ViT-384, whose weights are fetched once on first use, or a bundled NSFW.js MobileNetV2, which also judges images while a download runs. Images are never uploaded.
 - **On-device AI text classification** (opt-in, beta). Currently requires corroboration from the image scanner before it will block a page on its own.
 - Search SafeSearch enforcement on Google, Bing, DuckDuckGo, Yahoo, Brave, Ecosia, Qwant, AOL Search, Presearch, and Yandex
 - Optional DNS-based blocking through one of three filtering resolvers — Cloudflare for Families, AdGuard DNS Family, CleanBrowsing — or any DNS-over-HTTPS endpoint you supply
@@ -101,9 +101,10 @@ Network requests may occur for these features:
   resolver deliberately does not
 - Ruleset subscriptions, which fetch whichever URLs you have subscribed to,
   once a day
-- The optional ViT-384 image model's weights, fetched once from a GitHub-hosted
-  URL if you select that model. The traffic goes one way — your images are
-  never uploaded
+- The image model's weights, fetched once from a GitHub-hosted URL when the AI
+  image blocker is on: Wingman N017 by default (~39 MB), or ViT-384 if you pick
+  it. The bundled NSFW.js needs no download. The traffic goes one way — your
+  images are never uploaded
 - Reddit subreddit NSFW checks through Reddit endpoints
 - Optional manual community reports through Appwrite-hosted backend
 

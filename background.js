@@ -404,16 +404,50 @@ function sendToOffscreen(payload, timeoutMs) {
 // network is not. vit384's first load pulls ~22 MB, which on a slow connection
 // comfortably outlives the 30s that was fine when every model was packaged.
 //
-// The content script's own ping timeout (60s) can still fire during that first
-// download, and that is fine: its retry sends another ping, offscreen's
-// loadModel() hands back the SAME in-flight promise, so retries coalesce
-// instead of starting a second download. Images simply go unfiltered until the
-// weights land — the honest state, and the options page shows the progress.
+// Since 2.0.9 a page never waits for that first download: the download runs in
+// the background and the bundled model judges pictures until it lands (see
+// swModelForNow below and modelForNow in offscreen.js). Only Settings' download
+// button waits for it (`waitForDownload`), which is what these timeouts cover.
 const MODEL_DOWNLOAD_TIMEOUT_MS = 300000;
 const MODEL_LOCAL_TIMEOUT_MS = 30000;
 
 function modelNeedsDownload(modelId) {
   return !self.AiImageModels.resolveModel(modelId).bundled;
+}
+
+// The same rule as offscreen.js's modelForNow, for the paths that load models
+// here (Firefox's background page, and Chrome without an offscreen document):
+// a downloaded model that still has to come over the network downloads in the
+// background, and the bundled fallback judges pictures until it is ready.
+const _aiDownloading = new Set();
+const _aiDownloadFailedAt = new Map();
+const AI_DOWNLOAD_RETRY_MS = 5 * 60 * 1000;
+
+function startSwDownload(id) {
+  if (_aiDownloading.has(id)) return;
+  _aiDownloading.add(id);
+  loadAiModel({ model: id, forceRetry: true })
+    .then(() => { _aiDownloadFailedAt.delete(id); })
+    .catch(() => { _aiDownloadFailedAt.set(id, Date.now()); })
+    .finally(() => { _aiDownloading.delete(id); });
+}
+
+async function swModelForNow(descriptor, force) {
+  if (descriptor.bundled) return descriptor;
+  const state = aiModelState(descriptor.id);
+  if (state.model) return descriptor;
+  const fallback = self.AiImageModels.fallbackModel();
+  if (_aiDownloading.has(descriptor.id)) return fallback;
+  if (state.promise) return descriptor; // loading from disk
+  // Within the wait after a failed download, skip the cache check (it reads
+  // the 231 KB graph file) for every picture: nothing new is on disk.
+  const failedAt = _aiDownloadFailedAt.get(descriptor.id) || 0;
+  if (!force && Date.now() - failedAt < AI_DOWNLOAD_RETRY_MS) return fallback;
+  let cached = false;
+  try { cached = await self.VitClassifier.isCached(descriptor.id); } catch (_) {}
+  if (cached) return descriptor;
+  startSwDownload(descriptor.id);
+  return fallback;
 }
 
 // If the selected model cannot load, fall back to the bundled one rather than
@@ -427,12 +461,17 @@ function modelNeedsDownload(modelId) {
 // dispatches on the score shape and ignores thresholds belonging to the other
 // model, so a fallback verdict is computed against the correct default bars.
 async function classifyWithFallback(blob, modelId) {
-  const descriptor = self.AiImageModels.resolveModel(modelId);
+  const requested = self.AiImageModels.resolveModel(modelId);
+  const descriptor = await swModelForNow(requested, false);
+  if (descriptor.id !== requested.id) {
+    const scores = await classifyImageBytes(blob, descriptor.id);
+    return { scores, model: descriptor.id, fellBackFrom: requested.id };
+  }
   try {
     const scores = await classifyImageBytes(blob, descriptor.id);
     return { scores, model: descriptor.id };
   } catch (err) {
-    const fallbackId = self.AiImageModels.DEFAULT_MODEL_ID;
+    const fallbackId = self.AiImageModels.FALLBACK_MODEL_ID;
     if (descriptor.bundled || descriptor.id === fallbackId) throw err;
     console.warn('[BlockNSFW] model', descriptor.id, 'unavailable, falling back to',
       fallbackId + ':', getAiModelErrorMessage(err));
@@ -486,7 +525,8 @@ const DEFAULT_SETTINGS = {
   instagramReelsEnabled: false,
   aiImageBlocker: false, // Beta — opt-in (off on fresh install)
   aiImageScanAllSites: true, // when AI image blocker is on, scan 1st-party too
-  aiImageModel: 'nsfwjs', // 'nsfwjs' (bundled) | 'vit384' | 'n017' (both download weights)
+  aiImageModel: 'n017', // 'n017' (default since 2.0.9) | 'vit384' (both download weights) | 'nsfwjs' (bundled)
+  aiImageModelChosen: false, // true once the user picks a model in Settings; see adoptDefaultImageModel
   aiStrictness: 'balanced',
   aiTextBlocker: false, // Beta — opt-in (off on fresh install)
   aiTextStrictness: 'balanced',
@@ -3273,10 +3313,12 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
           let res = await sendToOffscreen({
             op: 'classify', src: message.src, model: requested.id
           }, classifyTimeoutFor(requested.id));
-          let servedBy = requested.id;
+          // Offscreen says which model judged it: the bundled one fills in
+          // while a downloaded model's first download is still running.
+          let servedBy = (res && res.model) || requested.id;
           if ((!res || !res.success) && !requested.bundled) {
             // See classifyWithFallback: never degrade to unfiltered.
-            const fallbackId = self.AiImageModels.DEFAULT_MODEL_ID;
+            const fallbackId = self.AiImageModels.FALLBACK_MODEL_ID;
             console.warn('[BlockNSFW] offscreen', requested.id, 'classify failed,',
               'falling back to', fallbackId + ':', res && res.error);
             res = await sendToOffscreen({
@@ -3321,13 +3363,16 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       // Warm up the offscreen model when available; fall back to the SW model.
       const requested = self.AiImageModels.resolveModel(message.model);
-      const fallbackId = self.AiImageModels.DEFAULT_MODEL_ID;
+      const fallbackId = self.AiImageModels.FALLBACK_MODEL_ID;
       // Try the selected model, then the bundled one. A ping is the gate the
       // content script waits on before it will classify anything, so a ping
       // that reports "not ready" means the page goes completely unfiltered.
       // Getting *a* working classifier ready matters more than getting the
       // preferred one.
       const candidates = requested.bundled ? [requested.id] : [requested.id, fallbackId];
+      // Only Settings' download button waits for a first download. A page's
+      // ping hears "still downloading" at once and gets the fallback ready.
+      const waitForDownload = message.waitForDownload === true;
       // Why the SELECTED model failed, kept even when a fallback succeeds.
       // Without this the options page can see "ready" and no error at all, so
       // its download button appears to do nothing — the caller cannot tell
@@ -3341,6 +3386,7 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
             const res = await sendToOffscreen({
               op: 'ping',
               forceRetry: message.forceRetry === true,
+              waitForDownload,
               model: candidateId
             }, pingTimeoutFor(candidateId));
             if (res && res.ready) {
@@ -3368,6 +3414,14 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
         let lastErr = null;
         for (const candidateId of candidates) {
           try {
+            if (candidateId === requested.id && !requested.bundled && !waitForDownload) {
+              const now = await swModelForNow(requested, message.forceRetry === true);
+              if (now.id !== requested.id) {
+                requestedError = _aiDownloading.has(requested.id)
+                  ? 'still downloading' : 'download failed, will retry';
+                continue;
+              }
+            }
             await loadAiModel({
               forceRetry: message.forceRetry === true,
               model: candidateId
@@ -3428,6 +3482,7 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
           model: descriptor.id,
           cached,
           bundled: false,
+          downloading: _aiDownloading.has(descriptor.id),
           available: topology.available,
           error: topology.error
         });
@@ -4021,9 +4076,47 @@ async function carryPageTextChoice(details) {
   return true;
 }
 
+// 2.0.9 made N017 the default image model, but only for people who never
+// picked one. Every profile already has `aiImageModel: 'nsfwjs'` stored
+// (ensureSettingsDefaults writes the defaults on each start), so the stored
+// value can't say whether it was chosen:
+// - 'vit384' or 'n017' was always a choice, and stays.
+// - 'nsfwjs' with a downloaded model in the weight cache means someone tried
+//   another model and came back, which is a choice too, and stays.
+// - 'nsfwjs' with nothing downloaded is the old default, and moves to N017.
+// From 2.0.9 on, Settings marks a real pick with aiImageModelChosen.
+async function adoptDefaultImageModel(details) {
+  if (!details || details.reason !== 'update' || typeof VersionCompare === 'undefined') return false;
+  const current = browserAPI.runtime.getManifest().version;
+  if (!VersionCompare.crossed(details.previousVersion, current, '2.0.9')) return false;
+  const settings = await getSettings();
+  if (settings.aiImageModelChosen === true || settings.aiImageModel !== 'nsfwjs') return false;
+  if (await anyModelWeightsCached()) {
+    await setSettings({ ...settings, aiImageModelChosen: true });
+    return false;
+  }
+  await setSettings({ ...settings, aiImageModel: self.AiImageModels.DEFAULT_MODEL_ID });
+  return true;
+}
+
+async function anyModelWeightsCached() {
+  try {
+    if (typeof caches === 'undefined' || !self.VitClassifier) return false;
+    const cache = await caches.open(self.VitClassifier.SHARD_CACHE_NAME);
+    return (await cache.keys()).length > 0;
+  } catch (_) {
+    return false;
+  }
+}
+
 browserAPI.runtime.onInstalled.addListener(async (details) => {
   try {
     await initializeBackground();
+
+    // N017 is the default image model for anyone who never picked one.
+    // Awaited: carryPageTextChoice below also rewrites the settings object,
+    // and two unawaited read-modify-writes would lose one of the changes.
+    await adoptDefaultImageModel(details).catch(e => console.warn('BlockNSFW: image model default carry-over failed', e));
 
     // The remote announcement banner is gone; drop the two keys it wrote so
     // they do not sit in every user's local storage forever.

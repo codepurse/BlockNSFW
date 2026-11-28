@@ -1,6 +1,6 @@
 # Privacy Policy for BlockNSFW
 
-**Last Updated:** November 9, 2026
+**Last Updated:** November 28, 2026
 
 ## Overview
 
@@ -218,17 +218,19 @@ witness shows the key as a QR code on your own screen for them to scan; it is
 never sent to us, to the witness, or to anyone else. Witness codes are worked
 out from that key and the clock, on your device and in their app separately.
 
-### 4. Optional Detection Model Download
+### 4. Detection Model Download
 
-If you switch the AI image blocker to the optional "Vision Transformer
-(ViT-384)" model, BlockNSFW downloads that model's weight files once from a
-GitHub-hosted URL and caches them in your browser.
+The AI image blocker is off until you turn it on. When it is on, its default
+model, "Wingman N017", is downloaded once (about 39 MB) from a GitHub-hosted
+URL and cached in your browser. The same happens once if you pick the
+"Vision Transformer (ViT-384)" model instead.
 
 - Service used: `raw.githubusercontent.com`
-- Purpose: obtain the optional image classifier you selected
+- Purpose: obtain the image classifier the AI image blocker uses
 - Data involved: standard request metadata only
-- The default model is bundled with the extension, so no download happens
-  unless you choose the optional one
+- If you pick the bundled "NSFW.js" model in Settings, nothing is downloaded.
+  The bundled model also judges images while a download is still running, or
+  when it can't finish
 - **Your images are never uploaded.** The download goes in one direction: the
   model comes to your device, and all image analysis happens locally
 
@@ -440,7 +442,7 @@ We use the limited data handled by BlockNSFW only to:
 - keep local settings, logs, counters, and statistics working
 - refresh remote filtering rules, including any rule lists you subscribed to
 - tell you when a newer version has been published
-- download the optional detection model you selected
+- download the image detection model, when the AI image blocker is on
 - perform optional DNS-based domain checks
 - perform optional Reddit NSFW checks
 - fetch image files so they can be classified on your device
@@ -462,7 +464,7 @@ We share or transmit limited data only when needed to provide a feature or proce
   DNS Protection is enabled, and occasionally one other preset resolver when
   your selected one does not answer
 - **GitHub-hosted resources**, when blocklist, whitelist or version updates are
-  downloaded, or when the optional detection model is downloaded
+  downloaded, or when the image detection model is downloaded
 - **Whoever hosts a rule list you subscribed to**, when that list is refreshed
 - **The sites hosting images on pages you visit**, when the on-device image
   classifier is enabled and re-requests an image to analyse it locally

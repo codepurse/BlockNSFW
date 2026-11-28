@@ -1954,7 +1954,7 @@ async function loadSettings() {
       instagramReelsEnabled: false,
       aiImageBlocker: false,
       aiImageScanAllSites: true,
-      aiImageModel: 'nsfwjs',
+      aiImageModel: 'n017',
       aiStrictness: 'balanced',
       aiTextBlocker: false,
       aiTextStrictness: 'balanced'

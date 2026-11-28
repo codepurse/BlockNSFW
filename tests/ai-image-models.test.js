@@ -23,20 +23,26 @@ test('every model is registered with the fields every caller reads', () => {
   }
 });
 
-test('the bundled model is the default, so a fresh install works offline', () => {
-  assert.equal(Models.DEFAULT_MODEL_ID, 'nsfwjs');
-  assert.equal(Models.getModel('nsfwjs').bundled, true);
+test('N017 is the default, and the fallback is bundled so a first run works offline', () => {
+  // 2.0.9: the default is what someone who never picked a model runs; the
+  // fallback judges pictures whenever that one can't (offline, still
+  // downloading). The fallback must be bundled, or "can't" means unfiltered.
+  assert.equal(Models.DEFAULT_MODEL_ID, 'n017');
+  assert.equal(Models.FALLBACK_MODEL_ID, 'nsfwjs');
+  assert.equal(Models.fallbackModel().id, 'nsfwjs');
+  assert.equal(Models.fallbackModel().bundled, true);
   assert.equal(Models.getModel('vit384').bundled, false);
   assert.equal(Models.getModel('n017').bundled, false);
 });
 
-test('resolveModel never returns null — a corrupt setting degrades to the default', () => {
+test('resolveModel never returns null — a corrupt setting means the default', () => {
   for (const bad of [undefined, null, '', 'nope', 'VIT384 ', 42, {}]) {
     const model = Models.resolveModel(bad);
     assert.ok(model);
-    assert.equal(model.id, 'nsfwjs');
+    assert.equal(model.id, 'n017');
   }
   assert.equal(Models.normalizeModelId('vit384'), 'vit384');
+  assert.equal(Models.normalizeModelId('nsfwjs'), 'nsfwjs');
 });
 
 test('getThresholds returns the right bar shape per model', () => {

@@ -318,7 +318,18 @@
     if (typeof AiImageModels !== 'undefined') {
       return AiImageModels.normalizeModelId(requested);
     }
-    return requested || 'nsfwjs';
+    return requested || 'n017';
+  }
+
+  // Bars for the model that actually judged a picture. Usually that is the
+  // active model and its thresholds are already in settings. While a
+  // downloaded model's first download runs, the bundled one fills in, and its
+  // scores need its own bars at the user's strictness (not the defaults
+  // verdictFor would otherwise reach for).
+  function thresholdsFor(modelId) {
+    const own = (state.settings && state.settings.aiThresholds) || null;
+    if (modelId === activeModelId() || typeof AiImageModels === 'undefined') return own;
+    return AiImageModels.getThresholds(modelId, state.settings && state.settings.aiStrictness);
   }
 
   // A cache entry is usable only if it is fresh AND was produced by the model
@@ -492,7 +503,7 @@
       const result = await getOrStartClassification(src);
       const scores = result && result.scores;
       const servedBy = (result && result.model) || activeModelId();
-      const thresholds = (state.settings && state.settings.aiThresholds) || null;
+      const thresholds = thresholdsFor(servedBy);
       const verdict = verdictFor(scores, thresholds);
       // Cache the scores even if this node moved on — the next image to use
       // this URL gets an instant verdict instead of a fresh round-trip.

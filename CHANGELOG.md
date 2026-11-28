@@ -19,6 +19,33 @@ All notable project changes should be documented here going forward.
 
 ### Changed
 
+- **Wingman N017 is the default image model.** NSFW.js wrongly blurred
+  ordinary photos at every strictness. One report (2026-11-24) sent a stock
+  photo of a hand writing with a pen, blurred even at Relaxed. NSFW.js was
+  0.90 to 0.997 sure it was porn on every resize, crop and brightness, and
+  0.90 sure about a crop of just the sweater sleeve; Relaxed's bar is 0.80.
+  N017 scored it 0.01, ViT-384 0.05. In the 2026-11 benchmark N017 wrongly
+  blurred 0.7–1.2% of hard safe photos to NSFW.js's 4.4%, and no safe anime.
+  - A fresh install starts on N017. An update moves only people who never
+    picked a model: NSFW.js stored with nothing in the weight cache. A pick of
+    ViT-384 or N017, or NSFW.js after trying another model, stays
+    (`adoptDefaultImageModel`). From now on a pick in Settings is recorded
+    (`aiImageModelChosen`), so a later default change leaves it alone.
+  - N017's weights (~39 MB) download once from this repository when the image
+    blocker first runs. Pictures no longer wait for that download: it runs in
+    the background and the bundled NSFW.js judges pictures until it lands,
+    with the bars for the user's strictness. Before, a first download left
+    pictures unjudged until it finished. A failed download is retried after
+    five minutes, not by every picture (`modelForNow` in `offscreen.js`,
+    `swModelForNow` in `background.js`). Settings' download button still
+    waits for it (`waitForDownload`).
+  - `AiImageModels.FALLBACK_MODEL_ID` (always bundled) is now separate from
+    `DEFAULT_MODEL_ID`. Settings lists N017 first. The privacy policy and
+    README say the default model downloads.
+  - Not yet measured: how much explicit content N017 catches on our own
+    images (the recall test). Wingman's published operating points are used.
+  - Tests: `tests/ai-image-default-model.test.js`, and first-download cases in
+    `tests/background-model-fallback.test.js`.
 - **The whitelist says when an entry covers only part of a site.** An entry
   with a path allows only the addresses under it. That is easy to miss when a
   whole link is pasted in. One report (2026-11-27) pasted a Mathletics test

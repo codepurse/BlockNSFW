@@ -75,8 +75,49 @@ function loadModel(modelId) {
   return promise;
 }
 
+// Downloaded models whose first download is running in the background, and
+// when each one last failed. N017 is the default since 2.0.9, so its ~39 MB
+// first download now happens to most people who turn the image blocker on,
+// and on a slow connection it takes minutes. Pictures are not held for it.
+const downloading = new Set();
+const downloadFailedAt = new Map();
+// After a failed download (offline, host down), wait this long before the
+// next picture tries again, so a page of images doesn't start a download each.
+const DOWNLOAD_RETRY_MS = 5 * 60 * 1000;
+
+function startDownload(id) {
+  if (downloading.has(id)) return;
+  downloading.add(id);
+  loadModel(id)
+    .then(() => { downloadFailedAt.delete(id); })
+    .catch(() => { downloadFailedAt.set(id, Date.now()); })
+    .finally(() => { downloading.delete(id); });
+}
+
+// The model that should judge a picture right now. The bundled model, or a
+// downloaded one already in memory, is used as it is. A downloaded one whose
+// weights are on disk is loaded first (a second or two). One that still has
+// to come over the network starts downloading in the background, and the
+// bundled fallback judges pictures until it is ready: before 2.0.9 pictures
+// went unjudged for the whole download.
+async function modelForNow(descriptor, force) {
+  if (descriptor.bundled) return descriptor;
+  const entry = loaded.get(descriptor.id);
+  if (entry && entry.model) return descriptor;
+  const fallback = Models.fallbackModel();
+  if (downloading.has(descriptor.id)) return fallback;
+  if (entry && entry.promise) return descriptor; // loading from disk
+  // Within the wait after a failed download, nothing new is on disk: skip
+  // the cache check, which reads the 231 KB graph file, for every picture.
+  const failedAt = downloadFailedAt.get(descriptor.id) || 0;
+  if (!force && Date.now() - failedAt < DOWNLOAD_RETRY_MS) return fallback;
+  if (await self.VitClassifier.isCached(descriptor.id)) return descriptor;
+  startDownload(descriptor.id);
+  return fallback;
+}
+
 async function classify(src, modelId) {
-  const descriptor = Models.resolveModel(modelId);
+  const descriptor = await modelForNow(Models.resolveModel(modelId), false);
   const model = await loadModel(descriptor.id);
 
   // Fetch with extension permissions (page CSP / hotlink rules don't apply).
@@ -97,13 +138,15 @@ async function classify(src, modelId) {
   }
 
   try {
+    // `model` says which one judged it, so the caller can tag its cache with
+    // the truth when the fallback filled in.
     if (Models.isGraphModel(descriptor)) {
-      return await self.VitClassifier.classify(model, bitmap, descriptor.id);
+      return { scores: await self.VitClassifier.classify(model, bitmap, descriptor.id), model: descriptor.id };
     }
     const predictions = await model.classify(bitmap);
     const scores = {};
     for (const p of predictions) scores[p.className] = p.probability;
-    return scores;
+    return { scores, model: descriptor.id };
   } finally {
     if (bitmap && typeof bitmap.close === 'function') bitmap.close();
   }
@@ -114,14 +157,28 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.op === 'classify') {
     classify(message.src, message.model)
-      .then((scores) => sendResponse({ success: true, scores }))
+      .then((res) => sendResponse({ success: true, scores: res.scores, model: res.model }))
       .catch((err) => sendResponse({ success: false, error: err && err.message || String(err) }));
     return true; // async
   }
 
   if (message.op === 'ping') {
-    loadModel(message.model)
-      .then(() => sendResponse({ ready: true, backend: activeBackend }))
+    (async () => {
+      const descriptor = Models.resolveModel(message.model);
+      // Settings' download button waits for the download itself. Anything
+      // else (a page getting ready) is told at once that the model is still
+      // downloading, so the service worker readies the fallback instead.
+      if (message.waitForDownload !== true) {
+        const now = await modelForNow(descriptor, message.forceRetry === true);
+        if (now.id !== descriptor.id) {
+          return { ready: false, downloading: downloading.has(descriptor.id),
+            error: downloading.has(descriptor.id) ? 'still downloading' : 'download failed, will retry' };
+        }
+      }
+      await loadModel(descriptor.id);
+      return { ready: true, backend: activeBackend };
+    })()
+      .then(sendResponse)
       .catch((err) => sendResponse({ ready: false, error: err && err.message || String(err) }));
     return true; // async
   }
@@ -142,6 +199,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         available: topology.available,
         error: topology.error,
         loaded: loaded.has(descriptor.id) && !!loaded.get(descriptor.id).model,
+        downloading: downloading.has(descriptor.id),
         progress: lastProgress && lastProgress.model === descriptor.id ? lastProgress : null
       });
     })().catch((err) => sendResponse({ success: false, error: err && err.message || String(err) }));

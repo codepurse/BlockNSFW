@@ -40,7 +40,8 @@ const DEFAULT_SETTINGS = {
   instagramReelsEnabled: false,
   aiImageBlocker: false,
   aiImageScanAllSites: true,
-  aiImageModel: 'nsfwjs',
+  aiImageModel: 'n017',
+  aiImageModelChosen: false,
   aiStrictness: 'balanced',
   aiTextBlocker: false,
   aiTextStrictness: 'balanced',
@@ -108,7 +109,7 @@ function normalizeAiStrictness(level) {
 function normalizeAiImageModel(id) {
   return typeof AiImageModels !== 'undefined'
     ? AiImageModels.normalizeModelId(id)
-    : (id === 'vit384' || id === 'n017' ? id : 'nsfwjs');
+    : (id === 'vit384' || id === 'nsfwjs' ? id : 'n017');
 }
 
 function askBackground(message) {
@@ -139,14 +140,24 @@ function describeAiImageModel(modelId, status) {
   }
   if (status && status.progress && status.progress.phase === 'weights') {
     const { loaded, total } = status.progress;
-    return blurb + ' Downloading weights (' + loaded + ' of ' + total + ' parts)...';
+    return blurb + ' Downloading (' + loaded + ' of ' + total + ' parts). ' +
+      'NSFW.js judges images until it finishes.';
   }
   if (status && status.cached) return blurb + ' Downloaded and ready.';
-  return blurb + ' Not downloaded yet — it will fetch the first time an image ' +
-    'is scanned, and images go unfiltered until it finishes.';
+  if (status && status.downloading) {
+    return blurb + ' Downloading now. NSFW.js judges images until it finishes.';
+  }
+  return blurb + ' Not downloaded yet. It downloads the first time an image ' +
+    'is checked, and NSFW.js judges images until it finishes.';
 }
 
+// While a model downloads in the background (N017 is the default since 2.0.9,
+// so its first download can start from any page), the line under the picker
+// follows it instead of showing the moment Settings opened.
+let aiModelPollTimer = null;
+
 async function renderAiImageModel(settings) {
+  clearTimeout(aiModelPollTimer);
   const select = $('ai-image-model');
   const detail = $('ai-image-model-detail');
   const actions = $('ai-image-model-download');
@@ -156,7 +167,9 @@ async function renderAiImageModel(settings) {
 
   if (select) select.value = modelId;
 
-  const bundled = modelId === 'nsfwjs';
+  const bundled = typeof AiImageModels !== 'undefined'
+    ? AiImageModels.resolveModel(modelId).bundled
+    : modelId === 'nsfwjs';
   let status = null;
   if (!bundled) status = await askBackground({ type: 'ai_model_status', model: modelId });
 
@@ -171,6 +184,9 @@ async function renderAiImageModel(settings) {
     downloadBtn.textContent = 'Download the model';
   }
   if (clearBtn) clearBtn.style.display = !bundled && cached ? 'inline-flex' : 'none';
+  if (status && status.downloading && !cached) {
+    aiModelPollTimer = setTimeout(async () => renderAiImageModel(await getSettings()), 2000);
+  }
 }
 
 function getAiStrictnessMeta(level) {
@@ -4572,6 +4588,9 @@ async function init() {
     aiImageModelEl.addEventListener('change', async (e) => {
       const settings = await getSettings();
       settings.aiImageModel = normalizeAiImageModel(e.target.value);
+      // A pick here is a choice: later releases that change the default
+      // model leave it alone (adoptDefaultImageModel in background.js).
+      settings.aiImageModelChosen = true;
       await setSettings(settings);
       await render();
       // Warming the model here means the download starts while the user is
@@ -4591,9 +4610,10 @@ async function init() {
       aiImageModelDownloadEl.disabled = true;
       aiImageModelDownloadEl.setAttribute('aria-busy', 'true');
       aiImageModelDownloadEl.textContent = 'Downloading…';
-      // ai_ping_model resolves only once the weights are loaded, so awaiting
-      // it is the download finishing (or failing).
-      const res = await askBackground({ type: 'ai_ping_model', model: modelId, forceRetry: true });
+      // With waitForDownload, ai_ping_model resolves only once the weights
+      // are loaded, so awaiting it is the download finishing (or failing).
+      // A page's ping doesn't wait: the bundled model fills in meanwhile.
+      const res = await askBackground({ type: 'ai_ping_model', model: modelId, forceRetry: true, waitForDownload: true });
       // `ready` alone is NOT success: the service worker falls back to the
       // bundled model rather than leave pages unfiltered, so a fallback also
       // answers ready:true. Only treat this as a completed download if the

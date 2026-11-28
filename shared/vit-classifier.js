@@ -28,6 +28,21 @@
   // key, so publishing new weights does not need a change here.
   var SHARD_CACHE_NAME = 'blocknsfw-model-weights-v1';
 
+  // Twice, a graph model's very first results after loading came back wrong:
+  // n017 said Unsafe 0.89 to 0.98 for an ordinary photo while its own Safe
+  // output said 0.99 or more (Chrome on 2026-11-24, first two pictures;
+  // Firefox on 2026-11-28, first picture). Both times it was a browser that
+  // had never compiled the model's GPU shaders; every later run was exact to
+  // three decimals. So a loaded model runs this many throwaway passes before
+  // it sees a real picture, and n017's answer is re-run when its two outputs
+  // contradict each other (see classify).
+  var WARM_UP_RUNS = 2;
+  var SQRX_MAX_ATTEMPTS = 3;
+  // n017's Unsafe and Safe come from separate heads, but they agree closely
+  // on real pictures: 0.009 vs 0.997, 0.937 vs 0.048, and 0.52 vs 0.58 on a
+  // hard crop (gap 0.10). The glitches were 0.87 to 0.97 apart.
+  var SQRX_DISAGREEMENT = 0.6;
+
   var Models = root.AiImageModels ||
     (typeof require === 'function' ? require('./ai-image-models.js') : null);
 
@@ -233,8 +248,36 @@
       generatedBy: topology.generatedBy,
       convertedBy: topology.convertedBy
     }));
+    await warmUp(tf, graph, model);
     report(1, 1, 'ready');
     return graph;
+  }
+
+  // Throwaway passes on a blank input, read back so the GPU really runs them
+  // (WebGL work is lazy until read). A failure here is not a load failure:
+  // the first real picture would surface any real problem.
+  async function warmUp(tf, graph, model) {
+    var size = model.inputSize;
+    for (var n = 0; n < WARM_UP_RUNS; n++) {
+      var input = null;
+      var made = [];
+      try {
+        input = typeof tf.zeros === 'function'
+          ? tf.zeros([1, size, size, 3])
+          : tf.tensor4d(new Float32Array(size * size * 3), [1, size, size, 3]);
+        made = outputTensors(graph.predict(input));
+        for (var i = 0; i < made.length; i++) {
+          if (made[i] && typeof made[i].data === 'function') await made[i].data();
+        }
+      } catch (_) {
+        // ignored, see above
+      } finally {
+        try { if (input && input.dispose) input.dispose(); } catch (_) {}
+        for (var k = 0; k < made.length; k++) {
+          try { if (made[k] && made[k].dispose) made[k].dispose(); } catch (_) {}
+        }
+      }
+    }
   }
 
   // Whether the weights are already local, so the options page can say
@@ -419,6 +462,27 @@
     };
   }
 
+  async function predictSqrx(graph, input) {
+    var outputs = null;
+    try {
+      outputs = graph.predict(input);
+      return await readSqrx(outputs);
+    } finally {
+      var made = outputTensors(outputs);
+      for (var k = 0; k < made.length; k++) {
+        try { if (made[k] && made[k].dispose) made[k].dispose(); } catch (_) {}
+      }
+    }
+  }
+
+  // True when n017's two heads tell opposite stories (see SQRX_DISAGREEMENT).
+  // A real disagreement comes back the same on a re-run and stands; a glitch
+  // doesn't.
+  function sqrxHeadsDisagree(scores) {
+    if (!scores) return false;
+    return Math.abs(scores.Unsafe - (1 - scores.Safe)) > SQRX_DISAGREEMENT;
+  }
+
   // Score one ImageBitmap. Returns the same shape the rest of the pipeline
   // caches and reasons about: a plain map of class name → probability.
   async function classify(graph, bitmap, modelId) {
@@ -428,16 +492,15 @@
     var logits = null;
     var probs = null;
     if (model.kind === 'tfjs-graph-sqrx') {
-      var outputs = null;
       try {
-        outputs = graph.predict(input);
-        return await readSqrx(outputs);
+        var scores = null;
+        for (var attempt = 0; attempt < SQRX_MAX_ATTEMPTS; attempt++) {
+          scores = await predictSqrx(graph, input);
+          if (!sqrxHeadsDisagree(scores)) break;
+        }
+        return scores;
       } finally {
         try { input.dispose(); } catch (_) {}
-        var made = outputTensors(outputs);
-        for (var k = 0; k < made.length; k++) {
-          try { if (made[k] && made[k].dispose) made[k].dispose(); } catch (_) {}
-        }
       }
     }
     try {

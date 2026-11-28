@@ -28,11 +28,11 @@ test('loadAiModel retries after a failed attempt when forced', async () => {
   });
 
   await assert.rejects(
-    ctx.loadAiModel({ forceRetry: true }),
+    ctx.loadAiModel({ forceRetry: true, model: 'nsfwjs' }),
     /first load failed/
   );
 
-  const model = await ctx.loadAiModel({ forceRetry: true });
+  const model = await ctx.loadAiModel({ forceRetry: true, model: 'nsfwjs' });
   assert.equal(loadCalls, 2);
   assert.equal(typeof model.classify, 'function');
   assert.equal(model.modelUrl, 'nsfwjs/');
@@ -46,14 +46,14 @@ test('loadAiModel backs off briefly after a failure', async () => {
   });
 
   await assert.rejects(
-    ctx.loadAiModel({ forceRetry: true }),
+    ctx.loadAiModel({ forceRetry: true, model: 'nsfwjs' }),
     /model bootstrap failed/
   );
 
   await assert.rejects(
-    ctx.loadAiModel(),
+    ctx.loadAiModel({ model: 'nsfwjs' }),
     /AI model cooling down after failure: model bootstrap failed/
   );
 
-  assert.equal(ctx.getAiModelRetryAfterMs() > 0, true);
+  assert.equal(ctx.getAiModelRetryAfterMs(Date.now(), 'nsfwjs') > 0, true);
 });
