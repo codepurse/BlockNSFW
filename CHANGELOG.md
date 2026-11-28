@@ -2,44 +2,6 @@
 
 All notable project changes should be documented here going forward.
 
-## [Unreleased]
-
-### Changed
-
-- **The whitelist says when an entry covers only part of a site.** An entry
-  with a path allows only the addresses under it. That is easy to miss when a
-  whole link is pasted in. One report (2026-11-27) pasted a Mathletics test
-  link. It allowed that one test, and every other exercise stayed filtered.
-  - While a path is typed, a line under the field in Settings and the popup
-    names what will be allowed, for example
-    "Only activitycontentscreen.mathletics.com/tests/…/unit/7 and the pages
-    under it will be allowed."
-  - **Whole site instead** puts just the site name in the field.
-  - Long paths keep their first part and their last two
-    (`shortWhitelistPath`, `whitelistScopeHint` in `shared/validate-domain.js`).
-
-### Fixed
-
-- **A whitelisted site still blurred pictures shown in frames.** A student
-  doing IT schoolwork on a whitelisted site had a picture of a handshake
-  blurred (2026-11-20). A second report came from Mathletics, whose exercises
-  sit in a frame (2026-11-27). Three gaps let the AI image blocker past the
-  whitelist:
-  - Every frame judged the whitelist by its own address. A course tool or
-    slide deck embedded from another host was never "the whitelisted site".
-    Neither was the about:blank frame a rich-text editor draws into. A
-    sub-frame now asks the background which page it sits in
-    (`frame_top_page`, from the tab's address) and follows that page's entry.
-    A frame whose own address is blocked is still held.
-  - The whitelist answer arrived after the observers had started. Images the
-    parser added in that gap went to the AI. It is now settled first.
-  - Nothing in the AI path asked about the whitelist, and allowing a site
-    never undid a blur already on the page. `AIImageBlocker.setPageAllowed`
-    now stops the AI and clears its blurs.
-- Settings › Image filtering level now says it judges images by their address
-  and file name, and that a blur comes from the AI image blocker, which has
-  its own strictness.
-
 ## [2.0.9] - 2026-11-28
 
 ### Added
@@ -54,6 +16,20 @@ All notable project changes should be documented here going forward.
 - Settings › Supporter shows Lifetime at $49.49 instead of $89.99 through New
   Year's Day (the built-in offer; the founding offer it replaces ended on
   13 November).
+
+### Changed
+
+- **The whitelist says when an entry covers only part of a site.** An entry
+  with a path allows only the addresses under it. That is easy to miss when a
+  whole link is pasted in. One report (2026-11-27) pasted a Mathletics test
+  link. It allowed that one test, and every other exercise stayed filtered.
+  - While a path is typed, a line under the field in Settings and the popup
+    names what will be allowed, for example
+    "Only activitycontentscreen.mathletics.com/tests/…/unit/7 and the pages
+    under it will be allowed."
+  - **Whole site instead** puts just the site name in the field.
+  - Long paths keep their first part and their last two
+    (`shortWhitelistPath`, `whitelistScopeHint` in `shared/validate-domain.js`).
 
 ### Fixed
 
@@ -76,6 +52,25 @@ All notable project changes should be documented here going forward.
     marks `nsfw` is hidden. The old selectors matched a Reddit layout that no
     longer exists, so no post was ever hidden.
   - Tests: `tests/reddit-nsfw.test.js`.
+- **A whitelisted site still blurred pictures shown in frames.** A student
+  doing IT schoolwork on a whitelisted site had a picture of a handshake
+  blurred (2026-11-20). A second report came from Mathletics, whose exercises
+  sit in a frame (2026-11-27). Three gaps let the AI image blocker past the
+  whitelist:
+  - Every frame judged the whitelist by its own address. A course tool or
+    slide deck embedded from another host was never "the whitelisted site".
+    Neither was the about:blank frame a rich-text editor draws into. A
+    sub-frame now asks the background which page it sits in
+    (`frame_top_page`, from the tab's address) and follows that page's entry.
+    A frame whose own address is blocked is still held.
+  - The whitelist answer arrived after the observers had started. Images the
+    parser added in that gap went to the AI. It is now settled first.
+  - Nothing in the AI path asked about the whitelist, and allowing a site
+    never undid a blur already on the page. `AIImageBlocker.setPageAllowed`
+    now stops the AI and clears its blurs.
+- Settings › Image filtering level now says it judges images by their address
+  and file name, and that a blur comes from the AI image blocker, which has
+  its own strictness.
 
 ## [2.0.8] - 2026-11-18
 

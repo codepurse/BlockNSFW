@@ -173,12 +173,30 @@
       </div>
 
       <div class="group">
+        <h3 class="group-label">Changed</h3>
+        <ul class="rows rows-closed">
+          <li class="entry">
+            <h4 class="entry-title">The whitelist says when you&rsquo;re allowing only part of a site</h4>
+            <p class="entry-body">
+              An address with a path, like a link you paste in, allows only the pages under that path. The rest of the site stays protected. While you type one, a line under the box now says exactly what it will allow, and <em>Whole site instead</em> swaps in just the site&rsquo;s name.
+            </p>
+          </li>
+        </ul>
+      </div>
+
+      <div class="group">
         <h3 class="group-label">Fixed</h3>
         <ul class="rows rows-closed">
           <li class="entry">
             <h4 class="entry-title">NSFW subreddits opened when signed out of Reddit</h4>
             <p class="entry-body">
               To tell whether a subreddit is NSFW, BlockNSFW asked Reddit, and Reddit now refuses that question to anyone not signed in. The refusal was taken as &ldquo;not NSFW&rdquo;, so the subreddit opened. BlockNSFW now reads the answer from the page Reddit sends, which always carries it, and a refusal no longer counts as an answer. Posts Reddit marks NSFW are hidden on today&rsquo;s Reddit too.
+            </p>
+          </li>
+          <li class="entry">
+            <h4 class="entry-title">Whitelisted sites no longer blur pictures in frames</h4>
+            <p class="entry-body">
+              Many school and course sites show their lessons inside a frame. On a whitelisted site, the AI image blocker still judged what was in those frames, and sometimes blurred an ordinary picture or a maths exercise. A frame now follows the whitelist of the page it sits in. Pictures are no longer judged in the moment before the whitelist is read, and whitelisting a site you have open clears its blurs straight away.
             </p>
           </li>
         </ul>
