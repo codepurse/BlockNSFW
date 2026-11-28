@@ -1186,9 +1186,11 @@ async function pairWitnessFlow() {
   });
   if (!intro) return;
 
-  // Sealing replaces the PIN, so it takes the PIN to do it.
-  if (intro.seal && pinIsSet(await getPIN())) {
-    const ok = await showVerifyPINModal('hand your PIN to your witness');
+  // A witness's code is accepted wherever the PIN is, so adding one takes the
+  // PIN, sealed or not. Without this, anyone at the computer could pair their
+  // own phone and walk past a PIN they don't know.
+  if (pinIsSet(await getPIN())) {
+    const ok = await showVerifyPINModal(intro.seal ? 'hand your PIN to your witness' : 'add a witness');
     if (!ok) return;
   }
 

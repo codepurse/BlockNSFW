@@ -48,6 +48,16 @@ All notable project changes should be documented here going forward.
 
 ### Fixed
 
+- **Adding a witness asks for the PIN, when one is set.** A witness's code is
+  accepted in every PIN box, in Settings and the popup, so a witness is as
+  good as the PIN. Only a sealed pairing ("Let them hold my PIN too") asked
+  for it. So anyone at the computer could make a pact, pair their own phone,
+  and get past a PIN they didn't know. It came up while answering a user who
+  had forgotten their PIN (2026-11-24).
+  - `pairWitnessFlow` now asks for the PIN before showing the key, sealed or
+    not. Without a PIN nothing changes, and a witness already paired keeps
+    working.
+  - Tests: `tests/witness-pin-gate.test.js`.
 - **NSFW subreddits opened unblocked when signed out of Reddit.** To tell
   whether a subreddit is NSFW, the extension asked Reddit's
   `/r/<name>/about.json`. Reddit now refuses that address to signed-out
