@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8137"],
       "port": 8137
+    },
+    {
+      "name": "monolab-site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "D:/Project/Portfolio/portfolio", "run", "dev", "--", "-p", "3100"],
+      "port": 3100
     }
   ]
 }
