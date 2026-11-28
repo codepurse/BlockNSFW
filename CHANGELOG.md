@@ -4,6 +4,20 @@ All notable project changes should be documented here going forward.
 
 ## [Unreleased]
 
+### Changed
+
+- **The whitelist says when an entry covers only part of a site.** An entry
+  with a path allows only the addresses under it. That is easy to miss when a
+  whole link is pasted in. One report (2026-11-27) pasted a Mathletics test
+  link. It allowed that one test, and every other exercise stayed filtered.
+  - While a path is typed, a line under the field in Settings and the popup
+    names what will be allowed, for example
+    "Only activitycontentscreen.mathletics.com/tests/…/unit/7 and the pages
+    under it will be allowed."
+  - **Whole site instead** puts just the site name in the field.
+  - Long paths keep their first part and their last two
+    (`shortWhitelistPath`, `whitelistScopeHint` in `shared/validate-domain.js`).
+
 ### Fixed
 
 - **A whitelisted site still blurred pictures shown in frames.** A student

@@ -5383,7 +5383,10 @@ async function init() {
       { critical: !parsed.path, ensurePin: true },
       { kind: 'whitelist-add', payload: { domain: parsed.domain, path: parsed.path || null, type: 'permanent' } }
     );
-    if (outcome === 'queued') domainInput.value = '';
+    if (outcome === 'queued') {
+      domainInput.value = '';
+      updateWhitelistScope();
+    }
     if (outcome !== 'now') return;
 
     const newItem = {
@@ -5396,6 +5399,7 @@ async function init() {
     whitelist.push(newItem);
     await setWhitelist(whitelist);
     domainInput.value = '';
+    updateWhitelistScope();
     await renderWhitelist();
   });
 
@@ -5403,6 +5407,25 @@ async function init() {
     if (e.key === 'Enter') {
       $('add-whitelist').click();
     }
+  });
+
+  // An entry with a path says what it will allow while it is typed, with a
+  // way to take the whole site instead (DomainValidate.whitelistScopeHint).
+  function updateWhitelistScope() {
+    const box = $('whitelist-scope');
+    if (!box) return;
+    const hint = self.DomainValidate.whitelistScopeHint($('whitelist-domain').value);
+    box.hidden = !hint;
+    $('whitelist-scope-text').textContent = hint ? hint.text : '';
+    box.dataset.domain = hint ? hint.domain : '';
+  }
+  $('whitelist-domain').addEventListener('input', updateWhitelistScope);
+  $('whitelist-whole-site').addEventListener('click', () => {
+    const input = $('whitelist-domain');
+    const domain = $('whitelist-scope').dataset.domain;
+    if (domain) input.value = domain;
+    updateWhitelistScope();
+    input.focus();
   });
 
   $('export-whitelist').addEventListener('click', async () => {

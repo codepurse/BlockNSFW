@@ -5005,10 +5005,11 @@ title/Example Domain/"></textarea>
           <div class="group-body">
           <div class="field">
             <div class="input-row">
-              <input type="text" class="input" id="whitelist-domain" placeholder="example.com or reddit.com/r/NoFap" spellcheck="false" autocomplete="off" aria-describedby="whitelist-error whitelist-lock" />
+              <input type="text" class="input" id="whitelist-domain" placeholder="example.com or reddit.com/r/NoFap" spellcheck="false" autocomplete="off" aria-describedby="whitelist-error whitelist-scope whitelist-lock" />
               <button type="button" class="btn btn-primary" id="add-whitelist">Add</button>
             </div>
             <p class="field-error" id="whitelist-error" role="alert"></p>
+            <p class="field-hint whitelist-scope" id="whitelist-scope" hidden><span id="whitelist-scope-text"></span> <button type="button" class="btn-text" id="whitelist-whole-site">Whole site instead</button></p>
             <span class="locked-note" id="whitelist-lock" data-lock="critical set" data-lock-when="Adding a site" hidden></span>
           </div>
           <div class="domain-list scroll" id="whitelist-display" aria-label="Whitelisted sites">

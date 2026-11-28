@@ -10,6 +10,8 @@ const {
   normalizeWhitelistPath,
   whitelistPathMatches,
   parseWhitelistInput,
+  shortWhitelistPath,
+  whitelistScopeHint,
 } = require('../shared/validate-domain.js');
 
 const { loadBackgroundContext } = require('./setup.js');
@@ -83,6 +85,55 @@ test('parseWhitelistInput: invalid host -> null', () => {
   assert.equal(parseWhitelistInput('not a domain !!'), null);
   assert.equal(parseWhitelistInput(''), null);
   assert.equal(parseWhitelistInput('   '), null);
+});
+
+// --- shortWhitelistPath / whitelistScopeHint ---------------------------------
+// The line under the whitelist field that says a path entry allows only part
+// of a site (2026-11-27: a pasted Mathletics test link allowed one test).
+
+test('shortWhitelistPath: short paths are shown whole, without the trailing slash', () => {
+  assert.equal(shortWhitelistPath('/r/nofap/'), '/r/nofap');
+  assert.equal(shortWhitelistPath(null), '');
+  assert.equal(shortWhitelistPath('/'), '');
+});
+
+test('shortWhitelistPath: a long path keeps its first part and its last two', () => {
+  assert.equal(
+    shortWhitelistPath('/tests/post/11/class/12/group/1/course/1135694/unit/7/'),
+    '/tests/…/unit/7'
+  );
+});
+
+test('shortWhitelistPath: a long path of few parts is cut at the limit', () => {
+  const out = shortWhitelistPath('/' + 'a'.repeat(60) + '/', 32);
+  assert.equal(out.length, 32);
+  assert.ok(out.endsWith('…'));
+});
+
+test('whitelistScopeHint: a pasted link names the part it allows and offers the site', () => {
+  const hint = whitelistScopeHint(
+    'https://activitycontentscreen.mathletics.com/tests/post/11/class/12/group/1/course/1135694/unit/7?studentGrade=1&contentLocale=en-AU'
+  );
+  assert.equal(hint.domain, 'activitycontentscreen.mathletics.com');
+  assert.equal(
+    hint.text,
+    'Only activitycontentscreen.mathletics.com/tests/…/unit/7 and the pages under it will be allowed. ' +
+    'The rest of activitycontentscreen.mathletics.com stays protected.'
+  );
+});
+
+test('whitelistScopeHint: a deliberate section is described too', () => {
+  const hint = whitelistScopeHint('reddit.com/r/NoFap');
+  assert.equal(hint.domain, 'reddit.com');
+  assert.match(hint.text, /^Only reddit\.com\/r\/nofap and the pages under it/);
+});
+
+test('whitelistScopeHint: nothing to say for a whole site or a bad address', () => {
+  assert.equal(whitelistScopeHint('mathletics.com'), null);
+  assert.equal(whitelistScopeHint('https://www.mathletics.com/'), null);
+  assert.equal(whitelistScopeHint('https://mathletics.com/?x=1'), null);
+  assert.equal(whitelistScopeHint('not a domain !!'), null);
+  assert.equal(whitelistScopeHint(''), null);
 });
 
 // --- isWhitelisted() end-to-end (background.js gate) --------------------------

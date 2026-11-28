@@ -701,8 +701,9 @@
     <div class="field">
       <label class="field-label" for="whitelist-input">Site or page</label>
       <input type="text" class="input" id="whitelist-input" placeholder="reddit.com/r/NoFap"
-             autocomplete="off" spellcheck="false" aria-describedby="whitelist-error whitelist-note" />
+             autocomplete="off" spellcheck="false" aria-describedby="whitelist-error whitelist-scope whitelist-note" />
       <p class="field-error" id="whitelist-error" role="alert"></p>
+      <p class="field-hint whitelist-scope" id="whitelist-scope" hidden><span id="whitelist-scope-text"></span> <button type="button" class="btn-text" id="whitelist-whole-site">Whole site instead</button></p>
       <span class="locked-note" id="whitelist-note"></span>
     </div>
     <div class="btn-row">

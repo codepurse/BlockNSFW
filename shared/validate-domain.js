@@ -297,6 +297,38 @@
     return { domain: domain, path: path };
   }
 
+  // A stored path shortened for a sentence: no trailing slash, and a long one
+  // keeps its first part and its last two ("/tests/…/unit/7").
+  function shortWhitelistPath(path, max) {
+    var p = normalizeWhitelistPath(path);
+    if (!p) return '';
+    var limit = typeof max === 'number' && max > 8 ? max : 32;
+    var shown = p.slice(0, -1);
+    if (shown.length <= limit) return shown;
+    var parts = shown.split('/').filter(Boolean);
+    if (parts.length >= 4) {
+      var kept = '/' + parts[0] + '/…/' + parts.slice(-2).join('/');
+      if (kept.length <= limit) return kept;
+    }
+    return shown.slice(0, limit - 1) + '…';
+  }
+
+  // What a typed entry with a path will allow, said under the whitelist field
+  // as it is typed. A path entry allows only the addresses under it, which is
+  // easy to miss when a whole link is pasted in (2026-11-27: a Mathletics test
+  // link allowed that one test, and every other exercise stayed filtered).
+  // Null for a whole-site entry or one that does not parse.
+  function whitelistScopeHint(raw) {
+    var parsed = parseWhitelistInput(raw);
+    if (!parsed || !parsed.path) return null;
+    return {
+      domain: parsed.domain,
+      text: 'Only ' + parsed.domain + shortWhitelistPath(parsed.path) +
+        ' and the pages under it will be allowed. The rest of ' + parsed.domain +
+        ' stays protected.'
+    };
+  }
+
   var exported = {
     DOMAIN_REGEX: DOMAIN_REGEX,
     validateDomain: validateDomain,
@@ -311,7 +343,9 @@
     partialSiteEntries: partialSiteEntries,
     normalizeWhitelistPath: normalizeWhitelistPath,
     whitelistPathMatches: whitelistPathMatches,
-    parseWhitelistInput: parseWhitelistInput
+    parseWhitelistInput: parseWhitelistInput,
+    shortWhitelistPath: shortWhitelistPath,
+    whitelistScopeHint: whitelistScopeHint
   };
 
   if (typeof module !== 'undefined' && module.exports) {

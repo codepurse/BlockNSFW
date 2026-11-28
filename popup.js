@@ -1756,6 +1756,18 @@ function validateDomain(domain) {
   return self.DomainValidate.validateDomain(domain);
 }
 
+// An entry with a path says what it will allow while it is typed, with a way
+// to take the whole site instead (DomainValidate.whitelistScopeHint).
+function updateWhitelistScope() {
+  const box = $('whitelist-scope');
+  const input = $('whitelist-input');
+  if (!box || !input) return;
+  const hint = self.DomainValidate.whitelistScopeHint(input.value);
+  box.hidden = !hint;
+  $('whitelist-scope-text').textContent = hint ? hint.text : '';
+  box.dataset.domain = hint ? hint.domain : '';
+}
+
 async function handleAddWhitelist(type) {
   const input = $('whitelist-input');
   const errorEl = $('whitelist-error');
@@ -1784,7 +1796,10 @@ async function handleAddWhitelist(type) {
           : { domain: parsed.domain, path: parsed.path || null, type: 'permanent' }
       }
     );
-    if (outcome === 'queued') input.value = '';
+    if (outcome === 'queued') {
+      input.value = '';
+      updateWhitelistScope();
+    }
     if (outcome !== 'now') return;
     // Support temporary durations if requested via button
     if (type === 'temporary-15') {
@@ -1795,6 +1810,7 @@ async function handleAddWhitelist(type) {
       await addToWhitelist(parsed.domain, 'permanent', null, parsed.path);
     }
     input.value = '';
+    updateWhitelistScope();
     await updateWhitelistDisplay();
   } catch (error) {
     console.error('Error adding to whitelist:', error);
@@ -1951,7 +1967,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   // A corrected address clears the problem line as soon as it changes.
   $('whitelist-input').addEventListener('input', () => {
     setFieldError($('whitelist-input'), $('whitelist-error'), '');
+    updateWhitelistScope();
   });
+  const wholeSite = $('whitelist-whole-site');
+  if (wholeSite) {
+    wholeSite.addEventListener('click', () => {
+      const input = $('whitelist-input');
+      const domain = $('whitelist-scope').dataset.domain;
+      if (domain) input.value = domain;
+      updateWhitelistScope();
+      input.focus();
+    });
+  }
   
   // SafeSearch toggle event listener
   const safeSearchToggle = $('safesearch-toggle');
