@@ -273,12 +273,12 @@ test('the 2.0 band is gone on 1.x and from 2.1 on', () => {
 });
 
 // ─── Warden's Product Hunt launch bar ────────────────────────────────────
-// 12:01 AM Pacific on 5 December 2026 (PST, UTC-8) = 08:01 UTC. The bar keeps
+// 12:01 AM Pacific on 16 December 2026 (PST, UTC-8) = 08:01 UTC. The bar keeps
 // the Pacific time and adds the reader's own; on the launch day it says Warden
 // is live; once the day (midnight to midnight Pacific) is over it is hidden.
 
-const LAUNCH_UTC = Date.UTC(2026, 11, 5, 8, 1);
-const TITLE = 'Support us on Product Hunt. Warden launches December 5, 2026.';
+const LAUNCH_UTC = Date.UTC(2026, 11, 16, 8, 1);
+const TITLE = 'Support us on Product Hunt. Warden launches December 16, 2026.';
 
 function loadAt(nowMs, timeZone = 'Asia/Manila') {
   const el = (text = '') => ({ textContent: text, hidden: false });
@@ -326,11 +326,11 @@ function loadAt(nowMs, timeZone = 'Asia/Manila') {
 
 test('before the launch the bar gives the Pacific time and the reader’s own', () => {
   const before = LAUNCH_UTC - 3 * 24 * 3600 * 1000;
-  assert.equal(loadAt(before, 'Asia/Manila').when, '12:01 AM Pacific · Dec 5, 4:01 PM your time');
-  assert.equal(loadAt(before, 'Europe/London').when, '12:01 AM Pacific · Dec 5, 8:01 AM your time');
-  assert.equal(loadAt(before, 'America/New_York').when, '12:01 AM Pacific · Dec 5, 3:01 AM your time');
+  assert.equal(loadAt(before, 'Asia/Manila').when, '12:01 AM Pacific · Dec 16, 4:01 PM your time');
+  assert.equal(loadAt(before, 'Europe/London').when, '12:01 AM Pacific · Dec 16, 8:01 AM your time');
+  assert.equal(loadAt(before, 'America/New_York').when, '12:01 AM Pacific · Dec 16, 3:01 AM your time');
   // West of Pacific it is still the evening before: the date moves too.
-  assert.equal(loadAt(before, 'Pacific/Honolulu').when, '12:01 AM Pacific · Dec 4, 10:01 PM your time');
+  assert.equal(loadAt(before, 'Pacific/Honolulu').when, '12:01 AM Pacific · Dec 15, 10:01 PM your time');
   // A reader on Pacific time isn't told the same time twice.
   assert.equal(loadAt(before, 'America/Los_Angeles').when, '12:01 AM Pacific');
   const shown = loadAt(before);
@@ -344,10 +344,10 @@ test('on the launch day the bar says Warden is live, and after it the bar is gon
   assert.equal(live.title, 'Warden is live on Product Hunt today. Support us there.');
   assert.equal(live.when, 'Live until 11:59 PM Pacific');
   assert.equal(live.hidden, false);
-  // 11:59 PM Pacific on the 5th is still the launch day.
-  assert.equal(loadAt(Date.UTC(2026, 11, 6, 7, 59)).hidden, false);
+  // 11:59 PM Pacific on the 16th is still the launch day.
+  assert.equal(loadAt(Date.UTC(2026, 11, 17, 7, 59)).hidden, false);
   // Midnight Pacific: the day is over.
-  assert.equal(loadAt(Date.UTC(2026, 11, 6, 8, 0)).hidden, true);
+  assert.equal(loadAt(Date.UTC(2026, 11, 17, 8, 0)).hidden, true);
 });
 
 test('the launch bar is in the Warden banner, links to the launch, and never asks for upvotes', () => {
@@ -364,5 +364,5 @@ test('the launch bar is in the Warden banner, links to the launch, and never ask
   assert.match(link, /rel="noopener noreferrer"/);
   assert.doesNotMatch(bar.replace(/<!--[\s\S]*?-->/g, ''), /upvote/i, 'Product Hunt forbids asking for upvotes');
   assert.match(html, /\.warden-launch\[hidden\] \{\s*display: none;\s*\}/, 'a hidden bar must not keep display: flex');
-  assert.equal(new Date('2026-12-05T08:01:00Z').getTime(), LAUNCH_UTC);
+  assert.equal(new Date('2026-12-16T08:01:00Z').getTime(), LAUNCH_UTC);
 });
