@@ -3820,8 +3820,9 @@ function requestUpdateCheck() {
 // companion extension has to be chosen here. Mirrors detectBrowserKey() in
 // background.js: Edge's UA also carries "Chrome/", so it must be tested first.
 // Chromium forks (Brave, Opera, Vivaldi) fall through to the Chrome Web Store,
-// which is where they install from anyway. The sidebar promo and the
-// Christmas note's Sieve link both carry the data-store-* attributes.
+// which is where they install from anyway. The sidebar promo, the Christmas
+// note's Sieve link and the note's "Leave a review" (BlockNSFW's own listing)
+// all carry the data-store-* attributes.
 function applySievePromoLink() {
   const links = document.querySelectorAll('a[data-store-chrome]');
   if (!links.length) return;
@@ -4083,6 +4084,31 @@ function initContact() {
   });
 }
 
+// The Christmas note's wish: "Copy the link" puts the site's BlockNSFW page on
+// the clipboard (it links every store, so it suits whoever it's sent to). If
+// the clipboard refuses, the link is shown to copy by hand and stays there.
+function initHolidayWish() {
+  const copy = $('holiday-copy');
+  const result = $('holiday-copy-result');
+  if (!copy || !result) return;
+  const url = copy.dataset.link;
+  let clear = null;
+  copy.addEventListener('click', async () => {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      ok = true;
+    } catch (_) {}
+    clearTimeout(clear);
+    if (ok) {
+      result.textContent = 'Copied. Thank you.';
+      clear = setTimeout(() => { result.textContent = ''; }, 4000);
+    } else {
+      result.textContent = `Copy it from here: ${url}`;
+    }
+  });
+}
+
 async function init() {
   setupColorSchemePicker();
   setupChristmasSwitch();
@@ -4112,6 +4138,7 @@ async function init() {
   applySievePromoLink();
 
   initContact();
+  initHolidayWish();
 
   // Toolbar pin prompt
   const pinDismissBtn = $('pin-banner-dismiss');

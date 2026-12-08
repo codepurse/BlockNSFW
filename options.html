@@ -2149,6 +2149,34 @@
       line-height: 1.4;
       color: var(--color-on-band);
     }
+    /* The maker's wish, after the promise: a brass label, its first line in
+       the letter's serif, then two ways to pass BlockNSFW on. */
+    .holiday-wish {
+      margin-top: 26px;
+    }
+    .band-pine .holiday-wish-head {
+      color: var(--color-band-signal);
+    }
+    .holiday-wish-lead {
+      margin-top: 8px;
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--color-on-band);
+      text-wrap: balance;
+    }
+    .holiday-wish-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 12px;
+      row-gap: var(--space-2);
+      margin-top: var(--space-4);
+    }
+    .holiday-wish + .holiday-text {
+      margin-top: 24px;
+    }
     .holiday-close {
       margin-top: 18px;
       font-family: var(--font-display);
@@ -2164,7 +2192,7 @@
       font-size: 52px;
       line-height: 1.05;
       color: var(--color-on-band);
-      animation: thanks-write 1.7s cubic-bezier(0.55, 0.1, 0.35, 0.95) 1100ms backwards;
+      animation: thanks-write 1.7s cubic-bezier(0.55, 0.1, 0.35, 0.95) 1500ms backwards;
     }
     .holiday-rise {
       animation: thanks-rise 700ms var(--ease-out-quint) calc(var(--d, 0) * 110ms) backwards;
@@ -3942,8 +3970,29 @@
               <p class="holiday-lead holiday-rise" style="--d: 2">I hope you’re doing well, truly. Every day you’ve kept is yours, and every hard moment you waited out counts, even the ones nobody saw. If this year had harder days too, you’re still here, still trying, and that means more than you know.</p>
               <p class="holiday-text holiday-rise" style="--d: 3">From the bottom of my heart, thank you for using BlockNSFW. You’re the reason I keep making it.</p>
               <p class="holiday-promise holiday-rise" style="--d: 4">Blocking is free for everyone, and it always will be.</p>
-              <p class="holiday-text holiday-rise" style="--d: 5">I hope this December brings you rest, warmth and people who are good to you, and that the new year is gentle with you.</p>
-              <p class="holiday-close holiday-rise" style="--d: 6">With love,</p>
+              <!-- The maker's wish: that BlockNSFW reaches people who can't pay
+                   for help. Asked plainly, with nothing promised in return. The
+                   review link opens this browser's store (options.js
+                   applySievePromoLink); the copied link is the site's page,
+                   which links all three stores. -->
+              <div class="holiday-wish">
+                <p class="meta holiday-wish-head holiday-rise" style="--d: 5">My one Christmas wish</p>
+                <p class="holiday-wish-lead holiday-rise" style="--d: 6">All I want for Christmas is for BlockNSFW to reach the people who need it most.</p>
+                <p class="holiday-text holiday-rise" style="--d: 7">Somewhere tonight, someone is looking for help and can’t pay for it: a parent, a student, someone who just wants to change. It can only help them if they find it.</p>
+                <p class="holiday-text holiday-rise" style="--d: 8">If BlockNSFW has helped you, please tell one person about it, or leave an honest review so the next person who searches can find it. That would be the best gift I could get this year.</p>
+                <div class="holiday-wish-actions holiday-rise" style="--d: 9">
+                  <a class="btn btn-primary btn-sm" id="holiday-review"
+                     href="https://chromewebstore.google.com/detail/blocknsfw-%E2%80%93-porn-adult-co/fiecjgpoilkhmoieaboolkfmgbnhlhop/reviews"
+                     data-store-chrome="https://chromewebstore.google.com/detail/blocknsfw-%E2%80%93-porn-adult-co/fiecjgpoilkhmoieaboolkfmgbnhlhop/reviews"
+                     data-store-edge="https://microsoftedge.microsoft.com/addons/detail/blocknsfw-%E2%80%93-porn-adult-/imccbmfplknoadpaoopicfdpnnimgdab"
+                     data-store-firefox="https://addons.mozilla.org/en-US/firefox/addon/blocknsfw-porn-adult-content/"
+                     target="_blank" rel="noopener noreferrer">Leave a review <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg></a>
+                  <button type="button" class="btn btn-ghost btn-sm" id="holiday-copy" data-link="https://monolab.dev/blocknsfw">Copy the link</button>
+                  <span class="meta holiday-copy-result" id="holiday-copy-result" role="status"></span>
+                </div>
+              </div>
+              <p class="holiday-text holiday-rise" style="--d: 10">I hope this December brings you rest, warmth and people who are good to you, and that the new year is gentle with you.</p>
+              <p class="holiday-close holiday-rise" style="--d: 11">With love,</p>
               <p class="holiday-sign">Monolab</p>
             </div>
             <!-- A tree woven of stitched hairlines, like the supporter's heart:

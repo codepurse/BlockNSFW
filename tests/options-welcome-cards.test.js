@@ -142,6 +142,43 @@ test('the Christmas note takes Pass It On’s place, which is hidden', () => {
   assert.match(card, /data-store-firefox="https:\/\/addons\.mozilla\.org\//);
 });
 
+test('the Christmas note carries the maker’s wish, after the promise and before the goodbye', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  const start = html.indexOf('id="holiday-card"');
+  const card = html.slice(start, html.indexOf('id="pass-card"', start)).replace(/<!--[\s\S]*?-->/g, '');
+  const at = (re) => card.search(re);
+  const promise = at(/Blocking is free for everyone, and it always will be\./);
+  const wish = at(/All I want for Christmas is for BlockNSFW to reach the people who need it most\./);
+  const goodbye = at(/With love,/);
+  assert.ok(promise > 0 && wish > promise && goodbye > wish, 'promise, then wish, then goodbye');
+  assert.match(card, /My one Christmas wish/);
+  assert.match(card, /someone is looking for help and can’t pay for it/);
+  assert.match(card, /please tell one person about it, or leave an honest review/);
+
+  // Asked plainly: nothing is promised for a post or a review.
+  const wishBlock = card.slice(card.indexOf('class="holiday-wish"'), goodbye);
+  assert.ok(!/\b(win|winner|prize|giveaway|reward|free month|gift code|chance)\b/i.test(wishBlock), 'no prize, no reward');
+
+  // The review opens BlockNSFW's own listing in this browser's store.
+  const review = wishBlock.match(/<a [^>]*id="holiday-review"[^>]*>/)[0];
+  assert.match(review, /data-store-chrome="https:\/\/chromewebstore\.google\.com\/detail\/[^"]*\/fiecjgpoilkhmoieaboolkfmgbnhlhop\/reviews"/);
+  assert.match(review, /data-store-edge="https:\/\/microsoftedge\.microsoft\.com\/addons\/detail\/[^"]*\/imccbmfplknoadpaoopicfdpnnimgdab"/);
+  assert.match(review, /data-store-firefox="https:\/\/addons\.mozilla\.org\/en-US\/firefox\/addon\/blocknsfw-porn-adult-content\/"/);
+  assert.match(review, /target="_blank" rel="noopener noreferrer"/);
+  // The copied link suits any browser: the site's page links all three stores.
+  assert.match(wishBlock, /<button type="button" class="btn btn-ghost btn-sm" id="holiday-copy" data-link="https:\/\/monolab\.dev\/blocknsfw">Copy the link<\/button>/);
+  assert.match(wishBlock, /id="holiday-copy-result" role="status"/);
+
+  // The letter still rises line by line, in reading order.
+  const letter = card.slice(card.indexOf('class="holiday-letter"'), card.indexOf('class="holiday-sign"'));
+  const steps = [...letter.matchAll(/holiday-rise" style="--d: (\d+)"/g)].map((m) => Number(m[1]));
+  assert.deepEqual(steps, steps.map((_, i) => i + 1));
+
+  const js = fs.readFileSync(path.join(ROOT, 'options.js'), 'utf8');
+  assert.match(js, /function initHolidayWish\(\)/);
+  assert.match(js, /\n  initHolidayWish\(\);/);
+});
+
 test('the Christmas note shows from 1 December through New Year’s Day, and not outside it', () => {
   const at = (...day) => load({ version: '2.0.8', now: new Date(...day).getTime() }).atFirstPaint;
   // An update that lands in November keeps it hidden until the first.

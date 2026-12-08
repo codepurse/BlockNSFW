@@ -4,6 +4,17 @@ All notable project changes should be documented here going forward.
 
 ## [2.0.11] - 2026-12-08
 
+### Added
+
+- **The maker's Christmas wish, in the Christmas note.** After "Blocking is
+  free for everyone, and it always will be", the note says what the maker
+  wants for Christmas: for BlockNSFW to reach people who need help and can't
+  pay for it. It asks readers it has helped to tell one person, or to leave
+  an honest review, and promises nothing in return. "Leave a review" opens
+  BlockNSFW's listing in this browser's store; "Copy the link" copies
+  monolab.dev/blocknsfw, which links every store, and shows the link to copy
+  by hand if the clipboard refuses.
+
 ### Changed
 
 - The built-in blocklist carries the sites found since 2.0.10, so they're
