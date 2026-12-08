@@ -2,6 +2,13 @@
 
 All notable project changes should be documented here going forward.
 
+## [2.0.11] - 2026-12-08
+
+### Changed
+
+- The built-in blocklist carries the sites found since 2.0.10, so they're
+  blocked from the moment the extension is installed.
+
 ## [2.0.10] - 2026-12-05
 
 ### Changed
