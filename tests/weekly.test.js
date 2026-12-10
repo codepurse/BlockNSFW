@@ -101,6 +101,17 @@ test('risk hours are only ever widened, never moved or shortened', () => {
   assert.equal(W.covers({ enabled: true, start: 1380, end: 60 }, { enabled: true, start: 1380, end: 120 }), false);
 });
 
+test('risk hours of more than one time a day: every one counts, so a suggestion never drops one', () => {
+  const week = W.collect(sampleWeek(), START);
+  const names = { 'x-search': 'X search and Explore' };
+  const twice = { enabled: true, start: 8 * 60, end: 15 * 60, windows: [{ start: 8 * 60, end: 15 * 60 }, { start: 21 * 60, end: 3 * 60 }] };
+  const told = W.tell(week, { risk: twice, names });
+  assert.equal(told.suggestion.kind, 'gateway', 'the second time already covers the hard hours');
+  const dayOnly = { enabled: true, start: 8 * 60, end: 15 * 60, windows: [{ start: 8 * 60, end: 15 * 60 }, { start: 17 * 60, end: 20 * 60 }] };
+  assert.equal(W.covers({ enabled: true, start: 8 * 60, end: 15 * 60 }, dayOnly), false, 'one window in place of two loosens');
+  assert.equal(W.covers({ enabled: true, start: 7 * 60, end: 21 * 60 }, dayOnly), true);
+});
+
 test('quiet weeks, hard weeks and weeks in progress', () => {
   const quiet = W.collect(sampleWeek({ stops: [], kept: [], slips: [] }), START);
   assert.deepEqual(W.tell(quiet, {}), {

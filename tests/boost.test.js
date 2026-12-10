@@ -61,6 +61,71 @@ test('Risk Hours: off, or an empty window, never applies', () => {
   assert.equal(Boost.nextRiskChange({ enabled: false }, new Date(T0)), null);
 });
 
+// The 2026-12-10 email: on 8 AM to 8 PM, with a break from 3 to 5.
+const BREAK = { enabled: true, windows: [{ start: 17 * 60, end: 20 * 60 }, { start: 8 * 60, end: 15 * 60 }] };
+const on = (h, m = 0) => new Date(2026, 9, 9, h, m);
+
+test('Risk Hours: several times a day, with the break between them outside', () => {
+  assert.equal(Boost.inRiskHours(BREAK, on(7, 59)), false);
+  assert.equal(Boost.inRiskHours(BREAK, on(8)), true);
+  assert.equal(Boost.inRiskHours(BREAK, on(14, 59)), true);
+  assert.equal(Boost.inRiskHours(BREAK, on(15)), false, 'the break');
+  assert.equal(Boost.inRiskHours(BREAK, on(16, 30)), false, 'the break');
+  assert.equal(Boost.inRiskHours(BREAK, on(17)), true);
+  assert.equal(Boost.inRiskHours(BREAK, on(20)), false);
+  assert.equal(Boost.riskEndsAt(BREAK, on(9)), on(15).getTime(), 'the morning ends at the break');
+  assert.equal(Boost.riskEndsAt(BREAK, on(18)), on(20).getTime());
+  assert.equal(Boost.nextRiskChange(BREAK, on(15, 10)), on(17).getTime(), 'wakes for the afternoon');
+  assert.equal(Boost.nextRiskChange(BREAK, on(21)), new Date(2026, 9, 10, 8, 0).getTime(), 'and for tomorrow');
+  assert.equal(Boost.desired(null, BREAK, on(16).getTime(), null), null, 'no boost in the break');
+  assert.deepEqual(Boost.desired(null, BREAK, on(10).getTime(), null), { kind: 'risk', until: on(15).getTime() });
+});
+
+test('Risk Hours: times that meet or overlap end once, at the end of the last', () => {
+  const meet = { enabled: true, windows: [{ start: 8 * 60, end: 15 * 60 }, { start: 15 * 60, end: 20 * 60 }] };
+  assert.equal(Boost.riskEndsAt(meet, on(9)), on(20).getTime());
+  assert.equal(Boost.nextRiskChange(meet, on(9)), on(20).getTime());
+  const night = { enabled: true, windows: [{ start: 22 * 60, end: 1 * 60 }, { start: 0, end: 3 * 60 }] };
+  assert.equal(Boost.riskEndsAt(night, on(23)), new Date(2026, 9, 10, 3, 0).getTime(), 'across midnight too');
+});
+
+test('normalizeRisk: the old one-window shape still reads, and start/end repeat the first window', () => {
+  const old = Boost.normalizeRisk({ enabled: true, start: 23 * 60, end: 2 * 60 });
+  assert.deepEqual(old, { enabled: true, start: 1380, end: 120, windows: [{ start: 1380, end: 120 }] });
+  const both = Boost.normalizeRisk(BREAK);
+  assert.deepEqual(both.windows, [{ start: 480, end: 900 }, { start: 1020, end: 1200 }], 'in order of the day');
+  assert.equal(both.start, 480);
+  assert.equal(both.end, 900);
+  assert.equal(Boost.normalizeRisk({ enabled: false }).enabled, false);
+  assert.deepEqual(Boost.normalizeRisk({}).windows, [{ start: 1380, end: 120 }], 'the default, shown while off');
+});
+
+test('normalizeRisk: empty and repeated times go, at most four stay, and the day is never all covered', () => {
+  const messy = Boost.normalizeRisk({ enabled: true, windows: [
+    { start: 60, end: 60 }, { start: 600, end: 660 }, { start: 600, end: 660 }, { start: 'x', end: 'y' }
+  ] });
+  assert.deepEqual(messy.windows, [{ start: 600, end: 660 }, { start: 1380, end: 120 }], 'nonsense falls back to the default times');
+  const five = Boost.normalizeRisk({ enabled: true, windows: [0, 2, 4, 6, 8].map((h) => ({ start: h * 60, end: h * 60 + 30 })) });
+  assert.equal(five.windows.length, Boost.MAX_RISK_WINDOWS);
+  // Two halves of the day would never end, and nothing could turn them off.
+  const allDay = Boost.normalizeRisk({ enabled: true, windows: [{ start: 0, end: 720 }, { start: 720, end: 0 }] });
+  assert.deepEqual(allDay.windows, [{ start: 0, end: 720 }]);
+  assert.equal(Boost.coveredMinutes(allDay).filter(Boolean).length, 720);
+  const allEmpty = Boost.normalizeRisk({ enabled: true, windows: [{ start: 60, end: 60 }] });
+  assert.equal(allEmpty.enabled, false);
+  assert.equal(Boost.inRiskHours(allEmpty, on(1)), false);
+});
+
+test('coveredMinutes and describeRisk', () => {
+  const covered = Boost.coveredMinutes(BREAK);
+  assert.equal(covered.length, 1440);
+  assert.equal(covered.filter(Boolean).length, 10 * 60);
+  assert.equal(Boost.coveredMinutes({ ...BREAK, enabled: false }).some(Boolean), false);
+  const said = Boost.describeRisk(BREAK);
+  assert.match(said, /^8:00\sAM to 3:00\sPM and 5:00\sPM to 8:00\sPM$/);
+  assert.match(Boost.describeRisk({ enabled: true, windows: [{ start: 0, end: 60 }, { start: 120, end: 180 }, { start: 240, end: 300 }] }), /AM, 2:00\sAM to 3:00\sAM and 4:00/);
+});
+
 test('desired: a storm wins over Risk Hours', () => {
   const risk = { enabled: true, start: 20 * 60, end: 23 * 60 };
   assert.equal(Boost.desired(null, risk, T0, T0).kind, 'risk');

@@ -174,10 +174,15 @@
 
   // --- Risk hours as minutes ---------------------------------------------------
 
+  // Every window of them (Boost.normalizeRisk keeps a list), or the one
+  // window a suggestion is.
   function riskMinutes(risk) {
     var set = {};
     if (!risk || !risk.enabled) return set;
-    for (var m = risk.start; m !== risk.end; m = (m + 1) % 1440) set[m] = true;
+    var windows = Array.isArray(risk.windows) && risk.windows.length ? risk.windows : [risk];
+    windows.forEach(function (w) {
+      for (var m = w.start; m !== w.end; m = (m + 1) % 1440) set[m] = true;
+    });
     return set;
   }
 

@@ -122,29 +122,89 @@
   }
 
   // --- Risk Hours ------------------------------------------------------------
+  //
+  // One or more times a day: { enabled, windows: [{ start, end }] }, in minutes
+  // after midnight. A window may run past midnight (23:00 to 02:00). More than
+  // one gives the day a break: 8 AM to 3 PM, then 5 PM to 8 PM. `start` and
+  // `end` repeat the first window, the shape stored before there could be more
+  // than one, so whatever reads only those still gets a real window.
+
+  var MAX_RISK_WINDOWS = 4;
+  var DEFAULT_RISK_START = 23 * 60;
+  var DEFAULT_RISK_END = 2 * 60;
 
   function clampMinutes(value, fallback) {
     var n = Math.round(Number(value));
     return n >= 0 && n < 1440 ? n : fallback;
   }
 
+  // Marks the minutes [start, end) of each window, across midnight too.
+  function coverWindows(windows) {
+    var covered = [];
+    for (var i = 0; i < 1440; i++) covered.push(false);
+    windows.forEach(function (w) {
+      for (var m = w.start; m !== w.end; m = (m + 1) % 1440) covered[m] = true;
+    });
+    return covered;
+  }
+
+  function wholeDay(windows) {
+    return coverWindows(windows).every(Boolean);
+  }
+
   function normalizeRisk(raw) {
     var r = raw && typeof raw === 'object' ? raw : {};
-    var start = clampMinutes(r.start, 23 * 60);
-    var end = clampMinutes(r.end, 2 * 60);
-    return { enabled: r.enabled === true && start !== end, start: start, end: end };
+    var list = Array.isArray(r.windows) && r.windows.length ? r.windows : [{ start: r.start, end: r.end }];
+    var clamp = function (w) {
+      var item = w && typeof w === 'object' ? w : {};
+      return { start: clampMinutes(item.start, DEFAULT_RISK_START), end: clampMinutes(item.end, DEFAULT_RISK_END) };
+    };
+    var seen = {};
+    var windows = [];
+    list.forEach(function (w) {
+      var c = clamp(w);
+      var key = c.start + '-' + c.end;
+      // A window that starts when it ends is no time at all.
+      if (c.start === c.end || seen[key]) return;
+      seen[key] = true;
+      windows.push(c);
+    });
+    windows.sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+    windows = windows.slice(0, MAX_RISK_WINDOWS);
+    // Covering the whole day, they would never end, and nothing that loosens
+    // protection (turning them off included) can be changed while they run.
+    // Some of the day always stays outside.
+    while (windows.length > 1 && wholeDay(windows)) windows.pop();
+    if (!windows.length) {
+      // Off for good reason: the times are kept to show, never applied.
+      var first = clamp(list[0]);
+      return { enabled: false, start: first.start, end: first.end, windows: [first] };
+    }
+    return { enabled: r.enabled === true, start: windows[0].start, end: windows[0].end, windows: windows };
+  }
+
+  // Which minutes of the day Risk Hours cover: 1440 booleans, all false when
+  // they're off.
+  function coveredMinutes(risk) {
+    var r = normalizeRisk(risk);
+    return coverWindows(r.enabled ? r.windows : []);
   }
 
   function minutesOf(date) {
     return date.getHours() * 60 + date.getMinutes();
   }
 
-  // The window may run past midnight (23:00 to 02:00).
   function inRiskHours(risk, date) {
-    var r = normalizeRisk(risk);
-    if (!r.enabled) return false;
-    var m = minutesOf(date);
-    return r.start < r.end ? (m >= r.start && m < r.end) : (m >= r.start || m < r.end);
+    return coveredMinutes(risk)[minutesOf(date)];
+  }
+
+  // How many minutes after `date`'s minute the day next reads `want` (covered
+  // or not), or -1 if it never does.
+  function offsetTo(covered, from, want) {
+    for (var i = 1; i < 1440; i++) {
+      if (covered[(from + i) % 1440] === want) return i;
+    }
+    return covered[from] === want ? 1440 : -1;
   }
 
   // The next moment, after `date`, at which the clock reads `minutes`.
@@ -156,15 +216,40 @@
     return next.getTime();
   }
 
+  // When the risk hours running now end: the first minute outside them, so two
+  // windows that meet (8 to 3, 3 to 8) end once, at 8. Asked outside them, the
+  // end of the next stretch.
   function riskEndsAt(risk, date) {
-    return nextAt(normalizeRisk(risk).end, date);
+    var r = normalizeRisk(risk);
+    var covered = coverWindows(r.windows);
+    var m = minutesOf(date);
+    var offset = 0;
+    if (!covered[m]) {
+      offset = offsetTo(covered, m, true);
+      if (offset < 0) return nextAt(r.end, date);
+    }
+    var more = offsetTo(covered, (m + offset) % 1440, false);
+    if (more < 0) return nextAt(r.end, date);
+    return nextAt((m + offset + more) % 1440, date);
   }
 
-  // When the window next opens or closes, so the background can wake then.
+  // When risk hours next start or end, so the background can wake then.
   function nextRiskChange(risk, date) {
     var r = normalizeRisk(risk);
     if (!r.enabled) return null;
-    return inRiskHours(r, date) ? nextAt(r.end, date) : nextAt(r.start, date);
+    var covered = coverWindows(r.windows);
+    var m = minutesOf(date);
+    var offset = offsetTo(covered, m, !covered[m]);
+    return offset < 0 ? null : nextAt((m + offset) % 1440, date);
+  }
+
+  // "8:00 AM to 3:00 PM and 5:00 PM to 8:00 PM"
+  function describeRisk(risk) {
+    var parts = normalizeRisk(risk).windows.map(function (w) {
+      return formatMinutes(w.start) + ' to ' + formatMinutes(w.end);
+    });
+    if (parts.length < 2) return parts[0] || '';
+    return parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
   }
 
   function formatMinutes(minutes) {
@@ -272,11 +357,14 @@
     STORM_MAX: STORM_MAX,
     stormEndsAt: stormEndsAt,
     stormOver: stormOver,
+    MAX_RISK_WINDOWS: MAX_RISK_WINDOWS,
     normalizeRisk: normalizeRisk,
+    coveredMinutes: coveredMinutes,
     inRiskHours: inRiskHours,
     riskEndsAt: riskEndsAt,
     nextRiskChange: nextRiskChange,
     formatMinutes: formatMinutes,
+    describeRisk: describeRisk,
     desired: desired,
     overlay: overlay,
     restore: restore,

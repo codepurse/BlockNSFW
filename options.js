@@ -1492,16 +1492,158 @@ function fillRiskTimes(select, selected) {
       select.appendChild(option);
     }
   }
+  // A suggestion can set a time between the half hours: show it as it is.
+  if (![...select.options].some((o) => o.value === String(selected))) {
+    const option = document.createElement('option');
+    option.value = String(selected);
+    option.textContent = Boost.formatMinutes(selected);
+    select.insertBefore(option, [...select.options].find((o) => Number(o.value) > selected) || null);
+  }
   select.value = String(selected);
 }
 
-// The minutes of the day a Risk Hours window covers.
+// The minutes of the day Risk Hours cover, every window of them.
 function riskMinutes(risk) {
-  const r = Boost.normalizeRisk(risk);
   const covered = new Set();
-  if (!r.enabled) return covered;
-  for (let m = r.start; m !== r.end; m = (m + 1) % 1440) covered.add(m);
+  Boost.coveredMinutes(risk).forEach((on, minute) => { if (on) covered.add(minute); });
   return covered;
+}
+
+// The times as stored (Boost.normalizeRisk), and the rows being edited and
+// not saved yet ([{ start, end }], or null). Edits wait for Save, so the
+// change is judged whole: no half-made window in between that starts Risk
+// Hours by accident, and no fix to Until that counts as shortening.
+let riskSaved = null;
+let riskDraft = null;
+let riskShown = '';
+
+function riskRows() {
+  if (riskDraft) return riskDraft;
+  return riskSaved ? riskSaved.windows.map((w) => ({ start: w.start, end: w.end })) : [];
+}
+
+function sameRiskRows(a, b) {
+  return JSON.stringify(a.map((w) => [w.start, w.end])) === JSON.stringify(b.map((w) => [w.start, w.end]));
+}
+
+function editRiskRows(rows) {
+  riskDraft = rows;
+  if (riskSaved && sameRiskRows(rows, riskSaved.windows)) riskDraft = null;
+}
+
+function renderRiskWindows() {
+  const box = $('risk-windows');
+  if (!box) return;
+  const rows = riskRows();
+  const shown = JSON.stringify(rows);
+  if (shown !== riskShown || box.childElementCount !== rows.length) {
+    riskShown = shown;
+    box.textContent = '';
+    box.classList.toggle('is-single', rows.length < 2);
+    rows.forEach((w, i) => {
+      const row = document.createElement('div');
+      row.className = 'risk-window';
+      const field = (key, label) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'field';
+        const id = `risk-${key}-${i}`;
+        const lab = document.createElement('label');
+        // The first row's labels head both columns.
+        lab.className = i === 0 ? 'field-label' : 'field-label visually-hidden';
+        lab.htmlFor = id;
+        lab.textContent = i === 0 ? label : `${label}, time ${i + 1}`;
+        const frame = document.createElement('span');
+        frame.className = 'select';
+        const select = document.createElement('select');
+        select.className = 'input';
+        select.id = id;
+        fillRiskTimes(select, w[key]);
+        select.addEventListener('change', () => {
+          const next = riskRows().map((r) => ({ ...r }));
+          next[i][key] = Number(select.value);
+          editRiskRows(next);
+          riskShown = JSON.stringify(riskRows());
+          updateRiskActions();
+        });
+        frame.appendChild(select);
+        wrap.append(lab, frame);
+        return wrap;
+      };
+      row.append(field('start', 'From'), field('end', 'Until'));
+      if (rows.length > 1) {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn btn-ghost btn-sm risk-remove';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove time ${i + 1}`);
+        remove.addEventListener('click', () => {
+          editRiskRows(riskRows().filter((_, j) => j !== i));
+          renderRiskWindows();
+          const add = $('risk-add');
+          if (add) add.focus();
+        });
+        row.appendChild(remove);
+      }
+      box.appendChild(row);
+    });
+  }
+  updateRiskActions();
+}
+
+function updateRiskActions() {
+  const dirty = !!riskDraft;
+  const save = $('risk-save');
+  const revert = $('risk-revert');
+  const add = $('risk-add');
+  if (save) save.hidden = !dirty;
+  if (revert) revert.hidden = !dirty;
+  if (add) add.hidden = riskRows().length >= Boost.MAX_RISK_WINDOWS;
+}
+
+// A new row's times: the first free stretch from half an hour on, two hours
+// long if the day has room. Never one that holds the present minute, so
+// saving it as it comes doesn't start Risk Hours.
+function freeRiskSlot(rows) {
+  const covered = new Array(1440).fill(false);
+  rows.forEach((w) => {
+    for (let m = w.start; m !== w.end; m = (m + 1) % 1440) covered[m] = true;
+  });
+  const d = new Date();
+  const now = d.getHours() * 60 + d.getMinutes();
+  const first = Math.ceil((now + 30) / 30) * 30;
+  for (const length of [120, 60, 30]) {
+    for (let i = 0; i < 48; i++) {
+      const start = (first + i * 30) % 1440;
+      const end = (start + length) % 1440;
+      let free = true;
+      for (let m = start; m !== end; m = (m + 1) % 1440) {
+        if (covered[m] || m === now) { free = false; break; }
+      }
+      if (free) return { start, end };
+    }
+  }
+  return null;
+}
+
+// Saving times that hold the present minute starts Risk Hours at once, and
+// from then on nothing that loosens protection can be changed, the times
+// included. Said first, so it never happens by surprise.
+async function confirmRiskStartsNow(prev, next) {
+  const now = Date.now();
+  const date = new Date(now);
+  if (!Boost.inRiskHours(next, date) || Boost.inRiskHours(prev, date)) return true;
+  const { [Boost.STATE_KEY]: rawState } = await browserAPI.storage.local.get(Boost.STATE_KEY);
+  const state = Boost.normalizeState(rawState);
+  if (state && state.active === 'storm') return true;
+  const until = Boost.formatUntil(Boost.riskEndsAt(next, date), now);
+  return !!(await createModal({
+    title: 'Start your risk hours now?',
+    description: `It’s inside these times now, so they start as soon as you save and run until ${until}. Until then, nothing that loosens protection can be changed, these times included.`,
+    buttons: [
+      { text: 'Cancel', type: 'secondary', value: false },
+      { text: 'Start them now', type: 'primary', value: true }
+    ]
+  }));
 }
 
 // Switching Risk Hours on, or widening them, makes protection stronger and
@@ -1540,36 +1682,52 @@ async function renderHardMoments() {
   }
 
   const risk = Boost.normalizeRisk(store[Boost.RISK_KEY]);
+  riskSaved = risk;
   const riskNow = !!(state && state.active === 'risk');
   setStatusWord($('risk-status'), riskNow ? 'on now' : (risk.enabled ? 'on' : 'off'), risk.enabled);
   const toggle = $('risk-enabled');
   if (toggle) toggle.checked = risk.enabled;
-  fillRiskTimes($('risk-start'), risk.start);
-  fillRiskTimes($('risk-end'), risk.end);
+  // Rows being edited stay as they are.
+  if (riskDraft && sameRiskRows(riskDraft, risk.windows)) riskDraft = null;
+  renderRiskWindows();
 }
 
-async function changeRiskHours() {
+// Resolves true once saved. Anything that drops a minute goes through the PIN
+// or the Pact's wait; anything that starts them now asks first.
+async function saveRiskHours(enabled, rows) {
+  if (rows.some((w) => w.start === w.end)) {
+    showToast('Each time needs a different From and Until.', 'error');
+    return false;
+  }
+  const all = new Set();
+  rows.forEach((w) => {
+    for (let m = w.start; m !== w.end; m = (m + 1) % 1440) all.add(m);
+  });
+  if (all.size >= 1440) {
+    showToast('Leave part of the day outside your risk hours, or they’d never end.', 'error');
+    return false;
+  }
   const { [Boost.RISK_KEY]: stored } = await browserAPI.storage.local.get(Boost.RISK_KEY);
   const prev = Boost.normalizeRisk(stored);
-  const next = Boost.normalizeRisk({
-    enabled: $('risk-enabled').checked,
-    start: Number($('risk-start').value),
-    end: Number($('risk-end').value)
-  });
+  const next = Boost.normalizeRisk({ enabled, windows: rows });
   if (!riskTightens(prev, next)) {
     const label = prev.enabled && !next.enabled ? 'turn off your risk hours' : 'shorten your risk hours';
-    const now = await guardWeakening(label, {}, { kind: 'risk-hours', payload: { risk: next } });
-    if (!now) {
+    const outcome = await guardWeakeningOutcome(label, {}, { kind: 'risk-hours', payload: { risk: next } });
+    if (outcome === 'queued') {
+      riskDraft = null;
       await renderHardMoments();
-      return;
     }
+    if (outcome !== 'now') return false;
   }
+  if (!(await confirmRiskStartsNow(prev, next))) return false;
   await browserAPI.storage.local.set({ [Boost.RISK_KEY]: next });
+  riskDraft = null;
   await askBackground({ type: 'boost_reconcile' });
   showToast(next.enabled
-    ? `Risk hours set: ${Boost.formatMinutes(next.start)} to ${Boost.formatMinutes(next.end)}, every day.`
-    : 'Risk hours are off.', 'success');
+    ? `Risk hours set: ${Boost.describeRisk(next)}, every day.`
+    : (prev.enabled ? 'Risk hours are off.' : 'Times saved. They apply once risk hours are switched on.'), 'success');
   await renderHardMoments();
+  return true;
 }
 
 function initHardMoments() {
@@ -1626,9 +1784,30 @@ function initHardMoments() {
     });
   });
 
-  $('risk-enabled').addEventListener('change', changeRiskHours);
-  $('risk-start').addEventListener('change', changeRiskHours);
-  $('risk-end').addEventListener('change', changeRiskHours);
+  // The switch saves at once, with any rows being edited.
+  $('risk-enabled').addEventListener('change', async () => {
+    if (!(await saveRiskHours($('risk-enabled').checked, riskRows()))) await renderHardMoments();
+  });
+  $('risk-save').addEventListener('click', async () => {
+    if (riskDraft) await saveRiskHours(!!(riskSaved && riskSaved.enabled), riskDraft);
+  });
+  $('risk-revert').addEventListener('click', () => {
+    riskDraft = null;
+    renderRiskWindows();
+  });
+  $('risk-add').addEventListener('click', () => {
+    const rows = riskRows();
+    if (rows.length >= Boost.MAX_RISK_WINDOWS) return;
+    const slot = freeRiskSlot(rows);
+    if (!slot) {
+      showToast('Your risk hours already fill the day.', 'info');
+      return;
+    }
+    editRiskRows([...rows, slot]);
+    renderRiskWindows();
+    const added = $(`risk-start-${rows.length}`);
+    if (added) added.focus();
+  });
 
   browserAPI.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;

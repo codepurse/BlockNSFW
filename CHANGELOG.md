@@ -14,6 +14,19 @@ All notable project changes should be documented here going forward.
   BlockNSFW's listing in this browser's store; "Copy the link" copies
   monolab.dev/blocknsfw, which links every store, and shows the link to copy
   by hand if the clipboard refuses.
+- **Risk hours can be more than one time a day.** Someone on 8 AM to 8 PM
+  asked for a break from 3 to 5 PM to use work tools. Settings › Protection
+  now lists up to four times ("Add another time", "Remove"), so the same day
+  can be 8 AM to 3 PM and 5 PM to 8 PM. `pblocker_risk_hours` gains
+  `windows: [{ start, end }]`; `start`/`end` repeat the first window, and the
+  old one-window shape still reads. Times that meet or overlap end once, at
+  the end of the last, and the times together can never cover the whole day,
+  since nothing could turn them off. Edits now wait for "Save times", so a
+  change is judged whole: dropping any minute (adding a break included) asks
+  for the PIN or the Pact's wait, as shortening always did. Moving From first
+  can no longer start Risk Hours by accident in between. Saving times that
+  include the present minute asks before it starts them. Your week, When it's
+  hardest and Storm warning read every window.
 
 ### Changed
 

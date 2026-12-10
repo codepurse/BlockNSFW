@@ -3651,26 +3651,54 @@
       line-height: 1.5;
       resize: vertical;
     }
-    .words-person,
-    .risk-times {
+    .words-person {
       display: grid;
       grid-template-columns: 1fr 1fr;
       align-items: start;
       gap: var(--space-4);
       max-width: 40rem;
     }
-    .row .risk-times .field,
-    .row-stack .risk-times .field + .field {
+    .risk-windows {
+      display: grid;
+      gap: var(--space-3);
+      max-width: 40rem;
+    }
+    .risk-window {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      align-items: end;
+      gap: var(--space-4);
+    }
+    .risk-windows.is-single .risk-window {
+      grid-template-columns: 1fr 1fr;
+    }
+    .row .risk-window .field,
+    .row-stack .risk-window .field + .field {
       margin-top: 0;
+    }
+    .risk-remove {
+      min-height: 38px;
+    }
+    .risk-actions {
+      margin-top: var(--space-3);
+    }
+    .risk-times-desc {
+      margin-top: var(--space-2);
     }
     .storm-on-desc {
       margin-top: var(--space-3);
       color: var(--color-ink);
     }
     @media (max-width: 520px) {
-      .words-person,
-      .risk-times {
+      .words-person {
         grid-template-columns: 1fr;
+      }
+      .risk-window {
+        grid-template-columns: 1fr 1fr;
+      }
+      .risk-remove {
+        grid-column: 1 / -1;
+        justify-self: start;
       }
     }
 
@@ -5253,17 +5281,18 @@ title/Example Domain/"></textarea>
                 <span class="switch-state" aria-hidden="true"></span>
               </label>
             </div>
+            <!-- One row per time of day (shared/boost.js keeps up to four).
+                 Edits wait for Save, so a change is judged whole: moving From
+                 first can't start them by accident, and fixing Until after
+                 never counts as shortening. -->
             <div class="row row-stack">
-              <div class="risk-times">
-                <div class="field">
-                  <label class="field-label" for="risk-start">From</label>
-                  <span class="select"><select class="input" id="risk-start"></select></span>
-                </div>
-                <div class="field">
-                  <label class="field-label" for="risk-end">Until</label>
-                  <span class="select"><select class="input" id="risk-end"></select></span>
-                </div>
+              <div class="risk-windows" id="risk-windows"></div>
+              <div class="btn-row risk-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="risk-add">Add another time</button>
+                <button type="button" class="btn btn-primary btn-sm" id="risk-save" hidden>Save times</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="risk-revert" hidden>Cancel</button>
               </div>
+              <p class="row-desc risk-times-desc" id="risk-times-desc">Need a break in the day? Use two times, like 8 AM to 3 PM and 5 PM to 8 PM.</p>
             </div>
           </div>
           </div>
