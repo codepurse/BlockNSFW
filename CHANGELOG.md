@@ -2,7 +2,7 @@
 
 All notable project changes should be documented here going forward.
 
-## [Unreleased]
+## [2.0.11] - 2026-12-11
 
 ### Added
 
@@ -16,11 +16,6 @@ All notable project changes should be documented here going forward.
   folds it to one line for good, and the line opens it again. No prices and
   nothing asked of the reader; the company is never named. Snow settles on it
   like the other Welcome bands.
-
-## [2.0.11] - 2026-12-08
-
-### Added
-
 - **The maker's Christmas wish, in the Christmas note.** After "Blocking is
   free for everyone, and it always will be", the note says what the maker
   wants for Christmas: for BlockNSFW to reach people who need help and can't
