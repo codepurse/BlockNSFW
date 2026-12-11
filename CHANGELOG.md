@@ -2,6 +2,21 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Added
+
+- **A letter back, from the maker.** So many people wrote after the
+  Christmas note that the maker wrote back, the week their job came to an
+  end. It leads Settings › Welcome, above the Christmas note, on the same ink
+  and in the same hand, from 11 December through New Year's Day: what
+  happened, that BlockNSFW isn't going anywhere, and that replies to
+  questions may be slower for a while. Signed "Alfon, who makes BlockNSFW",
+  with a P.S. and "Write back" (an email titled "Re: A letter back"). Its ×
+  folds it to one line for good, and the line opens it again. No prices and
+  nothing asked of the reader; the company is never named. Snow settles on it
+  like the other Welcome bands.
+
 ## [2.0.11] - 2026-12-08
 
 ### Added

@@ -1432,6 +1432,7 @@
       padding: var(--space-3) 0;
     }
     html[data-release-read] #release-card > :not(.welcome-strip),
+    html[data-letter-back-read] #letter-back-card > :not(.welcome-strip),
     html[data-holiday-read] #holiday-card > :not(.welcome-strip),
     html[data-pass-read] #pass-card > :not(.welcome-strip),
     html[data-dev-message-read] #dev-message-card > :not(.welcome-strip),
@@ -1439,6 +1440,7 @@
       display: none;
     }
     html[data-release-read] #release-card > .welcome-strip,
+    html[data-letter-back-read] #letter-back-card > .welcome-strip,
     html[data-holiday-read] #holiday-card > .welcome-strip,
     html[data-pass-read] #pass-card > .welcome-strip,
     html[data-dev-message-read] #dev-message-card > .welcome-strip,
@@ -1446,6 +1448,7 @@
       display: flex;
     }
     html[data-release-gone] #release-card,
+    html[data-letter-back-gone] #letter-back-card,
     html[data-holiday-gone] #holiday-card {
       display: none;
     }
@@ -1606,8 +1609,14 @@
        under it keep a gap, and What's New, after the last band, a wider one.
        Outside the note's days Warden leads, flush with the section head. */
     html:not([data-holiday-gone]) #holiday-card + #dev-message-card,
+    html:not([data-letter-back-gone]) #letter-back-card + #holiday-card,
     #dev-message-card + #release-card {
       margin-top: var(--space-4);
+    }
+    /* Outside the letter back's days the Christmas note leads, with the gap
+       above it that the first card has. */
+    html[data-letter-back-gone] #letter-back-card + #holiday-card {
+      margin-top: var(--space-5);
     }
     #whats-new-card {
       margin-top: var(--space-5);
@@ -2046,7 +2055,8 @@
        rows drift past each other. Reduced motion gets the finished card,
        still. It leads Welcome and opens on every visit; options-layout.js
        folds it for a visit, and ends it after New Year's Day. */
-    #holiday-card {
+    #holiday-card,
+    #letter-back-card {
       --holiday-ground: var(--color-ink);
       padding: 30px 32px 26px;
       border-top: 0;
@@ -2054,20 +2064,25 @@
       container-type: inline-size;
     }
     @media (prefers-color-scheme: dark) {
-      :root:not([data-scheme="light"]) #holiday-card {
+      :root:not([data-scheme="light"]) #holiday-card,
+      :root:not([data-scheme="light"]) #letter-back-card {
         --holiday-ground: var(--color-recess-2);
       }
     }
-    :root[data-scheme="dark"] #holiday-card {
+    :root[data-scheme="dark"] #holiday-card,
+    :root[data-scheme="dark"] #letter-back-card {
       --holiday-ground: var(--color-recess-2);
     }
-    html[data-holiday-read] #holiday-card {
+    html[data-holiday-read] #holiday-card,
+    html[data-letter-back-read] #letter-back-card {
       padding: 14px var(--space-5);
     }
-    #holiday-card .welcome-strip {
+    #holiday-card .welcome-strip,
+    #letter-back-card .welcome-strip {
       color: var(--color-on-band);
     }
-    #holiday-card .welcome-strip-title {
+    #holiday-card .welcome-strip-title,
+    #letter-back-card .welcome-strip-title {
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -2076,10 +2091,12 @@
       font-weight: 400;
       letter-spacing: -0.01em;
     }
-    #holiday-card .welcome-strip-meta {
+    #holiday-card .welcome-strip-meta,
+    #letter-back-card .welcome-strip-meta {
       color: var(--color-on-band-2);
     }
-    #holiday-card .welcome-strip-open {
+    #holiday-card .welcome-strip-open,
+    #letter-back-card .welcome-strip-open {
       color: var(--color-on-band);
     }
     .holiday-strip-star {
@@ -2412,7 +2429,9 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #holiday-card,
-      #holiday-card * {
+      #holiday-card *,
+      #letter-back-card,
+      #letter-back-card * {
         animation: none !important;
       }
       .tree-spark {
@@ -2473,9 +2492,45 @@
       }
     }
     @media (max-width: 640px) {
-      #holiday-card {
+      #holiday-card,
+      #letter-back-card {
         padding: var(--space-5);
       }
+    }
+
+    /* December 2026: a letter back from the maker, above the Christmas note,
+       on the same ink and in the same hand, without the tree or the prices:
+       just the letter, a way to write back, and a P.S. A small brass heart
+       marks it, open or folded. The × folds it to one line for good
+       (options-layout.js); it ends after New Year's Day. */
+    .letter-back-heart {
+      width: 13px;
+      height: 13px;
+      fill: var(--color-band-signal);
+    }
+    .letter-back-letter {
+      max-width: 36rem;
+      padding-right: var(--space-5);
+    }
+    .letter-back-role {
+      margin-top: 2px;
+      color: var(--color-on-band-2);
+    }
+    .letter-back-ps {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--color-on-band-2);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--color-on-band-2);
+    }
+    .letter-back-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 12px;
+      row-gap: var(--space-2);
+      margin-top: var(--space-4);
     }
 
     .wn-head {
@@ -3977,6 +4032,46 @@
           <h2 class="section-head" id="h-welcome">Welcome</h2>
           <p class="section-desc">What’s new in this version, and where to start.</p>
         </header>
+
+        <!-- December 2026: a letter back from the maker, to the many people who
+             wrote after the Christmas note, written the week their job came to
+             an end. It leads Welcome, above the Christmas note, and opens in
+             full until its × folds it; folded, it stays one line for good
+             (options-layout.js). It shows from 11 December 2026; from 2 January
+             2027 it isn't shown. Signed by name, as the maker asked. No prices,
+             nothing asked of the reader, and the company is never named. -->
+        <div class="welcome-card band-pine" id="letter-back-card">
+          <button type="button" class="welcome-strip" data-welcome="open">
+            <span class="welcome-strip-title">A letter back<svg class="letter-back-heart" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 17.5s-6.5-4.1-6.5-8.6A3.6 3.6 0 0 1 10 6.7a3.6 3.6 0 0 1 6.5 2.2c0 4.5-6.5 8.6-6.5 8.6z" /></svg></span>
+            <span class="welcome-strip-meta">from Alfon, who makes BlockNSFW</span>
+            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
+          </button>
+          <div class="letter-back-letter">
+            <p class="meta holiday-kicker holiday-rise"><span class="holiday-name">A letter back</span> · December 2026 · from the maker</p>
+            <h3 class="holiday-title holiday-rise" style="--d: 1" data-welcome="heading" tabindex="-1">Dear friend,</h3>
+            <p class="holiday-lead holiday-rise" style="--d: 2">Earlier this month I left you a Christmas note, and since then so many people have written to me. I read every one, some of them more than once. I didn’t expect how much they would mean to me.</p>
+            <p class="holiday-text holiday-rise" style="--d: 3">Now I need them more than I thought I would. My job is ending. I’ve been there five years, and the whole team I led is being let go with me. My last weeks there run right through Christmas. I won’t pretend I’m okay. I’m devastated.</p>
+            <!-- The Christmas note's own words: "If this year had harder days
+                 too, you're still here, still trying, and that means more than
+                 you know." -->
+            <p class="holiday-text holiday-rise" style="--d: 4">In my Christmas note I told you that if this year had harder days, you’re still here, still trying, and that it means more than you know. Now I’m trying to believe that for myself.</p>
+            <p class="holiday-promise holiday-rise" style="--d: 5">BlockNSFW isn’t going anywhere.</p>
+            <p class="holiday-text holiday-rise" style="--d: 6">I’m not telling you this to worry you. Blocking stays free for everyone, it runs in your own browser, and it doesn’t depend on my job. I’m telling you because you trusted me with something hard, and it felt right to trust you back.</p>
+            <p class="holiday-text holiday-rise" style="--d: 7">One thing will be slower for a while: my replies. If you write to me with a question or a problem, it may take me longer than usual to answer. I haven’t forgotten you, and I’ll get to every message.</p>
+            <p class="holiday-text holiday-rise" style="--d: 8">If this Christmas is heavy for you too, you’re not alone. Neither am I. I think that’s what this little extension has always been about.</p>
+            <p class="holiday-close holiday-rise" style="--d: 9">With love,</p>
+            <p class="holiday-sign">Alfon</p>
+            <!-- After the signature has written itself (.holiday-sign, 1.5 s). -->
+            <p class="meta letter-back-role holiday-rise" style="--d: 14">who makes BlockNSFW</p>
+            <p class="letter-back-ps holiday-rise" style="--d: 15">P.S. You don’t have to write back. But if you’d like to, I’ll read every word.</p>
+            <div class="letter-back-actions holiday-rise" style="--d: 16">
+              <a class="btn btn-primary btn-sm" id="letter-back-reply" href="mailto:blocknsfw@monolab.dev?subject=Re%3A%20A%20letter%20back">Write back</a>
+            </div>
+          </div>
+          <button type="button" class="icon-btn holiday-dismiss" data-welcome="ack" aria-label="Fold this letter">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+          </button>
+        </div>
 
         <!-- Christmas 2026: a note from the maker, and the holiday prices. It
              leads Welcome, above Warden, and took Pass It On's place, which is

@@ -75,6 +75,20 @@
       only: /^2\.0(\.|$)/,
       gone: 'data-release-gone'
     },
+    // December 2026: a letter back from the maker, written the week their job
+    // came to an end, above the Christmas note. It opens in full until its ×
+    // folds it; folded, it stays one line for good, and its strip opens it
+    // again for that visit. Shown from 11 December, the day it was written, to
+    // the end of New Year's Day, by this computer's calendar.
+    {
+      card: 'letter-back-card',
+      attr: 'data-letter-back-read',
+      key: 'pblocker_letter_back_2026_read',
+      shows: '1',
+      from: new Date(2026, 11, 11).getTime(),
+      until: new Date(2027, 0, 2).getTime(),
+      gone: 'data-letter-back-gone'
+    },
     // Christmas 2026: a note from the maker, and the holiday prices. No key,
     // so nothing is kept: it opens on every visit, and its × folds it for
     // that visit only. It is shown from 1 December to the end of New Year's

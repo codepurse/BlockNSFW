@@ -44,7 +44,7 @@ function load({ version = '1.8.0', stored = {}, now = null } = {}) {
     hasAttribute: (n) => n in attrs
   };
   const store = Object.assign({}, stored);
-  const cards = { 'release-card': card(), 'holiday-card': card(), 'pass-card': card(), 'dev-message-card': card(), 'whats-new-card': card() };
+  const cards = { 'release-card': card(), 'letter-back-card': card(), 'holiday-card': card(), 'pass-card': card(), 'dev-message-card': card(), 'whats-new-card': card() };
   const meta = element();
   // Attributes as they stood once the <head> script had run, before any
   // listener: what the first paint sees.
@@ -118,11 +118,89 @@ test('the banner opens on every visit, whatever an earlier build stored', () => 
   assert.ok(!('data-dev-message-read' in atFirstPaint));
 });
 
-test('the Christmas note is the first row of Welcome, above Warden, the 2.0 card, Pass It On and What’s New', () => {
+test('the letter back leads Welcome, then the Christmas note, above Warden, the 2.0 card, Pass It On and What’s New', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   const section = html.slice(html.indexOf('id="section-welcome"'), html.indexOf('id="section-protection"'));
   const order = [...section.matchAll(/<div class="welcome-card[^"]*" id="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['holiday-card', 'dev-message-card', 'release-card', 'pass-card', 'whats-new-card']);
+  assert.deepEqual(order, ['letter-back-card', 'holiday-card', 'dev-message-card', 'release-card', 'pass-card', 'whats-new-card']);
+});
+
+// The letter back: December 2026, from the maker, to everyone who wrote after
+// the Christmas note, written the week their job came to an end.
+function letterBack() {
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  const start = html.indexOf('<div class="welcome-card band-pine" id="letter-back-card">');
+  assert.ok(start > 0, 'the letter back is in Welcome');
+  return html.slice(start, html.indexOf('id="holiday-card"', start)).replace(/<!--[\s\S]*?-->/g, '');
+}
+
+test('the letter back shows from 11 December through New Year’s Day, and not outside it', () => {
+  const at = (...day) => load({ version: '2.0.12', now: new Date(...day).getTime() }).atFirstPaint;
+  assert.ok('data-letter-back-gone' in at(2026, 11, 1, 12));
+  assert.ok('data-letter-back-gone' in at(2026, 11, 10, 23, 59));
+  assert.ok(!('data-letter-back-gone' in at(2026, 11, 11, 0, 0)));
+  assert.ok(!('data-letter-back-gone' in at(2026, 11, 25, 12)));
+  assert.ok(!('data-letter-back-gone' in at(2027, 0, 1, 23, 59)));
+  assert.ok('data-letter-back-gone' in at(2027, 0, 2, 0, 0));
+  // It ends with the Christmas note.
+  assert.ok('data-holiday-gone' in at(2027, 0, 2, 0, 0));
+  assert.ok(!('data-holiday-gone' in at(2027, 0, 1, 23, 59)));
+});
+
+test('the letter back opens in full until its × folds it, then stays one line for good', () => {
+  const first = load();
+  assert.ok(!('data-letter-back-read' in first.atFirstPaint), 'open by default');
+  first.cards['letter-back-card'].parts['[data-welcome="ack"]'].click();
+  assert.ok('data-letter-back-read' in first.attrs);
+  assert.ok(first.cards['letter-back-card'].parts['[data-welcome="open"]'].focused);
+  assert.equal(first.store.pblocker_letter_back_2026_read, '1');
+  const later = load({ stored: first.store });
+  assert.ok('data-letter-back-read' in later.atFirstPaint, 'folded on the next visit');
+  // Its strip opens it again, for that visit.
+  later.cards['letter-back-card'].parts['[data-welcome="open"]'].click();
+  assert.ok(!('data-letter-back-read' in later.attrs));
+  assert.ok(later.cards['letter-back-card'].parts['[data-welcome="heading"]'].focused);
+});
+
+test('the letter back says what happened, that replies will be slow, and that BlockNSFW stays', () => {
+  const card = letterBack();
+  assert.match(card, /<h3 class="holiday-title[^"]*"[^>]*>Dear friend,<\/h3>/);
+  assert.match(card, /My job is ending\./);
+  assert.match(card, /I won’t pretend I’m okay\. I’m devastated\./);
+  assert.match(card, /it may take me longer than usual to answer\. I haven’t forgotten you, and I’ll get to every message\./);
+  assert.match(card, /BlockNSFW isn’t going anywhere\./);
+  assert.match(card, /Blocking stays free for everyone/);
+  // It quotes the Christmas note truly.
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  assert.match(html, /If this year had harder days too, you’re still here, still trying, and that means more than you know\./);
+});
+
+test('the letter back is signed by name, and Write back opens an email to the maker', () => {
+  const card = letterBack();
+  assert.match(card, /<p class="holiday-sign">Alfon<\/p>/);
+  assert.match(card, /who makes BlockNSFW/);
+  assert.match(card, /from Alfon, who makes BlockNSFW/, 'the folded strip says who it is from');
+  assert.match(card, /<a class="btn btn-primary btn-sm" id="letter-back-reply" href="mailto:blocknsfw@monolab\.dev\?subject=Re%3A%20A%20letter%20back">Write back<\/a>/);
+  assert.match(card, /P\.S\. You don’t have to write back\. But if you’d like to, I’ll read every word\./);
+});
+
+test('the letter back sells nothing and asks nothing, and reads true any day it shows', () => {
+  const text = letterBack().replace(/<[^>]+>/g, ' ');
+  assert.ok(!/\b(Pro|Supporter|Lifetime|off|price|discount|offer|review|upvote)\b/.test(text), 'no prices, no asks');
+  assert.ok(!/\b(today|tonight|this week|yesterday|tomorrow)\b/i.test(text), 'nothing dated to the day it was written');
+  assert.ok(!/\$\d/.test(text));
+});
+
+test('outside the letter back’s days the Christmas note keeps the first card’s gap', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  assert.match(html, /html\[data-letter-back-gone\] #letter-back-card,\s*html\[data-holiday-gone\] #holiday-card \{\s*display: none;/);
+  assert.match(html, /html:not\(\[data-letter-back-gone\]\) #letter-back-card \+ #holiday-card,/);
+  assert.match(html, /html\[data-letter-back-gone\] #letter-back-card \+ #holiday-card \{\s*margin-top: var\(--space-5\);/);
+});
+
+test('snow settles on the letter back like the other Welcome bands', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'ui', 'christmas.js'), 'utf8');
+  assert.match(js, /roofs: '[^']*#letter-back-card[^']*'/);
 });
 
 test('the Christmas note takes Pass It On’s place, which is hidden', () => {
