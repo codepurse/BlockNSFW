@@ -98,10 +98,28 @@
       typeof root.caches.open === 'function';
   }
 
+  // A shard that ships in the package (N017 since 2.0.13): read it from the
+  // extension itself. No Cache Storage: the package is already on disk, and
+  // a second copy would only double the space it takes.
+  async function loadPackagedShard(model, relativePath) {
+    var path = Models.weightShardUrl(model.id, relativePath);
+    var resp = await fetch(extensionUrl(path));
+    if (!resp || !resp.ok) {
+      throw new Error('packaged shard ' + relativePath + ' missing (HTTP ' +
+        (resp && resp.status) + ')');
+    }
+    var buf = await resp.arrayBuffer();
+    if (!buf || buf.byteLength === 0) {
+      throw new Error('packaged shard ' + relativePath + ' is empty');
+    }
+    return buf;
+  }
+
   // Fetch one shard, preferring the local cache. Cache failures are never
   // fatal: a private window or an evicted quota should mean "download again",
   // not "the feature is broken".
   async function loadShard(model, relativePath) {
+    if (!Models.weightsDownload(model)) return loadPackagedShard(model, relativePath);
     var url = Models.weightShardUrl(model.id, relativePath);
     if (!url) throw new Error('no weights URL configured for ' + model.id);
     var key = shardCacheKey(model, relativePath);
@@ -229,9 +247,9 @@
     var weightData = concatBuffers(buffers);
     var expected = expectedWeightBytes(manifest.specs);
     if (expected !== null && weightData.byteLength !== expected) {
-      await dropCachedShards(model, manifest.paths);
-      throw new Error('downloaded weights are incomplete (' + weightData.byteLength +
-        ' of ' + expected + ' bytes)');
+      if (Models.weightsDownload(model)) await dropCachedShards(model, manifest.paths);
+      throw new Error((Models.weightsDownload(model) ? 'downloaded' : 'packaged') +
+        ' weights are incomplete (' + weightData.byteLength + ' of ' + expected + ' bytes)');
     }
 
     report(0, 1, 'compile');
@@ -334,6 +352,36 @@
           ' model graph (' + (err && err.message || String(err)) + ')'
       };
     }
+  }
+
+  // Delete every cached shard that no model downloads any more. N017's were
+  // cached by 2.0.9 to 2.0.12 (about 39 MB); since 2.0.13 they ship in the
+  // package, and the cached copy would sit in the browser's storage forever.
+  // Keeps what a downloaded model (vit384) still reads. Returns how many
+  // entries went.
+  async function dropUnusedShards() {
+    if (!cachesAvailable()) return 0;
+    var keep = [];
+    var ids = Object.keys(Models.MODELS || {});
+    for (var i = 0; i < ids.length; i++) {
+      var model = Models.MODELS[ids[i]];
+      if (Models.weightsDownload(model)) keep.push(model.weightsBaseUrl);
+    }
+    var dropped = 0;
+    try {
+      var cache = await root.caches.open(SHARD_CACHE_NAME);
+      var requests = await cache.keys();
+      for (var r = 0; r < requests.length; r++) {
+        var url = String(requests[r] && requests[r].url || requests[r] || '');
+        var kept = false;
+        for (var k = 0; k < keep.length; k++) {
+          if (url.indexOf(keep[k]) === 0) { kept = true; break; }
+        }
+        if (kept) continue;
+        try { if (await cache.delete(requests[r])) dropped++; } catch (_) {}
+      }
+    } catch (_) {}
+    return dropped;
   }
 
   async function clearCachedWeights(modelId) {
@@ -532,6 +580,7 @@
     isCached: isCached,
     topologyStatus: topologyStatus,
     clearCachedWeights: clearCachedWeights,
+    dropUnusedShards: dropUnusedShards,
     // exported for tests
     readManifest: readManifest,
     concatBuffers: concatBuffers,

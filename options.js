@@ -100,11 +100,10 @@ function normalizeAiStrictness(level) {
 }
 
 // ── AI image model picker ────────────────────────────────────────────────
-// Three classifiers, two of which are not in the extension package: the
-// weights of vit384 (~22 MB) and n017 (~39 MB) are fetched on first use and
-// cached locally, so the store download stays small for the majority who never
-// enable the AI blocker. This section has to make that download visible rather
-// than have the feature mysteriously do nothing on a metered connection.
+// Three classifiers. NSFW.js and, since 2.0.13, N017 (~39 MB) are in the
+// package. Only vit384's weights (~22 MB) are fetched on first use and cached
+// locally. This section has to make that download visible rather than have
+// the feature mysteriously do nothing on a metered connection.
 
 function normalizeAiImageModel(id) {
   return typeof AiImageModels !== 'undefined'
@@ -151,9 +150,9 @@ function describeAiImageModel(modelId, status) {
     'is checked, and NSFW.js judges images until it finishes.';
 }
 
-// While a model downloads in the background (N017 is the default since 2.0.9,
-// so its first download can start from any page), the line under the picker
-// follows it instead of showing the moment Settings opened.
+// While a model downloads in the background (vit384's first download can
+// start from any page once it is picked), the line under the picker follows
+// it instead of showing the moment Settings opened.
 let aiModelPollTimer = null;
 
 async function renderAiImageModel(settings) {

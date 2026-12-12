@@ -166,12 +166,22 @@ if ($WithExtras) {
 }
 
 Write-Host "==> Copying data files" -ForegroundColor Cyan
-# Only the public suffix list ships. data\HOSTS.txt and data\WHITELIST.txt
-# are the published sources the extension fetches at runtime, not package
-# content, so they are deliberately left out of the bundle.
+# The public suffix list ships, and N017's weights (below). data\HOSTS.txt and
+# data\WHITELIST.txt are the published sources the extension fetches at
+# runtime, not package content, so they are deliberately left out of the bundle.
 $DataOut = Join-Path $OutDir "data"
 New-Item -ItemType Directory -Path $DataOut -Force | Out-Null
 Copy-Item -Path (Join-Path $SrcDir "data\public-suffixes.txt") -Destination (Join-Path $DataOut "public-suffixes.txt") -Force
+
+# N017's weight shards (~39 MB) and their Apache-2.0 NOTICE, at the same path
+# the repository publishes them from (N017_WEIGHTS_PATH in
+# shared\ai-image-models.js). Packaged since 2.0.13, so the default image
+# model never has to download and NSFW.js never stands in for it.
+$N017Src = Join-Path $SrcDir "data\models\n017"
+$N017Out = Join-Path $DataOut "models\n017"
+New-Item -ItemType Directory -Path $N017Out -Force | Out-Null
+Copy-Item -Path (Join-Path $N017Src "NOTICE") -Destination $N017Out -Force
+Copy-Item -Path (Join-Path $N017Src "group1-shard*of10.bin") -Destination $N017Out -Force
 
 $BuildTimestampToken = "__BLOCKNSFW_BUILD_TIMESTAMP_MS__"
 $BuildTimestampMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds().ToString()
@@ -192,8 +202,13 @@ $RequiredAssets = @(
     "vendor\nsfwjs\nsfwjs.runtime.js",
     "nsfwjs\model.json",
     "nsfwjs\group1-shard1of1.bin",
+    "models\n017\model.json",
+    "data\models\n017\NOTICE",
     "text-model.json"
 )
+# Every shard N017's graph lists, so a missing one stops the build here
+# instead of leaving the default model unable to load.
+foreach ($i in 1..10) { $RequiredAssets += "data\models\n017\group1-shard$($i)of10.bin" }
 
 Write-Host "==> Verifying AI runtime assets" -ForegroundColor Cyan
 foreach ($asset in $RequiredAssets) {

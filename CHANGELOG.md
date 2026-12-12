@@ -2,6 +2,35 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Changed
+
+- The default image model, Wingman N017, now comes inside the extension
+  instead of downloading (about 39 MB) the first time the AI image blocker
+  runs. Until that download finished, and for as long as it kept failing
+  behind a school or office filter (it retried every 5 minutes), the older
+  NSFW.js model judged every picture. On 2.0.12 both wrong blurs that
+  could be traced in Chrome came from it: it rated a political map of
+  Sudan 0.78 "Hentai" and blurred it at every strictness, where N017 rates
+  that map 0.004 (docs/research/false-blocks-2026-12.md). Now N017 judges
+  the first picture after a fresh install: 8.3 s to load in Chrome and
+  8.1 s in Firefox, then 0.09 to 0.16 s a picture, with nothing fetched. On
+  Bing Images at Strict it judged all 160 pictures, where NSFW.js had
+  stood in on 2.0.12. It still wrongly blurred one: another map of Sudan,
+  0.939 at the size of a Bing thumbnail (0.62 at full size), over the
+  Balanced and Strict bars but under Relaxed's. That one is N017's own
+  mistake, and is left for a later fix rather than met with a looser bar.
+  NSFW.js still steps in if N017 can't load at all
+  (a graphics card that can't hold it), so pictures are never left
+  unjudged. The store download grows from about 6 MB to about 43 MB.
+- Turning on the AI image blocker no longer contacts GitHub. Only picking
+  ViT-384 in Settings downloads a model (once, about 22 MB). Settings ›
+  AI Image Blocker › Detection model no longer offers a download for N017.
+- Updating deletes the copy of N017 that 2.0.9 to 2.0.12 downloaded into
+  the browser's storage (about 39 MB), so it isn't kept twice. A ViT-384
+  download is kept.
+
 ## [2.0.12] - 2026-12-12
 
 ### Changed

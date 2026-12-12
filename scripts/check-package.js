@@ -33,11 +33,12 @@ const PRIVATE = path.join(ROOT, 'extras-private');
 // Every file of the extras starts by saying so; nothing else in a package may.
 const MARK = 'extras-private/, not open source';
 // What can reach a package from each checkout: the folders that ship whole
-// (build-*.ps1 $RuntimeFolders), the pages and scripts at the top, and the one
-// data file; from the private one, its extras.
+// (build-*.ps1 $RuntimeFolders), the pages and scripts at the top, the public
+// suffix list and N017's weights; from the private one, its extras.
 const SHIPPED = ['icons/', 'rules/', 'shared/', 'vendor/', 'fonts/', 'ui/', 'extras/', 'nsfwjs/', 'models/'];
 const shipsPublic = (file) => SHIPPED.some((f) => file.startsWith(f)) ||
-  (!file.includes('/') && /\.(html|js|json|css)$|^LICENSE$/.test(file)) || file === 'data/public-suffixes.txt';
+  (!file.includes('/') && /\.(html|js|json|css)$|^LICENSE$/.test(file)) || file === 'data/public-suffixes.txt' ||
+  file.startsWith('data/models/n017/');
 const shipsPrivate = (file) => file.startsWith('extras/');
 
 // --- Zip --------------------------------------------------------------------------------

@@ -1,8 +1,8 @@
-// shared/vit-classifier.js — the graph-model loader for vit384.
+// shared/vit-classifier.js — the graph-model loader for vit384 and n017.
 //
-// The real weights are not in the repo (they are fetched at runtime and cached
-// locally), so these tests drive the module against stubbed tf / fetch /
-// caches. What they pin is everything that would silently produce a wrong
+// vit384's weights are fetched at runtime and cached locally; n017's ship in
+// the package since 2.0.13 and are read from it. These tests drive the module
+// against stubbed tf / fetch / caches. What they pin is everything that would silently produce a wrong
 // answer rather than an error:
 //   - shard order and concatenation (weights read in the wrong order decode to
 //     garbage, not to an exception)
@@ -159,12 +159,14 @@ function loadClassifier({
     chrome: { runtime: { getURL: (p) => 'chrome-extension://test/' + p } },
     fetch: async (url) => {
       fetched.push(url);
-      if (String(url).startsWith('chrome-extension://')) {
+      const name = String(url).split('/').pop().split('?')[0];
+      if (String(url).startsWith('chrome-extension://') && /\.json$/.test(name)) {
         // A missing extension resource rejects; it does not return !ok.
         if (topologyMissing) throw new Error('net::ERR_FILE_NOT_FOUND');
         return makeResponse(topology);
       }
-      const name = String(url).split('/').pop().split('?')[0];
+      // Anything else is a shard: from the network (vit384) or, for a
+      // packaged model (n017), from chrome-extension://.
       if (failShard && name === failShard) return makeResponse(null, false, 502);
       if (shardResponses[name]) {
         const r = shardResponses[name];
@@ -176,7 +178,10 @@ function loadClassifier({
       open: async () => ({
         match: async (key) => cacheStore.get(key) || undefined,
         put: async (key, value) => { cachePuts.push(key); cacheStore.set(key, value); },
-        delete: async (key) => cacheStore.delete(key)
+        // Like the real Cache, delete takes a URL string or a Request.
+        delete: async (key) => cacheStore.delete(typeof key === 'string' ? key : key.url),
+        // Cache.keys() gives Requests; their url is all dropUnusedShards reads.
+        keys: async () => Array.from(cacheStore.keys(), (url) => ({ url }))
       }),
       delete: async () => { cacheStore.clear(); return true; }
     }
@@ -360,6 +365,63 @@ test('clearCachedWeights removes the shards', async () => {
   assert.equal(await h.api.isCached('vit384'), true);
   await h.api.clearCachedWeights('vit384');
   assert.equal(await h.api.isCached('vit384'), false);
+});
+
+// ─── packaged weights (n017 since 2.0.13) ────────────────────────────────
+
+test('n017 reads every shard from the package, in order, and never from the network', async () => {
+  const h = loadClassifier({ topology: fakeTopology(3) });
+  await h.api.load('n017');
+  const urls = h.fetched.map(String);
+  assert.deepEqual(urls.filter((u) => !u.startsWith('chrome-extension://')), [],
+    'a packaged model must not reach out');
+  assert.deepEqual(urls.filter((u) => /\.bin$/.test(u)), [
+    'chrome-extension://test/data/models/n017/group1-shard1of3.bin',
+    'chrome-extension://test/data/models/n017/group1-shard2of3.bin',
+    'chrome-extension://test/data/models/n017/group1-shard3of3.bin'
+  ]);
+});
+
+test('n017 keeps no second copy of its weights in Cache Storage', async () => {
+  const h = loadClassifier({ topology: fakeTopology(3) });
+  await h.api.load('n017');
+  assert.deepEqual(h.cachePuts, [], 'the package is already on disk');
+});
+
+test('a missing packaged shard is an error, so NSFW.js can take over', async () => {
+  const h = loadClassifier({ topology: fakeTopology(3), failShard: 'group1-shard2of3.bin' });
+  await assert.rejects(h.api.load('n017'), /packaged shard group1-shard2of3\.bin missing/);
+});
+
+test('an empty packaged shard is an error, not a model of zeros', async () => {
+  const h = loadClassifier({
+    topology: fakeTopology(3),
+    shardResponses: { 'group1-shard3of3.bin': { status: 200, body: new ArrayBuffer(0) } }
+  });
+  await assert.rejects(h.api.load('n017'), /packaged shard group1-shard3of3\.bin is empty/);
+});
+
+test('short packaged weights are called packaged, and nothing is dropped from the cache', async () => {
+  const h = loadClassifier({
+    topology: fakeTopology(3),
+    shardResponses: { 'group1-shard3of3.bin': { status: 200, body: new Uint8Array([1, 2]).buffer } }
+  });
+  await assert.rejects(h.api.load('n017'), /packaged weights are incomplete/);
+});
+
+test('the update drops the n017 shards 2.0.9 to 2.0.12 cached, and keeps vit384\'s', async () => {
+  const old = 'https://raw.githubusercontent.com/codepurse/BlockNSFW/refs/heads/main/data/models/n017/';
+  const seed = new Map();
+  for (let i = 1; i <= 3; i++) seed.set(old + 'group1-shard' + i + 'of10.bin?v=1', { ok: true });
+  const h = loadClassifier({ topology: fakeTopology(2), cacheSeed: seed });
+  await h.api.load('vit384');
+  assert.equal(await h.api.isCached('vit384'), true);
+
+  assert.equal(await h.api.dropUnusedShards(), 3);
+  const left = Array.from(h.cacheStore.keys());
+  assert.equal(left.some((k) => k.startsWith(old)), false, 'old n017 shards must go');
+  assert.equal(await h.api.isCached('vit384'), true, 'vit384 must not have to download again');
+  assert.equal(await h.api.dropUnusedShards(), 0, 'a second run finds nothing');
 });
 
 // ─── classify() ──────────────────────────────────────────────────────────
