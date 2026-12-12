@@ -112,6 +112,9 @@ Then:
       out in a store build; check that this is what you want, or write them
       in `shared/path-days.js` (days 1 to 7) or
       `extras-private/extras/path-days.js` (days 8 to 30) first
+- [ ] The Library: the same holds for each read's `mine` lines in
+      `shared/library-reads.js`; and check each book note and source there
+      still says what the book or study says
 
 ## 2. Build
 

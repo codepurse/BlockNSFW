@@ -213,6 +213,7 @@ const PAGES = [
   'stats.html',
   'audit.html',
   'community.html',
+  'library.html',
   'changelog.html'
 ];
 

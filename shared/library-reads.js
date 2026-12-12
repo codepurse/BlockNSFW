@@ -1,0 +1,417 @@
+// shared/library-reads.js
+// The Library's words: fifteen short reads in five topics, and six books.
+// library.js draws the page and keeps which reads are done; nothing here
+// touches storage. Free for everyone, and it works offline.
+//
+// Each read: n, slug, topic, title, dek (the line under the title), body,
+// story with storyAfter, mine, tryThis, links, further and sources.
+//   body       paragraphs: a string, or { lead, text } for one that opens
+//              with a few words in bold.
+//   story      the prompt for the author's own lines; storyAfter is how many
+//              paragraphs come before them. Their lines go in `mine` once
+//              written. Until then a development install shows the prompt
+//              in brackets and a store build leaves it out, as on the path.
+//              Fill them in before a release (RELEASE_CHECKLIST.md).
+//   links      places in BlockNSFW the read sends you: { label, href }, or
+//              { label, read: n } for another read.
+//   further    the path days that go deeper: { day, title }. Days 8 to 30
+//              come with Supporter, and the path says so when one is opened.
+//
+// Loaded as a classic <script> in pages and as a CommonJS module in tests.
+
+(function (root) {
+  'use strict';
+
+  var TOPICS = [
+    { id: 'understanding', name: 'Understanding it', about: 'What’s happening, and why it’s hard.' },
+    { id: 'moment', name: 'In the hard moment', about: 'For when it’s late, you’re alone, and it’s loud.' },
+    { id: 'slip', name: 'After a slip', about: 'The morning after, and the days that follow.' },
+    { id: 'people', name: 'Other people', about: 'Telling someone, and being told.' },
+    { id: 'life', name: 'Your life', about: 'Where you are, and what you’re building.' }
+  ];
+
+  var GRUBBS = 'Grubbs, Perry, Wilt and Reid, “Pornography problems due to moral incongruence”, Archives of Sexual Behavior (2019).';
+  var RISK_HOURS = { label: 'Set your risk hours', href: 'options.html#risk-group' };
+
+  var READS = [
+    // --- Understanding it ----------------------------------------------------
+    {
+      n: 1,
+      slug: 'why-willpower-runs-out',
+      topic: 'understanding',
+      title: 'Why willpower runs out',
+      dek: 'Willpower is real, but it’s the weakest tool you have. What’s around you matters more.',
+      body: [
+        'If you’ve tried to stop before, you’ve probably blamed yourself for not wanting it enough. You decided, you meant it, and a few nights later it happened anyway. It’s easy to conclude that something in you is broken.',
+        'Here’s what that story leaves out. For years psychologists thought willpower worked like a fuel tank that runs low as the day goes on. That idea has been hard to repeat in careful studies, and many researchers now doubt it. Something else has held up much better: the people who seem to have the most self-control mostly don’t use more of it. They arrange their lives so they need it less. They simply meet fewer temptations.',
+        'That isn’t a trick for people who are already strong. It’s the whole method. Every time you decide in the moment, late, tired and alone, you’re asking the weakest version of you to win an argument with the strongest habit you have. Anyone loses that argument some of the time.',
+        'So spend your effort earlier, when you’re clear-headed. Move the phone. Block the sites where it starts. Decide now what you’ll do at 11 p.m., so the 11 p.m. version of you doesn’t have to. Each one is a small decision made on a good day that saves a hard one later.',
+        'Willpower still matters. You’ll need it for the moments nothing else catches. It just works best as the last line, not the only one.'
+      ],
+      story: 'A time you relied on willpower alone, and what changed when you stopped.',
+      storyAfter: 3,
+      tryThis: 'Think of the last time it happened. Write down one thing that could have been different an hour before, not a minute before.',
+      further: [{ day: 8, title: 'Make it harder, on purpose' }],
+      sources: [
+        'Hagger and colleagues, “A multilab preregistered replication of the ego-depletion effect”, Perspectives on Psychological Science (2016).',
+        'Hofmann and colleagues, “Everyday temptations”, Journal of Personality and Social Psychology (2012).'
+      ]
+    },
+    {
+      n: 2,
+      slug: 'is-it-an-addiction',
+      topic: 'understanding',
+      title: 'Is it an addiction?',
+      dek: 'Doctors still argue about the word. You don’t need to settle it to want to change.',
+      body: [
+        'If you’ve searched this question, you’ve probably found two loud camps. One says porn rewires the brain the way a drug does. The other says “porn addiction” isn’t real and the trouble is mostly shame. Both claim more than anyone actually knows.',
+        'Here’s the calmer version. The World Health Organization’s list of diagnoses, the ICD-11, includes compulsive sexual behaviour disorder: failing, again and again, to control strong sexual urges, and carrying on despite real harm, over months. It’s filed as an impulse-control problem rather than an addiction, and porn is one of the ways it shows up. The American Psychiatric Association’s manual, the DSM-5, doesn’t list it at all.',
+        'Researchers disagree about the brain, too. Some studies find patterns that look like other compulsive habits. Others find that how distressed people feel tracks their beliefs about porn at least as closely as how much they watch. Both can be true, for different people.',
+        { heading: 'What it means for you' },
+        'The label matters less than the pattern. If you keep going back after deciding not to, if it eats hours you wanted for something else, if you feel worse afterwards every time, that is reason enough. You don’t need a diagnosis to set something down.',
+        'And if it’s tangled up with low mood, anxiety, or something that happened to you, a counsellor or doctor can help with the whole of it, not only the habit. Asking for that doesn’t mean it’s worse than you thought. It means you’re taking yourself seriously.'
+      ],
+      story: 'When you first asked yourself this question, and what you decided the word mattered for.',
+      storyAfter: 3,
+      tryThis: 'Write down one thing it has cost you this month. Not what it says about you: what it cost.',
+      further: [{ day: 2, title: 'It’s a loop, not a flaw' }],
+      sources: [
+        'World Health Organization, ICD-11, 6C72: Compulsive sexual behaviour disorder.',
+        'American Psychiatric Association, DSM-5-TR (2022).',
+        GRUBBS
+      ]
+    },
+    {
+      n: 3,
+      slug: 'the-flat-weeks',
+      topic: 'understanding',
+      title: 'The flat weeks',
+      dek: 'Some people feel low or numb for a while after stopping. What’s known, what isn’t, and why it passes.',
+      body: [
+        'A few weeks in, some people notice something they didn’t expect. Instead of feeling better, they feel flat: low energy, little interest in anything, sex included, and a quiet worry that something has gone wrong. Online, people call this the flatline.',
+        'It’s worth being honest about what’s known. Very little research has looked at it directly. The word comes from forums, not from medicine, and the stories vary a lot. Some people never feel it, some feel it for days, a few for longer.',
+        'What is well known is this: when you stop any habit you’ve used to manage your mood, the moods it was covering come back into view. If porn has been how you deal with stress, boredom or loneliness, those don’t leave when it does. For a while you meet them without the cushion, and that can feel like emptiness. Often it’s the start of feeling things properly again.',
+        'A flat stretch isn’t a sign you’ve broken something, and it isn’t a reason to go back “to check”. It usually lifts as the rest of your life fills the space: sleep, daylight, moving your body, time with people.',
+        'One thing to watch for. If the low mood is heavy, lasts more than a couple of weeks, or comes with thoughts of hurting yourself, that isn’t the flat weeks. Talk to a doctor soon. Depression is common, treatable, and has nothing to do with willpower. If you’re ever thinking of ending your life, contact a crisis line or emergency services now.'
+      ],
+      story: 'A flat stretch you went through, and what it was like when it lifted.',
+      storyAfter: 3,
+      tryThis: 'Plan one thing for the flat days that you’ll do anyway: a walk at the same time each day, or a call with someone.',
+      further: [{ day: 19, title: 'What you’ve been numbing' }],
+      sources: []
+    },
+
+    // --- In the hard moment --------------------------------------------------
+    {
+      n: 4,
+      slug: 'if-its-late',
+      topic: 'moment',
+      title: 'If it’s late and you’re reading this',
+      dek: 'A read for right now. It takes two minutes, and that’s part of the point.',
+      body: [
+        'If you opened this because it’s late and the pull is loud: good. You did something other than the thing. That counts.',
+        'Here is what’s true right now, even if it doesn’t feel true. This feeling is at or near its peak. It won’t keep climbing. Urges rise, crest and fall, and this one will too, probably sooner than you think.',
+        'You don’t have to fight it or argue with it. You only have to not feed it for the next few minutes. So do three small things, in order. Put the phone face down, or better, in another room. Stand up and go to a different room; a different room is a different setting. Drink a glass of cold water, slowly.',
+        'Then notice where you feel it in your body, and give it a number from one to ten. Breathe out longer than you breathe in, a few times. In ten minutes, check the number again.',
+        'If you’re still awake and restless after that, it probably isn’t porn you need. It’s sleep, or someone to talk to, or just for the day to be over. All of those are allowed. Go to bed with the phone out of reach, and let tonight be a night you got through.',
+        'Tomorrow, when you’re clear-headed, set your risk hours to cover this time of night, so the next late night meets a locked door instead of an open one.'
+      ],
+      story: 'Written to someone reading this late at night: what would you want them to hear?',
+      storyAfter: 4,
+      tryThis: 'Before you close this, put the phone on charge outside your room.',
+      links: [RISK_HOURS],
+      further: [{ day: 11, title: 'A plan for 11 p.m.' }],
+      sources: []
+    },
+    {
+      n: 5,
+      slug: 'five-things-to-do-instead',
+      topic: 'moment',
+      title: 'Five things to do instead',
+      dek: 'Not forever. Just enough to get you past the next ten minutes.',
+      body: [
+        'When the pull comes, “don’t” is a hard instruction to follow. It helps to have a “do” ready: something chosen in advance, so you don’t have to think. These five work for a lot of people. Pick two and keep them in mind.',
+        { lead: 'Change your body’s state.', text: 'Splash cold water on your face, or hold something cold for a minute. It’s a technique therapists teach for strong emotions: a sudden chill gives your body something else to deal with, and it can take the edge off fast.' },
+        { lead: 'Move hard for two minutes.', text: 'Push-ups, stairs, a fast walk round the block. It burns off restless energy, and it gets you out of the room where it usually happens.' },
+        { lead: 'Get out of private.', text: 'Go somewhere you could be seen: the kitchen, the living room, a café, outside. Most slips happen alone, behind a closed door.' },
+        { lead: 'Send one message.', text: 'It doesn’t have to be about the urge. “Hey, how’s your week going?” is enough. Being in touch with someone, even lightly, makes the loop quieter.' },
+        { lead: 'Use your hands.', text: 'Wash the dishes, play an instrument, draw, fix something, play a game that needs both hands. It’s hard to scroll when your hands are busy.' },
+        'None of these is a cure. They’re a bridge. The urge passes on its own; these give you somewhere to stand while it does.'
+      ],
+      story: 'The thing you did instead that worked best for you.',
+      storyAfter: 6,
+      tryThis: 'Choose your two now, and write them somewhere you’ll see them at night.',
+      further: [{ day: 10, title: 'Bored is not an emergency' }, { day: 18, title: 'Other ways out of stress' }],
+      sources: ['The cold-water technique is the “T” in the TIPP skills of dialectical behaviour therapy: Linehan, DBT Skills Training Manual, 2nd edition (2014).']
+    },
+    {
+      n: 6,
+      slug: 'the-empty-weekend',
+      topic: 'moment',
+      title: 'The empty weekend',
+      dek: 'Long days with nothing planned are the hardest. Plan them the way you’d plan a trip.',
+      body: [
+        'Ask people when it’s hardest, and after late nights the next answer is often a free day. A Saturday with no plans, a holiday when everyone else is away, the week between jobs. Hours with no shape and nobody around.',
+        'The trouble isn’t free time. It’s time with no edges. With nothing to start or finish, the day drifts, and drifting is when the phone comes out and stays out.',
+        'So give the day a few edges. You don’t need a full schedule, just three anchors: one thing in the morning that gets you up and dressed, one in the afternoon that gets you out of the house, and one in the evening with another person, even on a call.',
+        'Make at least one of them physical: a walk, a swim, the gym, cleaning something properly. Make one of them something you’d actually enjoy, not just something good for you. And decide where the phone lives while you’re home.',
+        'If you know a long empty stretch is coming, a holiday or a weekend on your own, you can make protection stronger for it in advance: risk hours that cover more of the day, or a witness who knows it’s a hard week. Planning for a hard day isn’t admitting you’ll fail. It’s how people who don’t fail do it.'
+      ],
+      story: 'A weekend that went badly, or one that went well, and what made the difference.',
+      storyAfter: 4,
+      tryThis: 'Look at your next free day. Write down its three anchors now.',
+      links: [RISK_HOURS],
+      further: [{ day: 13, title: 'Sleep, food, moving' }],
+      sources: []
+    },
+
+    // --- After a slip --------------------------------------------------------
+    {
+      n: 7,
+      slug: 'one-slip-is-not-the-story',
+      topic: 'slip',
+      title: 'One slip is not the story',
+      dek: 'What to do the next morning, and the one thought to watch for.',
+      body: [
+        'It happened. Maybe last night, maybe an hour ago. You probably feel some mix of disappointment, shame and tiredness, and there’s a voice saying you’ve wasted everything.',
+        'That voice has a name. Psychologists who study relapse call it the abstinence violation effect: after breaking a rule you set yourself, it’s easy to decide the rule is already broken, so it doesn’t matter what you do next. “I’ve already blown it” is how one slip becomes a lost weekend.',
+        'That thought is the real danger, more than the slip. One slip is an event. A week of “might as well” is the old pattern coming back. The difference is mostly what you tell yourself this morning.',
+        'So, this morning: eat something. Shower. Open a window. Get out of the room where it happened. Then, once, look at what led up to it, with curiosity instead of blame. What time was it? Where were you? Were you hungry, angry, lonely or tired? Where did it start?',
+        'Write down one change that would have made it harder, and make it today. That’s all. You don’t need to punish yourself or make a dramatic new vow. Big vows made in shame tend to break fast. Small changes made calmly tend to hold.',
+        'After a slip, in BlockNSFW, asks you those questions and keeps what you notice. It counts the slip as one day, never a reset, and over time your answers show where the hard moments come from.'
+      ],
+      story: 'The morning after a slip, and what helped you start again.',
+      storyAfter: 3,
+      tryThis: 'Before tonight, make the one change. Not three. One.',
+      links: [{ label: 'Open After a slip', href: 'morning.html' }],
+      further: [{ day: 21, title: 'If you slipped' }],
+      sources: ['Marlatt and Gordon, Relapse Prevention (1985).']
+    },
+    {
+      n: 8,
+      slug: 'shame-keeps-the-loop-going',
+      topic: 'slip',
+      title: 'Shame keeps the loop going',
+      dek: 'Why being harsh with yourself makes the next slip more likely, not less.',
+      body: [
+        'Many people believe the cure is to feel bad enough. If the shame is strong enough, surely it will stop them next time. It rarely does.',
+        'Here’s the loop shame keeps running. You slip. You feel worthless, disgusting, broken. Those feelings hurt, so you want relief, and the quickest relief you know is the thing you just did. Or you hide: you pull away from people, stop answering messages, keep the secret tighter. Alone with a painful feeling is exactly where the habit is strongest.',
+        'Psychologists separate two feelings that are easy to confuse. Guilt says, “I did a bad thing.” Shame says, “I am bad.” Guilt points at something you can change, and it tends to lead people to put things right. Shame points at who you are, which feels like it can’t change, and it tends to lead people to hide.',
+        'So when you slip, aim for guilt, not shame. Name what happened plainly. Notice what led to it. Decide one thing to change. Then speak to yourself the way you’d speak to a friend who told you the same thing: honestly, and kindly. That isn’t letting yourself off. It’s keeping yourself in the fight.',
+        'Being kind to yourself can feel soft, even like cheating. In studies it does the opposite: people who meet a failure with self-compassion are more motivated to improve, not less. The ones who keep trying are the ones who get there.'
+      ],
+      story: 'Something you used to tell yourself after a slip, and what you tell yourself now.',
+      storyAfter: 3,
+      tryThis: 'Write the sentence you said to yourself after your last slip. Then rewrite it the way a good friend would say it.',
+      further: [{ day: 15, title: 'Shame and guilt are different' }],
+      sources: [
+        'Tangney and Dearing, Shame and Guilt (2002).',
+        'Breines and Chen, “Self-compassion increases self-improvement motivation”, Personality and Social Psychology Bulletin (2012).'
+      ]
+    },
+    {
+      n: 9,
+      slug: 'starting-again',
+      topic: 'slip',
+      title: 'Starting again without starting over',
+      dek: 'The days you kept still count. How to pick the thread back up.',
+      body: [
+        'After a slip, the counter in your head goes back to zero. Day one, again. For a lot of people that’s the most discouraging part: weeks of effort, apparently wiped out by one night.',
+        'But nothing was wiped out. The weeks happened. You learned which hours are hard, which sites are the door, what to do instead. You got through dozens of urges you would once have given in to. A slip doesn’t take any of that away. It adds one more thing to learn from.',
+        'That’s why BlockNSFW counts days kept, not a streak. A streak is fragile: one bad night and it’s gone, which makes the next bad night feel pointless. A slip counts as one day, never a reset. Thirty days with one slip in the middle is still twenty-nine days of practice.',
+        'So start again from where you are, not from the beginning. Keep the changes that were working. Look at the one that failed, and adjust it. If it keeps happening at the same time or in the same place, that isn’t a flaw in your character. It’s information.',
+        'And if you’ve been away for a while, weeks or months, that’s all right too. Everything you learned the first time is still yours.'
+      ],
+      story: 'What it was like to start again, and what you knew the second time that you didn’t the first.',
+      storyAfter: 3,
+      tryThis: 'Write down three things you know now that you didn’t know on your first day.',
+      links: [{ label: 'See your days kept', href: 'stats.html' }],
+      further: [{ day: 26, title: 'Your good days' }],
+      sources: []
+    },
+
+    // --- Other people --------------------------------------------------------
+    {
+      n: 10,
+      slug: 'telling-someone',
+      topic: 'people',
+      title: 'Telling someone you trust',
+      dek: 'Who to pick, what to say first, and what to do if it goes badly.',
+      body: [
+        'Telling someone is one of the most helpful things you can do, and one of the hardest. It’s also less dramatic than it feels from the inside. You don’t have to confess everything. You need one person to know you’re working on something.',
+        { lead: 'Who.', text: 'Someone who has been kind to you before, who can keep a confidence, and who won’t make it about themselves. A friend, a brother or sister, a parent, a mentor, a counsellor. A partner can be the right person too, but that’s a different conversation, and there’s a read for it.' },
+        { lead: 'When.', text: 'Somewhere private, when neither of you is rushed. A walk works well; side by side is easier than face to face. A message is fine if saying it out loud feels impossible.' },
+        { lead: 'What to say first.', text: 'Keep it short, and give them a job. “There’s something I’ve been struggling with, and I want someone to know. It’s porn. I’m trying to stop, and some nights are hard. Could I message you on those nights?” Then let them react. They may need a minute.' },
+        'If it goes badly, if they laugh it off, lecture you or get upset, that tells you about them, not about you. It doesn’t mean telling someone was a mistake. It means try someone else, or a counsellor, who has heard this many times and won’t be shocked.',
+        'Most of the time it goes better than you fear. Plenty of people, once told, say “me too”.'
+      ],
+      story: 'Telling someone for the first time, or what kept you from it.',
+      storyAfter: 4,
+      tryThis: 'Write the first two sentences you’d say. You don’t have to send them yet.',
+      links: [{ label: 'The read on telling a partner', read: 11 }],
+      further: [{ day: 7, title: 'One person who knows' }, { day: 24, title: 'Your people' }],
+      sources: []
+    },
+    {
+      n: 11,
+      slug: 'if-your-partner-found-out',
+      topic: 'people',
+      title: 'If your partner found out',
+      dek: 'The first conversations, and why honesty now matters more than a perfect record.',
+      body: [
+        'Maybe they saw something on a screen. Maybe you told them. Either way, you’re in one of the hardest conversations a couple can have, and how you handle the next few weeks matters more than what came before.',
+        'Their reaction may be bigger than you expect: hurt, anger, questions about their body, about trust, about what else they don’t know. That can feel unfair if, to you, it’s a habit that has nothing to do with them. Try not to argue with how they feel. To many people, finding out feels like a betrayal, whatever the habit meant to you.',
+        'Some things help. Tell the truth, including the uncomfortable parts, and tell it once rather than in pieces; each new piece found later hurts more than the whole told at the start. Don’t play it down (“everyone does it”), and don’t ask for forgiveness on a timetable. Say what you’re doing about it, specifically, and then do it.',
+        'Let them decide how involved they want to be. Some partners want to hear how you’re doing each week; some don’t want details at all. Neither is wrong. Be careful about making them your monitor. Being someone’s only check is a heavy job, and it can turn a relationship into a guard post. Tools and other people can carry that part.',
+        'Think about help from outside the two of you. A couples counsellor who has worked with this before can hold the hard conversations, so neither of you has to do it alone. And there’s a read here written for them, if you want to share it.'
+      ],
+      story: 'Telling a partner, or being found out, and what helped.',
+      storyAfter: 3,
+      tryThis: 'Ask your partner one question, and only listen to the answer: “What do you need from me right now?”',
+      links: [{ label: 'The read written for your partner', read: 12 }],
+      further: [{ day: 22, title: 'Trust, rebuilt slowly' }],
+      sources: []
+    },
+    {
+      n: 12,
+      slug: 'for-partners',
+      topic: 'people',
+      title: 'For partners: it isn’t because of you',
+      dek: 'A page to hand to someone you love, when you can’t find the words yourself.',
+      body: [
+        'If someone handed you this page, they’re trying to tell you something hard, and this is how they found to do it. You may feel hurt, angry, confused, or all three. All of that is allowed.',
+        'The first thing many partners wonder is whether it’s about them: their looks, their body, something missing between them. It almost never is. Habits like this usually start long before a relationship, often in the teenage years, and they run on stress, loneliness, boredom and routine, not on what a partner is or isn’t.',
+        'That doesn’t mean it hasn’t affected you. It has, and your feelings about it are real. It isn’t caused by you, but it does touch you, and you have a say in what happens next.',
+        'Some things that help partners. You don’t have to be their police; checking phones and histories every night is exhausting and rarely works for long, and tools and other people can carry that. You’re allowed to ask questions and to get honest answers. You’re allowed to take time before deciding how you feel. And you’re allowed support of your own: a friend who knows, or a counsellor who is there only for you.',
+        'Getting free of this is real and common. It often goes in fits and starts rather than a straight line. What matters most is honesty and steady effort over time, more than a perfect record.'
+      ],
+      story: 'What you’d want a partner to know.',
+      storyAfter: 3,
+      tryThis: 'If you want to talk, a good first question is: “What would help you, and what would help me?”',
+      further: [],
+      sources: []
+    },
+
+    // --- Your life -----------------------------------------------------------
+    {
+      n: 13,
+      slug: 'if-youre-a-teenager',
+      topic: 'life',
+      title: 'If you’re a teenager',
+      dek: 'You’re not weird and you’re not in trouble. Here’s what actually helps.',
+      body: [
+        'If you’re reading this, you’re probably younger than most people who use BlockNSFW, and maybe you installed it yourself, without telling anyone. That takes more self-awareness than a lot of adults manage.',
+        'First: being curious about sex is a normal part of growing up. Finding porn, often by accident and often young, is very common. Wanting to stop doesn’t mean something is wrong with you, and neither does finding it hard to stop. Porn is made to be hard to look away from.',
+        'What helps at your age is mostly what helps anyone, with a few differences. Sleep matters more than you think, and a phone in the bedroom at night is where most of this happens. Stress from school, friends or home makes the pull louder, and so does boredom. And you don’t have to do it alone. A parent, an older brother or sister, a school counsellor, a coach or a doctor has almost certainly heard this before.',
+        'One important thing. If anyone has asked you to send pictures or videos of yourself, or sent you ones you didn’t want, or if an adult is talking to you about sex online, that is not your fault, even if you replied. It’s exactly the kind of thing to tell an adult you trust, straight away. Many countries also have free, private helplines for young people that can help.',
+        'Starting now, while the habit is younger, is a real advantage. Be patient with yourself, and keep going.'
+      ],
+      story: 'What you wish someone had told you when you were younger.',
+      storyAfter: 3,
+      tryThis: 'Think of one adult you’d trust with something hard. You don’t have to tell them anything yet. Just know who it is.',
+      further: [{ day: 1, title: 'Why you’re here' }],
+      sources: []
+    },
+    {
+      n: 14,
+      slug: 'if-faith-is-part-of-your-life',
+      topic: 'life',
+      title: 'If faith is part of your life',
+      dek: 'When guilt and grace get tangled, and how to hold both.',
+      body: [
+        'For many people this struggle sits right next to their faith. That can be a strength: a reason to keep going, a community, a sense that you’re more than your worst nights. It can also make things heavier, when every slip feels like failing God and not only yourself.',
+        'Researchers have noticed something here. People whose beliefs strongly disapprove of porn tend to feel more distressed about it, and are more likely to call it an addiction, even when they watch no more than others. That isn’t a reason to drop your values. It’s a reason to notice when the weight you carry is shame rather than conviction.',
+        'Most faiths have words for starting again: confession, repentance, mercy, grace, return. They exist because every tradition knows that people fall and get up again. A slip doesn’t put you outside those words. It’s what they were made for.',
+        'If you talk to a faith leader or someone in your community, choose someone who answers with care and practical help, not only with rules. If all you get is shame, that isn’t the whole of your faith, and it’s fine to look for someone else.',
+        'Faith also works well alongside practical changes, not instead of them. Prayer and a phone that charges outside the bedroom aren’t in competition. For many people the practical side is how their faith gets to work.'
+      ],
+      story: 'Where you found grace, or where you found only shame.',
+      storyAfter: 3,
+      tryThis: 'Write down one line from your tradition about starting again, and keep it where you’ll see it.',
+      further: [{ day: 15, title: 'Shame and guilt are different' }],
+      sources: [GRUBBS]
+    },
+    {
+      n: 15,
+      slug: 'the-evenings-you-get-back',
+      topic: 'life',
+      title: 'The evenings you get back',
+      dek: 'Filling the time with something you’ll be glad you did.',
+      body: [
+        'Add up the time it took: the searching, the scrolling, the watching, the hour afterwards feeling flat. For many people it’s several hours a week. When it stops, that time comes back, and it has to go somewhere.',
+        'If nothing goes into it, the empty hours become the hard hours. So it’s worth deciding, on purpose, what you’d like them to be.',
+        'Good choices have a few things in common. They’re active rather than passive: making, moving, learning, not more scrolling. They involve other people at least some of the time. And after a few weeks there’s something to show for them: a skill, a fitter body, a finished thing, a friendship that’s closer.',
+        'It doesn’t have to be ambitious. Cook a real meal. Learn ten songs on a guitar. Walk the same route every evening and watch the seasons change. Join something that meets on a weeknight: a team, a class, a choir, a volunteer shift. Call someone you’ve lost touch with.',
+        'This isn’t a reward for quitting, and it isn’t a distraction from it. It’s the point of it. People rarely stay away from something just because they stopped. They stay away because they built a life they’d rather be in.'
+      ],
+      story: 'What you did with the time you got back.',
+      storyAfter: 4,
+      tryThis: 'Choose one evening this week, and put one thing in it now, before the evening arrives.',
+      further: [{ day: 20, title: 'What you want instead' }],
+      sources: []
+    }
+  ];
+
+  // Each note says plainly what the book is, including where experts
+  // disagree with it. No links: the reader finds them where they like.
+  var BOOKS = [
+    { title: 'Dopamine Nation', by: 'Anna Lembke', year: 2021, tag: 'Science', note: 'A Stanford psychiatrist on pleasure, pain and why we overdo things. About every kind of compulsion, porn among them. Clear and kind.' },
+    { title: 'Atomic Habits', by: 'James Clear', year: 2018, tag: 'Habits', note: 'Not about porn at all. The plainest guide there is to how habits form, and how to make the bad ones harder to do.' },
+    { title: 'The Easy Peasy Way', by: 'Free online', year: null, tag: 'Free', note: 'A free method adapted from Allen Carr’s quit-smoking book, popular on Reddit. Confident rather than scientific; many people find it freeing.' },
+    { title: 'Your Brain on Porn', by: 'Gary Wilson', year: 2014, tag: 'Disputed', note: 'The book behind much of the online “reboot” movement. Many researchers dispute its brain science, so read it as one side of an open argument.' },
+    { title: 'Unwanted', by: 'Jay Stringer', year: 2018, tag: 'Faith', note: 'Built on a large survey, it asks what an unwanted habit is trying to tell you about the rest of your life. Written from a Christian view.' },
+    { title: 'Wack', by: 'Noah Church', year: 2014, tag: 'A story', note: 'A young man’s own account of getting hooked and getting out. Short, honest, and easy to see yourself in.' }
+  ];
+
+  var WORDS_PER_MINUTE = 200;
+
+  // The words someone actually reads: the line under the title, the body,
+  // the author's lines once written, and the thing to try.
+  function words(read) {
+    var parts = [read.dek, read.tryThis].concat(read.mine || []);
+    (read.body || []).forEach(function (p) {
+      if (typeof p === 'string') parts.push(p);
+      else if (p) parts.push(p.lead || '', p.text || '', p.heading || '');
+    });
+    return parts.join(' ').split(/\s+/).filter(Boolean).length;
+  }
+
+  function minutes(read) {
+    return Math.max(1, Math.ceil(words(read) / WORDS_PER_MINUTE));
+  }
+
+  function bySlug(slug) {
+    for (var i = 0; i < READS.length; i++) if (READS[i].slug === slug) return READS[i];
+    return null;
+  }
+
+  function byN(n) {
+    return READS[n - 1] || null;
+  }
+
+  function topic(id) {
+    for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].id === id) return TOPICS[i];
+    return null;
+  }
+
+  function inTopic(id) {
+    return READS.filter(function (r) { return r.topic === id; });
+  }
+
+  var exported = {
+    TOPICS: TOPICS,
+    READS: READS,
+    BOOKS: BOOKS,
+    words: words,
+    minutes: minutes,
+    bySlug: bySlug,
+    byN: byN,
+    topic: topic,
+    inTopic: inTopic
+  };
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = exported;
+  } else if (root) {
+    root.LibraryReads = exported;
+  }
+})(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this));

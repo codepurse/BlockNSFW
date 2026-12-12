@@ -2,6 +2,23 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Added
+
+- **The Library: fifteen short reads for the hard parts, free for
+  everyone.** A new page (`library.html`), reached from Settings under
+  Community stories. The reads come in five topics (understanding it, in
+  the hard moment, after a slip, other people, your life), each about two
+  minutes, with one small thing to try. Where a read makes a factual claim
+  it names its source, and where a path day goes deeper it points there.
+  Six books follow, each with a plain note that says where experts
+  disagree with it. Marking a read as read is kept on this computer only
+  (`pblocker_library`). The words are in `shared/library-reads.js`; the
+  author's own lines in each read show as bracketed prompts in a
+  development install and are left out of a store build until written, as
+  on the path.
+
 ## [2.0.13] - 2026-12-12
 
 ### Added

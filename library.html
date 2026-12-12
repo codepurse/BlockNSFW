@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Library · BlockNSFW</title>
+  <script src="ui/scheme.js"></script>
+  <link rel="stylesheet" href="ui/tokens.css" />
+  <link rel="stylesheet" href="ui/components.css" />
+  <style>
+    /* The Library: fifteen short reads for the hard parts, in five topics,
+       and six books. Two views on one page. The list opens on its one deep
+       band, the read to start with (or the next one not read), then the
+       same centred column as Community stories: the title across, the
+       topics on the left and in view, the reads on the right as hairline
+       rows. A read (#read-<slug>) is set like a letter at the reading
+       measure, with the author's own lines hung as a quote, one thing to
+       try, where it goes further, and its sources. Free for everyone. */
+    :root {
+      --page-gutter: clamp(var(--space-4), 4vw, var(--space-5));
+    }
+    body {
+      min-height: 100vh;
+    }
+    .shell {
+      max-width: calc(60rem + 2 * var(--page-gutter));
+      margin-inline: auto;
+      padding-inline: var(--page-gutter);
+    }
+    [hidden] {
+      display: none !important;
+    }
+
+    /* ── The band: where to start ──────────────────────────────────────── */
+    .lead-inner {
+      padding-block: var(--space-6) var(--space-7);
+    }
+    .lead-eyebrow {
+      margin-top: var(--space-7);
+    }
+    .band-pine .lead-eyebrow {
+      color: var(--color-band-signal);
+    }
+    .lead-title {
+      max-width: 42rem;
+      margin-top: var(--space-3);
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4vw, 44px);
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+    .lead-dek {
+      max-width: 35rem;
+      margin-top: var(--space-3);
+      font-size: 17px;
+      color: var(--color-on-band-2);
+      text-wrap: pretty;
+    }
+    .lead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      margin-top: var(--space-6);
+    }
+
+    /* ── The list ──────────────────────────────────────────────────────── */
+    .page-head {
+      padding-block: var(--space-7) var(--space-6);
+      border-bottom: 1px solid var(--color-ink);
+    }
+    .lede {
+      max-width: var(--measure);
+      margin-top: var(--space-3);
+      font-size: 16px;
+      color: var(--color-ink-2);
+    }
+    .tags {
+      margin-top: var(--space-3);
+    }
+
+    .topics {
+      margin-top: var(--space-7);
+    }
+    .topic-list {
+      margin: var(--space-3) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .topic-link {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+      padding: var(--space-2) 0;
+      font-size: 14px;
+      color: var(--color-ink-2);
+      transition: color var(--dur-state) var(--ease-out-quint);
+    }
+    .topic-link:hover {
+      color: var(--color-pine-2);
+    }
+    .topic-link .index {
+      color: var(--color-brass);
+    }
+    .topic-link .topic-label {
+      flex: 1;
+    }
+    .progress {
+      margin-top: var(--space-6);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+    }
+    .progress-count {
+      margin-top: var(--space-2);
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.2;
+    }
+    .progress-count span {
+      color: var(--color-ink-3);
+    }
+    .progress-marks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: var(--space-3);
+    }
+    .progress-mark {
+      box-sizing: border-box;
+      width: 10px;
+      height: 10px;
+      border: 1px solid var(--color-rule-2);
+    }
+    .progress-mark.is-read {
+      border-color: var(--color-brass);
+      background: var(--color-brass);
+    }
+    .progress-note {
+      margin-top: var(--space-3);
+      font-size: 13px;
+      color: var(--color-ink-3);
+    }
+
+    .topic {
+      margin-top: var(--space-7);
+      scroll-margin-top: var(--space-5);
+    }
+    .topic-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-1) var(--space-4);
+      padding-bottom: var(--space-3);
+    }
+    .topic-head .meta {
+      color: var(--color-brass);
+    }
+    .topic-about {
+      font-size: 14px;
+      color: var(--color-ink-3);
+    }
+    .read-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .read-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-4);
+      padding: var(--space-4) 0;
+      border-top: 1px solid var(--color-rule);
+      color: var(--color-ink);
+    }
+    .read-row-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .read-row-title {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      transition: color var(--dur-state) var(--ease-out-quint);
+    }
+    .read-row:hover .read-row-title {
+      color: var(--color-pine-2);
+    }
+    .read-row-dek {
+      display: block;
+      max-width: 34rem;
+      margin-top: var(--space-1);
+      font-size: 14px;
+      color: var(--color-ink-2);
+    }
+    .read-row-state {
+      flex: none;
+    }
+    .read-row-state.is-read {
+      color: var(--color-pine);
+    }
+
+    .books {
+      margin-top: var(--space-7);
+      scroll-margin-top: var(--space-5);
+    }
+    .books > .meta {
+      color: var(--color-brass);
+    }
+    .books-intro {
+      max-width: var(--measure);
+      margin-top: var(--space-2);
+      font-size: 14px;
+      color: var(--color-ink-2);
+    }
+    .book-list {
+      margin: var(--space-4) 0 0;
+      padding: 0;
+      list-style: none;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .book {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-5);
+      padding: var(--space-4) 0;
+      border-top: 1px solid var(--color-rule);
+    }
+    .book-id {
+      flex: 1 1 12rem;
+      max-width: 15rem;
+    }
+    .book-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      line-height: 1.25;
+    }
+    .book-by {
+      margin-top: var(--space-1);
+      font-size: 13px;
+      color: var(--color-ink-3);
+    }
+    .book-tag {
+      margin-top: var(--space-2);
+      color: var(--color-brass);
+    }
+    .book-note {
+      flex: 999 1 18rem;
+      font-size: 14px;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+
+    .who {
+      margin-top: var(--space-7);
+      padding: var(--space-6);
+      border: 1px solid var(--color-rule);
+    }
+    .who-line {
+      max-width: var(--measure);
+      margin-top: var(--space-3);
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.35;
+      text-wrap: balance;
+    }
+    .who-note {
+      max-width: var(--measure);
+      margin-top: var(--space-3);
+      font-size: 14px;
+      color: var(--color-ink-2);
+    }
+
+    .page-foot {
+      margin-top: var(--space-7);
+      padding-bottom: var(--space-7);
+    }
+
+    @media (min-width: 52rem) {
+      #list-view main.shell {
+        display: grid;
+        grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+        column-gap: var(--space-7);
+        align-items: start;
+      }
+      .page-head {
+        grid-column: 1 / -1;
+      }
+      .topics {
+        grid-column: 1;
+        grid-row: 2 / span 3;
+        position: sticky;
+        top: var(--space-5);
+      }
+      .reads,
+      .books,
+      .who {
+        grid-column: 2;
+      }
+    }
+
+    /* ── One read ──────────────────────────────────────────────────────── */
+    .read-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-5);
+      padding-block: var(--space-6) var(--space-4);
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .read-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-7);
+      padding-top: var(--space-7);
+    }
+    .read {
+      flex: 999 1 32rem;
+      min-width: 0;
+      max-width: 40rem;
+    }
+    .read-eyebrow {
+      color: var(--color-brass);
+    }
+    .read-title {
+      margin-top: var(--space-3);
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4vw, 44px);
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+    .read-title:focus {
+      outline: none;
+    }
+    .read-dek {
+      margin-top: var(--space-3);
+      font-size: 19px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .read-body {
+      margin-top: var(--space-6);
+      padding-top: var(--space-6);
+      border-top: 1px solid var(--color-ink);
+      font-size: 17px;
+      line-height: 1.7;
+    }
+    .read-body p {
+      text-wrap: pretty;
+    }
+    .read-body p + p,
+    .read-body h2 + p {
+      margin-top: var(--space-5);
+    }
+    .read-body strong {
+      font-weight: 600;
+    }
+    .read-body h2 {
+      margin-top: var(--space-6);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .mine {
+      display: flex;
+      gap: var(--space-4);
+      margin: var(--space-6) 0;
+    }
+    .mine-mark {
+      flex: none;
+      font-family: var(--font-display);
+      font-size: 56px;
+      line-height: 0.8;
+      color: var(--color-brass);
+    }
+    .mine blockquote {
+      margin: 0;
+    }
+    .mine blockquote p {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 22px;
+      line-height: 1.45;
+    }
+    .mine blockquote p + p {
+      margin-top: var(--space-3);
+    }
+    .mine.is-placeholder blockquote p {
+      color: var(--color-ink-3);
+    }
+    .mine figcaption {
+      margin-top: var(--space-3);
+    }
+    .mine + p {
+      margin-top: 0;
+    }
+
+    .try {
+      margin-top: var(--space-6);
+      padding: var(--space-5);
+      border: 1px solid var(--color-rule);
+    }
+    .try > .meta {
+      color: var(--color-brass);
+    }
+    .try-text {
+      margin-top: var(--space-2);
+      font-size: 17px;
+      line-height: 1.55;
+    }
+    .try-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3) var(--space-5);
+      margin-top: var(--space-5);
+    }
+    .try-actions .btn {
+      min-height: 44px;
+    }
+    #mark-read[aria-pressed="true"],
+    #mark-read[aria-pressed="true"]:hover {
+      background: var(--color-pine-3);
+      border-color: var(--color-pine);
+      color: var(--color-pine);
+    }
+    .try-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-5);
+    }
+    .try-links .link {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .further,
+    .sources {
+      margin-top: var(--space-6);
+    }
+    .further-list {
+      margin: var(--space-3) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .further-link {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-4);
+      padding: var(--space-3) 0;
+      border-top: 1px solid var(--color-rule);
+      color: var(--color-ink);
+    }
+    .further-list li:last-child .further-link {
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .further-link .meta {
+      flex: none;
+      width: 3.5rem;
+      color: var(--color-brass);
+    }
+    .further-link .further-title {
+      flex: 1;
+      font-size: 15px;
+      transition: color var(--dur-state) var(--ease-out-quint);
+    }
+    .further-link:hover .further-title {
+      color: var(--color-pine-2);
+    }
+    .source-list {
+      margin: var(--space-3) 0 0;
+      padding-left: var(--space-5);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--color-ink-2);
+    }
+    .source-list li + li {
+      margin-top: var(--space-1);
+    }
+
+    .next {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-1) var(--space-4);
+      margin-top: var(--space-7);
+      padding: var(--space-5) 0;
+      border-top: 1px solid var(--color-ink);
+      border-bottom: 1px solid var(--color-rule);
+      color: var(--color-ink);
+    }
+    .next-title {
+      flex: 1;
+      min-width: 12rem;
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.3;
+      transition: color var(--dur-state) var(--ease-out-quint);
+    }
+    .next:hover .next-title {
+      color: var(--color-pine-2);
+    }
+    .next .next-time {
+      color: var(--color-pine-2);
+    }
+
+    .read-aside {
+      flex: 1 1 13rem;
+      max-width: 15rem;
+    }
+    .aside-list {
+      margin: var(--space-3) 0 0;
+      padding: 0;
+      list-style: none;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .aside-link {
+      display: flex;
+      gap: var(--space-3);
+      padding: var(--space-3) 0;
+      border-top: 1px solid var(--color-rule);
+      font-size: 14px;
+      color: var(--color-ink-2);
+    }
+    .aside-link:hover {
+      color: var(--color-pine-2);
+    }
+    .aside-link[aria-current="page"] {
+      color: var(--color-ink);
+      font-weight: 500;
+    }
+    .aside-link .index {
+      color: var(--color-brass);
+      line-height: 1.8;
+    }
+    .aside-link .aside-title {
+      flex: 1;
+    }
+    .aside-link .aside-state {
+      line-height: 1.8;
+    }
+    .aside-link .aside-state.is-read {
+      color: var(--color-pine);
+    }
+    .aside-note {
+      margin-top: var(--space-5);
+      font-size: 13px;
+      color: var(--color-ink-3);
+    }
+  </style>
+</head>
+<body>
+  <div id="library">
+    <!-- The list. library.js fills the band, the topics, the reads and the
+         books from shared/library-reads.js. -->
+    <div id="list-view">
+      <section class="band-pine lead" aria-labelledby="lead-title">
+        <div class="shell lead-inner">
+          <a class="meta arrow-link" href="options.html">
+            <svg class="icon icon-12 icon-left" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
+            Settings
+          </a>
+          <p class="meta lead-eyebrow" id="lead-eyebrow">Start here</p>
+          <h2 class="lead-title" id="lead-title">Why willpower runs out</h2>
+          <p class="lead-dek" id="lead-dek">Willpower is real, but it’s the weakest tool you have. What’s around you matters more.</p>
+          <div class="lead-actions">
+            <a class="btn btn-primary" id="lead-open" href="#read-why-willpower-runs-out">Read it</a>
+            <button type="button" class="btn btn-ghost" id="lead-random">Open one at random</button>
+          </div>
+        </div>
+      </section>
+
+      <main class="shell" id="main">
+        <header class="page-head">
+          <h1 class="title title-page">Library</h1>
+          <p class="lede">Short reads for the hard parts. A few minutes each, in any order, whenever you need one. Nothing here asks you to be perfect.</p>
+          <p class="meta tags" id="tags">15 reads · 6 books · free · works offline</p>
+        </header>
+
+        <nav class="topics" aria-labelledby="topics-head">
+          <h2 class="meta" id="topics-head">Topics</h2>
+          <ol class="topic-list" id="topic-list"></ol>
+          <div class="progress">
+            <p class="meta">Read so far</p>
+            <p class="progress-count tnum" id="progress-count">0 <span>of 15</span></p>
+            <div class="progress-marks" id="progress-marks" aria-hidden="true"></div>
+            <p class="progress-note">Kept on this computer only.</p>
+          </div>
+        </nav>
+
+        <div class="reads" id="reads"></div>
+
+        <section class="books" id="books" aria-labelledby="books-head">
+          <h2 class="meta" id="books-head">Books worth your time</h2>
+          <p class="books-intro">None of these is required. Each note says plainly what the book is, including where experts disagree with it.</p>
+          <ul class="book-list" id="book-list"></ul>
+        </section>
+
+        <section class="who band-sheet" aria-labelledby="who-head">
+          <h2 class="meta" id="who-head">Who wrote these</h2>
+          <p class="who-line">Written by the person who made BlockNSFW, who has been where you are.</p>
+          <p class="who-note">Not a doctor, and these aren’t medical advice. If a read helped, or one you needed isn’t here, <a class="link" href="mailto:blocknsfw@monolab.dev?subject=The%20Library">write to me</a>.</p>
+        </section>
+      </main>
+    </div>
+
+    <!-- One read, set like a letter. -->
+    <div id="read-view" hidden>
+      <div class="shell">
+        <nav class="read-nav" aria-label="Library">
+          <a class="meta arrow-link" id="read-back" href="#">
+            <svg class="icon icon-12 icon-left" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
+            Library
+          </a>
+          <span class="meta tnum" id="read-count"></span>
+        </nav>
+
+        <div class="read-grid">
+          <article class="read" aria-labelledby="read-title">
+            <p class="meta read-eyebrow" id="read-eyebrow"></p>
+            <h1 class="read-title" id="read-title" tabindex="-1"></h1>
+            <p class="read-dek" id="read-dek"></p>
+            <div class="read-body" id="read-body"></div>
+
+            <section class="try band-sheet" aria-labelledby="try-head">
+              <h2 class="meta" id="try-head">Try this</h2>
+              <p class="try-text" id="try-text"></p>
+              <div class="try-actions">
+                <button type="button" class="btn btn-primary" id="mark-read" aria-pressed="false">Mark as read</button>
+                <span class="try-links" id="try-links"></span>
+              </div>
+            </section>
+
+            <section class="further" id="further" aria-labelledby="further-head">
+              <h2 class="meta" id="further-head">Goes further</h2>
+              <ul class="further-list" id="further-list"></ul>
+            </section>
+
+            <section class="sources" id="sources" aria-labelledby="sources-head">
+              <h2 class="meta" id="sources-head">Where this comes from</h2>
+              <ol class="source-list" id="source-list"></ol>
+            </section>
+
+            <a class="next" id="next-link" href="#">
+              <span class="meta">Next</span>
+              <span class="next-title" id="next-title"></span>
+              <span class="meta next-time tnum" id="next-time"></span>
+            </a>
+          </article>
+
+          <aside class="read-aside" aria-labelledby="aside-head">
+            <h2 class="meta" id="aside-head">In this topic</h2>
+            <ol class="aside-list" id="aside-list"></ol>
+            <p class="aside-note">Not medical advice. If you’re struggling, a doctor or counsellor can help.</p>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <footer class="shell meta page-foot">BlockNSFW · monolab</footer>
+  </div>
+
+  <p class="visually-hidden" id="announcer" role="status" aria-live="polite"></p>
+
+  <script src="shared/library-reads.js"></script>
+  <script src="library.js"></script>
+</body>
+</html>

@@ -326,6 +326,36 @@
       transform: translateX(3px);
     }
 
+    /* The Library, under the stories: the words written by the author, as
+       the shelf is the words written by the people who use it. One line in
+       the serif under a hairline; the whole block is one link. */
+    .library-entry {
+      display: block;
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+      color: var(--color-ink);
+    }
+    .library-entry-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+    .library-entry-line {
+      display: block;
+      margin-top: var(--space-2);
+      font-family: var(--font-display);
+      font-size: 17px;
+      line-height: 1.35;
+      transition: color var(--dur-state) var(--ease-out-quint);
+    }
+    .library-entry:hover .library-entry-line {
+      color: var(--color-pine-2);
+    }
+    .library-entry:hover .shelf-count .icon {
+      transform: translateX(3px);
+    }
+
     /* ── Main column ─────────────────────────────────────────────────────── */
 
     /* The column sits in the middle of the space beside the sidebar, 960px
@@ -3495,7 +3525,8 @@
       }
       /* The shelf keeps a sidebar's width, its mark inside the narrower
          gutter. */
-      .stories-shelf {
+      .stories-shelf,
+      .library-entry {
         max-width: 24rem;
       }
       .shelf-mark {
@@ -3916,6 +3947,15 @@
           <span class="meta" id="shelf-by"></span>
           <span class="meta shelf-count"><span id="shelf-count">Read them</span> <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span>
         </span>
+      </a>
+
+      <!-- The Library (library.html): short reads by the author, free. -->
+      <a class="library-entry" href="library.html">
+        <span class="library-entry-head">
+          <span class="meta">Library</span>
+          <span class="meta shelf-count">15 reads <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span>
+        </span>
+        <span class="library-entry-line">For the hard parts, in any order.</span>
       </a>
 
       <div class="sidebar-footer">
