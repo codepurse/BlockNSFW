@@ -1,6 +1,6 @@
 # Privacy Policy for BlockNSFW
 
-**Last Updated:** December 12, 2026
+**Last Updated:** November 28, 2026
 
 ## Overview
 
@@ -220,18 +220,17 @@ out from that key and the clock, on your device and in their app separately.
 
 ### 4. Detection Model Download
 
-The AI image blocker is off until you turn it on. Its default model,
-"Wingman N017", and the "NSFW.js" model are part of the extension, so using
-them downloads nothing. (Versions 2.0.9 to 2.0.12 downloaded Wingman N017 once,
-about 39 MB, from a GitHub-hosted URL; since 2.0.13 it is in the package.)
-Only if you pick the "Vision Transformer (ViT-384)" model in Settings is a
-model downloaded: once, about 22 MB, then cached in your browser.
+The AI image blocker is off until you turn it on. When it is on, its default
+model, "Wingman N017", is downloaded once (about 39 MB) from a GitHub-hosted
+URL and cached in your browser. The same happens once if you pick the
+"Vision Transformer (ViT-384)" model instead.
 
-- Service used: `raw.githubusercontent.com`, only for ViT-384
+- Service used: `raw.githubusercontent.com`
 - Purpose: obtain the image classifier the AI image blocker uses
 - Data involved: standard request metadata only
-- NSFW.js judges images while that download is still running, or when the
-  chosen model can't load
+- If you pick the bundled "NSFW.js" model in Settings, nothing is downloaded.
+  The bundled model also judges images while a download is still running, or
+  when it can't finish
 - **Your images are never uploaded.** The download goes in one direction: the
   model comes to your device, and all image analysis happens locally
 

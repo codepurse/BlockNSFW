@@ -32,21 +32,7 @@ test('N017 is the default, and the fallback is bundled so a first run works offl
   assert.equal(Models.fallbackModel().id, 'nsfwjs');
   assert.equal(Models.fallbackModel().bundled, true);
   assert.equal(Models.getModel('vit384').bundled, false);
-  // N017 ships in the package since 2.0.13, but it is not the fallback: a
-  // failure to load it must still hand pictures to NSFW.js, never leave
-  // them unjudged.
-  assert.equal(Models.getModel('n017').bundled, true);
-  assert.equal(Models.isFallbackModel('nsfwjs'), true);
-  assert.equal(Models.isFallbackModel(Models.fallbackModel()), true);
-  assert.equal(Models.isFallbackModel('n017'), false);
-  assert.equal(Models.isFallbackModel('vit384'), false);
-});
-
-test('only vit384 downloads its weights; n017 and nsfwjs are in the package', () => {
-  assert.equal(Models.weightsDownload('vit384'), true);
-  assert.equal(Models.weightsDownload(Models.getModel('vit384')), true);
-  assert.equal(Models.weightsDownload('n017'), false);
-  assert.equal(Models.weightsDownload('nsfwjs'), false);
+  assert.equal(Models.getModel('n017').bundled, false);
 });
 
 test('resolveModel never returns null — a corrupt setting means the default', () => {
@@ -156,7 +142,7 @@ test("every vit384 preset sits inside the model's usable range", () => {
 
 // ─── n017 (Wingman Jr. N017) ─────────────────────────────────────────────
 
-test('n017 is a packaged graph model with its own score shape', () => {
+test('n017 is a downloadable graph model with its own score shape', () => {
   const n017 = Models.getModel('n017');
   assert.equal(Models.normalizeModelId('n017'), 'n017');
   assert.equal(Models.isGraphModel('n017'), true);
@@ -205,24 +191,9 @@ test('decodeOptions squashes for vit384/nsfwjs but keeps n017 aspect for letterb
   assert.equal(Models.decodeOptions(Models.getModel('n017')), null);
 });
 
-test('n017 weights are read from the package, at the path the repo publishes them from', () => {
-  const rel = Models.weightShardUrl('n017', 'group1-shard1of10.bin');
-  // A path for runtime.getURL, never a URL: the package must not reach out.
-  assert.equal(rel, 'data/models/n017/group1-shard1of10.bin');
-  assert.equal(Models.weightShardUrl('n017', '/group1-shard1of10.bin'), rel);
-  assert.equal(Models.getModel('n017').weightsBaseUrl, undefined);
-  assert.match(Models.weightShardUrl('vit384', 'group1-shard1of10.bin'), /^https:\/\//);
-  assert.equal(Models.weightShardUrl('nsfwjs', 'x.bin'), null);
-});
-
-test('both build scripts package every n017 shard and its NOTICE', () => {
-  const fs = require('fs');
-  const path = require('path');
-  for (const script of ['build-chrome.ps1', 'build-firefox.ps1']) {
-    const src = fs.readFileSync(path.join(__dirname, '..', script), 'utf8');
-    assert.match(src, /data\\models\\n017/, script + ' does not copy data\\models\\n017');
-    assert.match(src, /group1-shard\*of10\.bin/, script + ' does not copy the shards');
-    assert.match(src, /"data\\models\\n017\\NOTICE"/, script + ' does not require the NOTICE');
-    assert.match(src, /group1-shard\$\(\$i\)of10\.bin/, script + ' does not require each shard');
-  }
+test('n017 weights come from their own published directory', () => {
+  const url = Models.weightShardUrl('n017', 'group1-shard1of10.bin');
+  assert.match(url, /^https:\/\//);
+  assert.match(url, /\/data\/models\/n017\/group1-shard1of10\.bin$/);
+  assert.notEqual(url, Models.weightShardUrl('vit384', 'group1-shard1of10.bin'));
 });

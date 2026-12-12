@@ -412,15 +412,7 @@ const MODEL_DOWNLOAD_TIMEOUT_MS = 300000;
 const MODEL_LOCAL_TIMEOUT_MS = 30000;
 
 function modelNeedsDownload(modelId) {
-  return self.AiImageModels.weightsDownload(modelId);
-}
-
-// Every model but the small fallback gets the long wait. N017 is packaged
-// since 2.0.13, but reading and compiling its 39 MB on a slow GPU can still
-// outlast the 30 s that suits NSFW.js's 2.6 MB, and in 2.0.12 (cached weights)
-// it had the long wait too.
-function modelLoadIsSlow(modelId) {
-  return !self.AiImageModels.isFallbackModel(modelId);
+  return !self.AiImageModels.resolveModel(modelId).bundled;
 }
 
 // The same rule as offscreen.js's modelForNow, for the paths that load models
@@ -480,9 +472,7 @@ async function classifyWithFallback(blob, modelId) {
     return { scores, model: descriptor.id };
   } catch (err) {
     const fallbackId = self.AiImageModels.FALLBACK_MODEL_ID;
-    // Only the fallback itself has nothing to fall back to. N017 is bundled
-    // but can still fail (a GPU that can't hold it), and then NSFW.js judges.
-    if (self.AiImageModels.isFallbackModel(descriptor)) throw err;
+    if (descriptor.bundled || descriptor.id === fallbackId) throw err;
     console.warn('[BlockNSFW] model', descriptor.id, 'unavailable, falling back to',
       fallbackId + ':', getAiModelErrorMessage(err));
     const scores = await classifyImageBytes(blob, fallbackId);
@@ -491,13 +481,13 @@ async function classifyWithFallback(blob, modelId) {
 }
 
 function pingTimeoutFor(modelId) {
-  return modelLoadIsSlow(modelId) ? MODEL_DOWNLOAD_TIMEOUT_MS : MODEL_LOCAL_TIMEOUT_MS;
+  return modelNeedsDownload(modelId) ? MODEL_DOWNLOAD_TIMEOUT_MS : MODEL_LOCAL_TIMEOUT_MS;
 }
 
 function classifyTimeoutFor(modelId) {
   // A classify request can be the one that triggers the initial load, so it
   // needs the same headroom.
-  return modelLoadIsSlow(modelId) ? MODEL_DOWNLOAD_TIMEOUT_MS : MODEL_LOCAL_TIMEOUT_MS;
+  return modelNeedsDownload(modelId) ? MODEL_DOWNLOAD_TIMEOUT_MS : MODEL_LOCAL_TIMEOUT_MS;
 }
 
 // Storage keys
@@ -535,7 +525,7 @@ const DEFAULT_SETTINGS = {
   instagramReelsEnabled: false,
   aiImageBlocker: false, // Beta — opt-in (off on fresh install)
   aiImageScanAllSites: true, // when AI image blocker is on, scan 1st-party too
-  aiImageModel: 'n017', // 'n017' (default since 2.0.9, bundled since 2.0.13) | 'vit384' (downloads weights) | 'nsfwjs' (bundled)
+  aiImageModel: 'n017', // 'n017' (default since 2.0.9) | 'vit384' (both download weights) | 'nsfwjs' (bundled)
   aiImageModelChosen: false, // true once the user picks a model in Settings; see adoptDefaultImageModel
   aiStrictness: 'balanced',
   aiTextBlocker: false, // Beta — opt-in (off on fresh install)
@@ -3326,7 +3316,7 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
           // Offscreen says which model judged it: the bundled one fills in
           // while a downloaded model's first download is still running.
           let servedBy = (res && res.model) || requested.id;
-          if ((!res || !res.success) && !self.AiImageModels.isFallbackModel(requested)) {
+          if ((!res || !res.success) && !requested.bundled) {
             // See classifyWithFallback: never degrade to unfiltered.
             const fallbackId = self.AiImageModels.FALLBACK_MODEL_ID;
             console.warn('[BlockNSFW] offscreen', requested.id, 'classify failed,',
@@ -3379,8 +3369,7 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // that reports "not ready" means the page goes completely unfiltered.
       // Getting *a* working classifier ready matters more than getting the
       // preferred one.
-      const candidates = self.AiImageModels.isFallbackModel(requested)
-        ? [requested.id] : [requested.id, fallbackId];
+      const candidates = requested.bundled ? [requested.id] : [requested.id, fallbackId];
       // Only Settings' download button waits for a first download. A page's
       // ping hears "still downloading" at once and gets the fallback ready.
       const waitForDownload = message.waitForDownload === true;
@@ -3425,7 +3414,7 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
         let lastErr = null;
         for (const candidateId of candidates) {
           try {
-            if (candidateId === requested.id && modelNeedsDownload(requested.id) && !waitForDownload) {
+            if (candidateId === requested.id && !requested.bundled && !waitForDownload) {
               const now = await swModelForNow(requested, message.forceRetry === true);
               if (now.id !== requested.id) {
                 requestedError = _aiDownloading.has(requested.id)
@@ -4128,15 +4117,6 @@ browserAPI.runtime.onInstalled.addListener(async (details) => {
     // Awaited: carryPageTextChoice below also rewrites the settings object,
     // and two unawaited read-modify-writes would lose one of the changes.
     await adoptDefaultImageModel(details).catch(e => console.warn('BlockNSFW: image model default carry-over failed', e));
-
-    // N017's weights ship in the package since 2.0.13. The copy 2.0.9 to
-    // 2.0.12 downloaded (about 39 MB) is now never read: delete it.
-    if (details && details.reason === 'update' && self.VitClassifier &&
-        typeof self.VitClassifier.dropUnusedShards === 'function') {
-      self.VitClassifier.dropUnusedShards()
-        .then((n) => { if (n) console.log('BlockNSFW: dropped', n, 'cached model shards no longer used'); })
-        .catch(() => {});
-    }
 
     // The remote announcement banner is gone; drop the two keys it wrote so
     // they do not sit in every user's local storage forever.

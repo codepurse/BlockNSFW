@@ -182,6 +182,8 @@ Chrome Web Store reviews and the uninstall survey are still to paste into the TO
 
 ## After bundling N017 (P1, 2026-12-12)
 
+> **Reverted before release, same day.** Built as 2.0.13 (`8d46ef8`, release `b0cf7ca`), the store packages went from about 6 MB to about 43 MB. Alfon chose to keep the small package, so N017 downloads on first use again and every shipped file is back to 2.0.12 (`a991e69`); 2.0.13 was never uploaded. The NSFW.js window during the download is open again. Of the fixes above, only the notice line ("a simpler model is filling in") remains, and it changes no verdict. The measurements below were made on the bundled build. What they show about N017 itself (the Sudan map, the family-photo tiles) holds either way.
+
 Alfon chose to bundle. The shards ship at `data/models/n017/`, the path this repository already published them from, so 2.0.9 to 2.0.12 keep downloading from here. Checked on a build made from a copy of the working tree (`dist/` was left alone: the 2.0.12 packages are waiting there), in headless Chrome 158 and Firefox 162, fresh profiles. Scripts: `.verify/false-blocks/fb-bundle.js`, `fb-bundle-firefox.js`, `fb-bingtile.js`.
 
 | Check | Chrome | Firefox |

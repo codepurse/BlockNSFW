@@ -76,9 +76,9 @@ function loadModel(modelId) {
 }
 
 // Downloaded models whose first download is running in the background, and
-// when each one last failed (vit384 only since 2.0.13: N017 is packaged). On a
-// slow connection a first download takes minutes. Pictures are not held for
-// it: the fallback judges them meanwhile.
+// when each one last failed. N017 is the default since 2.0.9, so its ~39 MB
+// first download now happens to most people who turn the image blocker on,
+// and on a slow connection it takes minutes. Pictures are not held for it.
 const downloading = new Set();
 const downloadFailedAt = new Map();
 // After a failed download (offline, host down), wait this long before the

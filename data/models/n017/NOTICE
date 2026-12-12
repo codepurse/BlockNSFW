@@ -23,11 +23,13 @@ They are upstream's files, byte-for-byte unmodified
 topology, also unmodified, ships inside the extension package as
 `models/n017/model.json`.
 
-Since BlockNSFW 2.0.13 the shards (~39 MB) ship inside the extension package,
-at this same path, and are read from the package (`N017_WEIGHTS_PATH` in
-`shared/ai-image-models.js`); nothing is downloaded. Versions 2.0.9 to 2.0.12
-fetched them from this directory of the public repository on first use and
-cached them, so they must stay here, unchanged, for as long as those versions
-are in use.
+Why they live here rather than in the extension package: the BlockNSFW
+extension fetches them on first use and caches them locally. The ~39 MB is paid
+only by users who choose the Wingman N017 classifier, not by everyone who
+installs the extension. They are served from this directory via
+`N017_WEIGHTS_BASE_URL` in `shared/ai-image-models.js`. If these files are ever
+re-published, bump `N017_WEIGHTS_VERSION` in that same file. It is part of the
+client-side cache key, and without a bump clients keep serving the old weights
+from cache indefinitely.
 
 See also THIRD_PARTY_NOTICES.md in the repository root.

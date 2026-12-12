@@ -26,11 +26,8 @@
 //           numeric weight shards are fetched on first use and cached locally.
 //
 //   n017    Wingman Jr. N017 (MobileNetV4 Hybrid-M, Apache-2.0), also a tfjs
-//           graph model, loaded by the same code as vit384. Its weights
-//           (~39 MB) ship in the package since 2.0.13; 2.0.9 to 2.0.12
-//           downloaded them on first use, and NSFW.js judged every picture
-//           until they arrived, or for good where the download never got
-//           through (docs/research/false-blocks-2026-12.md). Two outputs: one calibrated "unsafe" probability
+//           graph model with downloaded weights (~39 MB), loaded by the same
+//           code as vit384. Two outputs: one calibrated "unsafe" probability
 //           and a four-level split (Safe / Questionable / Racy / Explicit).
 //           Trained on images captured from real browsing sessions. In the
 //           2026-11 benchmark (docs/research/nsfw-image-models-2026-11.md) it
@@ -57,10 +54,11 @@
     'https://raw.githubusercontent.com/codepurse/BlockNSFW/refs/heads/main/data/models/vit384/';
   var VIT384_WEIGHTS_VERSION = 1;
 
-  // N017's shards ship in the package, at the same path this repo publishes
-  // them from (data/models/n017/), next to nothing else of data/. The
-  // published copy stays: 2.0.9 to 2.0.12 still download it from there.
-  var N017_WEIGHTS_PATH = 'data/models/n017/';
+  // Same arrangement for N017: graph in the package, shards in this repo's
+  // data/models/n017/, fetched once and cached. Same bump rule.
+  var N017_WEIGHTS_BASE_URL =
+    'https://raw.githubusercontent.com/codepurse/BlockNSFW/refs/heads/main/data/models/n017/';
+  var N017_WEIGHTS_VERSION = 1;
 
   var MODELS = {
     nsfwjs: {
@@ -134,14 +132,13 @@
       id: 'n017',
       label: 'Wingman N017 (MobileNetV4)',
       blurb: 'Fewer mistakes on ordinary photos and drawings, and catches ' +
-        'more suggestive images. Included in the extension.',
+        'more suggestive images. Downloads once (~39 MB).',
       kind: 'tfjs-graph-sqrx',
       inputSize: 224,
-      bundled: true,
+      bundled: false,
       modelPath: 'models/n017/model.json',
-      // Package-relative: read from the extension itself, never cached or
-      // downloaded (see loadShard in shared/vit-classifier.js).
-      weightsPath: N017_WEIGHTS_PATH,
+      weightsBaseUrl: N017_WEIGHTS_BASE_URL,
+      weightsVersion: N017_WEIGHTS_VERSION,
       // The model's own deployment contract (N017/README.md upstream): pad the
       // image to a square with mid grey, THEN resize, so nothing is squashed or
       // cropped; scale to [0,1]; ImageNet mean/std per channel; NHWC.
@@ -176,13 +173,10 @@
   // apart on purpose since 2.0.9:
   //   DEFAULT_MODEL_ID   the model a user who hasn't chosen runs (and what an
   //                      absent or unknown setting means)
-  //   FALLBACK_MODEL_ID  the small bundled model that judges pictures whenever
-  //                      the chosen one can't run (vit384's first download,
-  //                      a failed load, a GPU that can't hold N017). It must
-  //                      always be bundled, or "can't run" would mean
-  //                      "unfiltered". Being bundled no longer means being
-  //                      the fallback: N017 is bundled too, and still falls
-  //                      back when it fails (isFallbackModel).
+  //   FALLBACK_MODEL_ID  the bundled model that judges pictures whenever the
+  //                      chosen one can't run (offline first download, a
+  //                      download in progress, a failed load). It must always
+  //                      be bundled, or "can't run" would mean "unfiltered".
   // A 2026-11-24 report showed NSFW.js 0.90 to 0.997 sure that a hand holding
   // a pen was porn, on every resize, crop and brightness, so no strictness
   // could pass it; N017 scored it 0.01.
@@ -243,29 +237,12 @@
     return false;
   }
 
-  // Where one weight shard comes from. `relativePath` comes from the packaged
-  // model.json's weightsManifest. A downloaded model's shard is an absolute
-  // https URL; a packaged one's is a path inside the extension, for
-  // runtime.getURL. null for a model with no separate shards (nsfwjs).
+  // Absolute URL of one weight shard. `relativePath` comes from the packaged
+  // model.json's weightsManifest.
   function weightShardUrl(modelId, relativePath) {
     var model = resolveModel(modelId);
-    var base = model.weightsBaseUrl || model.weightsPath;
-    if (!base) return null;
-    return base + String(relativePath || '').replace(/^\/+/, '');
-  }
-
-  // True when the shards come over the network on first use (vit384). Such a
-  // model is the only kind with a download, a cache and a retry.
-  function weightsDownload(modelId) {
-    var model = typeof modelId === 'object' && modelId ? modelId : resolveModel(modelId);
-    return !!model.weightsBaseUrl;
-  }
-
-  // The model that judges when the chosen one can't. Asked instead of
-  // `bundled`: N017 is bundled too, and must still fall back on a failure.
-  function isFallbackModel(modelId) {
-    var model = typeof modelId === 'object' && modelId ? modelId : resolveModel(modelId);
-    return model.id === FALLBACK_MODEL_ID;
+    if (!model.weightsBaseUrl) return null;
+    return model.weightsBaseUrl + String(relativePath || '').replace(/^\/+/, '');
   }
 
   // Graph models (vit384, n017) are loaded and run by shared/vit-classifier.js;
@@ -304,8 +281,6 @@
     getThresholds: getThresholds,
     scoresMatchModel: scoresMatchModel,
     weightShardUrl: weightShardUrl,
-    weightsDownload: weightsDownload,
-    isFallbackModel: isFallbackModel,
     isGraphModel: isGraphModel,
     decodeOptions: decodeOptions
   };
