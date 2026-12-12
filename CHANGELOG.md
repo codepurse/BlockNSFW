@@ -2,6 +2,30 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Added
+
+- **The popup and Settings say while an older model is checking
+  pictures.** Wingman N017, the default image model, downloads (about
+  39 MB) the first time the AI image blocker checks a picture. Until it
+  lands, and for as long as a school or office network keeps blocking it,
+  the older NSFW.js model checks every picture instead. On 2.0.12 that
+  stand-in caused both wrong blurs that could be traced, among them a map of
+  Sudan blurred at every strictness (docs/research/false-blocks-2026-12.md).
+  On the hard safe set it wrongly blurs 4.4% of ordinary photos at
+  Balanced, where N017 blurs 1.2%. Shipping N017 in the package would close
+  that window, but it took the store download from about 6 MB to about
+  43 MB for everyone, so it was undone before release. Instead, a line at
+  the top of the popup now says the model is downloading (with how far it
+  has got), didn't download (with *Try again*, which starts it at once
+  rather than after the 5-minute wait), or hasn't started yet (with
+  *Download now*), and that until it's ready an older model may blur some
+  ordinary photos. Settings says the same under the model picker, with the
+  reason a download failed. The popup asks only while the AI image blocker
+  is on, and no verdict changes. Checked in real Chrome and Firefox against
+  a local server that holds the download and then refuses it.
+
 ## [2.0.12] - 2026-12-12
 
 ### Changed

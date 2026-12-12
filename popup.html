@@ -616,6 +616,17 @@
     <button type="button" class="btn btn-ghost btn-sm" id="access-banner-give">Give access</button>
   </div>
 
+  <!-- The chosen image model is still downloading, or its download failed,
+       so an older built-in model checks pictures meanwhile
+       (shared/model-download-notice.js). -->
+  <div class="update hidden" id="model-banner" role="status">
+    <p class="update-text">
+      <span class="row-label" id="model-banner-title"></span>
+      <span class="row-desc update-sub update-sub-wrap" id="model-banner-sub"></span>
+    </p>
+    <button type="button" class="btn btn-ghost btn-sm hidden" id="model-banner-action"></button>
+  </div>
+
   <p class="notice popup-notice" id="popup-notice" role="alert"></p>
 
   <section class="pact-waiting hidden" id="pact-waiting" aria-labelledby="pact-waiting-head">
@@ -941,6 +952,7 @@
   <script src="shared/boost.js"></script>
   <script src="shared/extensions-lock.js"></script>
   <script src="shared/site-access.js"></script>
+  <script src="shared/model-download-notice.js"></script>
   <script src="shared/weekly.js"></script>
   <script src="shared/supporter.js"></script>
   <script src="shared/path.js"></script>

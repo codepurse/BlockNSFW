@@ -1930,9 +1930,75 @@ function setupAccessBanner() {
   renderAccessBanner();
 }
 
+// While the chosen image model downloads, or after its download failed, an
+// older built-in model checks pictures and may blur ordinary photos: say so,
+// with a button that starts the download now (shared/model-download-notice.js).
+// Asked only while the AI image blocker is on, and followed every 2 seconds
+// while a download runs.
+let modelBannerTimer = null;
+
+function askModelStatus(model) {
+  return new Promise((resolve) => {
+    try {
+      browserAPI.runtime.sendMessage({ type: 'ai_model_status', model }, (res) => {
+        if (browserAPI.runtime.lastError) return resolve(null);
+        resolve(res || null);
+      });
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+async function renderModelBanner() {
+  clearTimeout(modelBannerTimer);
+  const banner = $('model-banner');
+  const Notice = self.ModelDownloadNotice;
+  if (!banner || !Notice) return;
+  let notice = null;
+  try {
+    const settings = await getSettings();
+    if (settings.enabled !== false && settings.aiImageBlocker === true) {
+      notice = Notice.describe(await askModelStatus(settings.aiImageModel));
+    }
+  } catch (_) {}
+  banner.classList.toggle('hidden', !notice);
+  if (!notice) return;
+  $('model-banner-title').textContent = notice.title;
+  $('model-banner-sub').textContent = notice.text;
+  const action = $('model-banner-action');
+  action.textContent = notice.actionLabel;
+  action.disabled = false;
+  action.classList.toggle('hidden', !notice.action);
+  if (notice.state === 'downloading') modelBannerTimer = setTimeout(renderModelBanner, 2000);
+}
+
+function setupModelBanner() {
+  const action = $('model-banner-action');
+  if (action) {
+    // A page's own ping, forced past the wait after a failed try: the
+    // download starts in the background and the popup follows it. The
+    // ping's answer can take seconds (it readies the older model too, first
+    // time in Firefox), but the download is under way at once, so the banner
+    // is redrawn half a second after the click rather than after the answer.
+    action.addEventListener('click', async () => {
+      action.disabled = true;
+      const settings = await getSettings();
+      try {
+        browserAPI.runtime.sendMessage(
+          { type: 'ai_ping_model', model: settings.aiImageModel, forceRetry: true },
+          () => { void browserAPI.runtime.lastError; renderModelBanner(); });
+      } catch (_) {}
+      setTimeout(renderModelBanner, 500);
+    });
+  }
+  renderModelBanner();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   document.body.classList.add('loading');
   setupAccessBanner();
+  setupModelBanner();
   if (PREVIEW) setupPreview();
 
   // Set up event listeners
@@ -2096,6 +2162,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (area === 'local' && (changes[SETTINGS_KEY] || changes[BLOCKED_STATS_KEY] || changes[DAILY_STATS_KEY] || changes[WHITELIST_KEY])) {
       updateUI();
     }
+    // The AI image blocker or its model switched in Settings.
+    if (area === 'local' && changes[SETTINGS_KEY]) renderModelBanner();
     if (area === 'local' && (changes[UPDATE_INFO_KEY] || changes[UPDATE_DISMISSED_KEY])) {
       renderUpdateBanner();
     }

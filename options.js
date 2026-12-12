@@ -138,17 +138,17 @@ function describeAiImageModel(modelId, status) {
     return 'Not available in this build — the model files have not been ' +
       'published yet, so the bundled NSFW.js model is being used instead.';
   }
-  if (status && status.progress && status.progress.phase === 'weights') {
-    const { loaded, total } = status.progress;
-    return blurb + ' Downloading (' + loaded + ' of ' + total + ' parts). ' +
-      'NSFW.js judges images until it finishes.';
-  }
   if (status && status.cached) return blurb + ' Downloaded and ready.';
-  if (status && status.downloading) {
-    return blurb + ' Downloading now. NSFW.js judges images until it finishes.';
-  }
-  return blurb + ' Not downloaded yet. It downloads the first time an image ' +
-    'is checked, and NSFW.js judges images until it finishes.';
+  // Downloading, failed, or not started: an older model is filling in, and
+  // the line says so in the popup's words (shared/model-download-notice.js).
+  const Notice = typeof ModelDownloadNotice !== 'undefined' ? ModelDownloadNotice : null;
+  const notice = Notice && Notice.describe(status || { success: true });
+  if (!notice) return blurb;
+  // Settings can afford the reason a download failed; the popup can't.
+  const why = notice.state === 'failed' && status && status.downloadError
+    ? ' (' + String(status.downloadError).replace(/[.\s]+$/, '') + ')'
+    : '';
+  return blurb + ' ' + notice.title + why + '. ' + notice.text;
 }
 
 // While a model downloads in the background (N017 is the default since 2.0.9,
@@ -181,7 +181,9 @@ async function renderAiImageModel(settings) {
   if (downloadBtn) {
     downloadBtn.style.display = bundled || cached || unavailable ? 'none' : 'inline-flex';
     downloadBtn.disabled = false;
-    downloadBtn.textContent = 'Download the model';
+    downloadBtn.textContent = status && Number(status.failedAt) > 0 && !status.downloading
+      ? 'Try the download again'
+      : 'Download the model';
   }
   if (clearBtn) clearBtn.style.display = !bundled && cached ? 'inline-flex' : 'none';
   if (status && status.downloading && !cached) {

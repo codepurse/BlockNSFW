@@ -234,7 +234,9 @@ async function loadAiModel(options = {}) {
         // Graph model: loaded directly with tf.loadGraphModel, because the
         // CSP-safe nsfwjs.runtime.js build cannot load graph models. Its
         // weights are fetched from the network on first use.
-        state.model = await self.VitClassifier.load(descriptor.id);
+        state.model = await self.VitClassifier.load(descriptor.id, (progress) => {
+          _aiDownloadProgress = { model: descriptor.id, ...progress };
+        });
       } else {
         // MobileNetV2 is a layers model; nsfwjs.runtime.js (the CSP-safe build
         // used here) only supports layers models, so load without options.
@@ -421,14 +423,22 @@ function modelNeedsDownload(modelId) {
 // background, and the bundled fallback judges pictures until it is ready.
 const _aiDownloading = new Set();
 const _aiDownloadFailedAt = new Map();
+const _aiDownloadError = new Map();
 const AI_DOWNLOAD_RETRY_MS = 5 * 60 * 1000;
+// How far the running weight download has got ({ model, loaded, total,
+// phase }), for the popup and Settings, as offscreen.js keeps its own.
+let _aiDownloadProgress = null;
 
 function startSwDownload(id) {
   if (_aiDownloading.has(id)) return;
   _aiDownloading.add(id);
+  if (_aiDownloadProgress && _aiDownloadProgress.model === id) _aiDownloadProgress = null;
   loadAiModel({ model: id, forceRetry: true })
-    .then(() => { _aiDownloadFailedAt.delete(id); })
-    .catch(() => { _aiDownloadFailedAt.set(id, Date.now()); })
+    .then(() => { _aiDownloadFailedAt.delete(id); _aiDownloadError.delete(id); })
+    .catch((err) => {
+      _aiDownloadFailedAt.set(id, Date.now());
+      _aiDownloadError.set(id, getAiModelErrorMessage(err));
+    })
     .finally(() => { _aiDownloading.delete(id); });
 }
 
@@ -3483,6 +3493,13 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
           cached,
           bundled: false,
           downloading: _aiDownloading.has(descriptor.id),
+          progress: _aiDownloadProgress && _aiDownloadProgress.model === descriptor.id
+            ? _aiDownloadProgress : null,
+          // The same report as offscreen.js's model_status: a failed
+          // background download, why, and the wait before a picture retries.
+          failedAt: _aiDownloadFailedAt.get(descriptor.id) || 0,
+          downloadError: _aiDownloadError.get(descriptor.id) || '',
+          retryMs: AI_DOWNLOAD_RETRY_MS,
           available: topology.available,
           error: topology.error
         });

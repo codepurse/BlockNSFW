@@ -81,6 +81,8 @@ function loadModel(modelId) {
 // and on a slow connection it takes minutes. Pictures are not held for it.
 const downloading = new Set();
 const downloadFailedAt = new Map();
+// Why the last download failed, for Settings (model_status below).
+const downloadError = new Map();
 // After a failed download (offline, host down), wait this long before the
 // next picture tries again, so a page of images doesn't start a download each.
 const DOWNLOAD_RETRY_MS = 5 * 60 * 1000;
@@ -88,9 +90,14 @@ const DOWNLOAD_RETRY_MS = 5 * 60 * 1000;
 function startDownload(id) {
   if (downloading.has(id)) return;
   downloading.add(id);
+  // A new try counts from zero, not from where a failed one stopped.
+  if (lastProgress && lastProgress.model === id) lastProgress = null;
   loadModel(id)
-    .then(() => { downloadFailedAt.delete(id); })
-    .catch(() => { downloadFailedAt.set(id, Date.now()); })
+    .then(() => { downloadFailedAt.delete(id); downloadError.delete(id); })
+    .catch((err) => {
+      downloadFailedAt.set(id, Date.now());
+      downloadError.set(id, (err && err.message) || String(err));
+    })
     .finally(() => { downloading.delete(id); });
 }
 
@@ -200,7 +207,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         error: topology.error,
         loaded: loaded.has(descriptor.id) && !!loaded.get(descriptor.id).model,
         downloading: downloading.has(descriptor.id),
-        progress: lastProgress && lastProgress.model === descriptor.id ? lastProgress : null
+        progress: lastProgress && lastProgress.model === descriptor.id ? lastProgress : null,
+        // A background download that failed: when, why, and how long until a
+        // picture tries again. The popup and Settings say the older model is
+        // filling in meanwhile (shared/model-download-notice.js).
+        failedAt: downloadFailedAt.get(descriptor.id) || 0,
+        downloadError: downloadError.get(descriptor.id) || '',
+        retryMs: DOWNLOAD_RETRY_MS
       });
     })().catch((err) => sendResponse({ success: false, error: err && err.message || String(err) }));
     return true; // async
