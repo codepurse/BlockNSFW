@@ -197,7 +197,37 @@ Bing Images at Strict (Sudan, Armenia, beach, family photo; Chrome): **160 pictu
 
 Two things the run turned up, neither caused by bundling:
 
-- **N017 blurred a map of Sudan.** The thumbnail's own Bing detail view names it "Sudan detailed political map with cities, roads and rivers" (vidiani.com); it was read as text, never opened. N017 scores the 261×180 tile **Unsafe 0.939** (Explicit 0.918): over Balanced (0.931) and Strict, under Relaxed (0.95). Larger copies of the same image score 0.615 and 0.642, which every level lets through. NSFW.js blocks the tile as well (Porn 0.70). This is the model on a small, busy image, not the fallback. A fix to measure (both numbers) before shipping: judge a larger copy when the tile is small.
+- **N017 blurred a map of Sudan.** The thumbnail's own Bing detail view names it "Sudan detailed political map with cities, roads and rivers" (vidiani.com); it was read as text, never opened. N017 scores the 261×180 tile **Unsafe 0.939** (Explicit 0.918): over Balanced (0.931) and Strict, under Relaxed (0.95). NSFW.js blocks the tile as well (Porn 0.70). This is the model, not the fallback. Measured below: judging a larger copy does not fix it, and no change goes into 2.0.13.
 - **The image filter hid 8 of 18 "family photo" tiles** in that run (audit "Image filtered"). They were not family photos. Bing served a short page that time, and the 8 hidden tiles' source pages were seven DeviantArt "Macro Furry" pieces and one pixiv profile (read from the tiles' own links, as text). `deviantart.com` and `pixiv.net` are on the built-in list, and in image search a tile whose source link is a blocked site is hidden at every level (`isAdultURL` over `getImageContextLinks` in `shouldBlockImage`). No keyword was involved. `.verify/false-blocks/fb-imgwhy.js` replays each check on each hidden tile: on default settings, "dragon landscape painting deviantart" hid 68 of 369 tiles, and all 40 it checked were hidden by that rule. Three more "family photo" loads at Strict hid nothing. Working as designed; whether DeviantArt belongs on the list is a separate call, and no review mentions it.
 
 Package size: Chrome 5,973,930 → 42,664,871 bytes, Firefox 5,925,596 → 42,616,560 bytes (zipped as the build does).
+
+### The Sudan map, measured (2026-12-12)
+
+Every copy below is the same Bing thumbnail (`OIP.f_QO5TyF_ASOZ-5xZn6BxgHaE7`), scored by N017 through the extension's own `ai_classify_image` path in headless Chrome, on the bundled build. Bing's `c=7` is its smart crop to the requested box; `pid=Api` is the stored thumbnail, uncropped. "In the page" means the copy was re-drawn on a canvas and handed over as a data URL. Script: `.verify/false-blocks/fb-mapblur.js`.
+
+| Copy of the map | Size | Format | Unsafe |
+|---|---|---|---|
+| **The tile as Bing serves it** (`c=7`) | 261×180 | WebP | **0.939**, four runs out of four |
+| The tile, mirrored in the page | 261×180 | PNG | 0.938 |
+| The tile, enlarged 2× in the page | 522×360 | PNG | 0.934 |
+| Bing `c=7` at 200 / 300 / 350 / 400 / 474 / 522 wide | | WebP | 0.869 / 0.898 / 0.951 / 0.814 / **0.980** / 0.826 |
+| Bing, the tile's box without the crop | 261×180 | JPEG | 0.636 |
+| The stored thumbnail (`pid=Api`) | 474×315 | JPEG | 0.615 |
+| The stored thumbnail, squashed to 261×180 in the page | 261×180 | PNG / JPEG q75 | 0.574 / 0.810 |
+| The stored thumbnail, cut to the tile's shape in the page | 261×180 | PNG | 0.359 |
+| The stored thumbnail, mirrored in the page | 474×315 | PNG | 0.142 |
+
+What this shows:
+
+- **Size is not the cause.** N017 shrinks every picture to 224 px on its long side before it looks, so a larger copy gives it no extra detail. Bing's larger cropped copies score 0.81 to 0.98, the 474-wide one higher than the tile.
+- **What moves the score is how the copy was cut and compressed.** One picture of one map ranges from 0.14 to 0.98. Re-saving the same pixels as JPEG instead of PNG alone moves it from 0.57 to 0.81. The map sits on N017's boundary, and the tile Bing serves lands on the wrong side.
+- **It is steady, not a glitch.** Four runs give 0.939 to three decimals, so this is not the first-result glitch the warm-up passes guard against (2.0.9).
+- **No fix found that leaves catches alone:**
+  - Judging a larger copy makes it worse (0.980).
+  - Averaging with a mirrored copy gives 0.938, still over Balanced.
+  - Fetching Bing's stored JPEG instead of the tile would pass this map. But the filter would then judge a different picture from the one on the page, only on Bing, and it can lower the score of an explicit tile just as easily.
+- **What would fix it are a looser Balanced bar (0.94 passes this tile) or a second model's opinion.** Both can only lower catches, so both need the recall number first. That needs a labelled explicit test set, which is Alfon's call. The method is in `docs/research/nsfw-image-models-2026-11.md`.
+- **The scale of the problem:** 1 of 160 Bing pictures, at Balanced and Strict only. On the hard safe set, N017 at Balanced wrongly blurred 1.2% of photos, so this is that measured rate showing up, not a new failure. Relaxed lets it through.
+
+Decision for 2.0.13: no change.

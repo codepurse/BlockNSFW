@@ -18,9 +18,12 @@ All notable project changes should be documented here going forward.
   8.1 s in Firefox, then 0.09 to 0.16 s a picture, with nothing fetched. On
   Bing Images at Strict it judged all 160 pictures, where NSFW.js had
   stood in on 2.0.12. It still wrongly blurred one: another map of Sudan,
-  0.939 at the size of a Bing thumbnail (0.62 at full size), over the
-  Balanced and Strict bars but under Relaxed's. That one is N017's own
-  mistake, and is left for a later fix rather than met with a looser bar.
+  0.939 as Bing serves the thumbnail, over the Balanced and Strict bars but
+  under Relaxed's. That one is N017's own mistake. Other copies of the same
+  picture, cut and compressed differently, score anywhere from 0.14 to
+  0.98, so the map sits on the model's boundary. A larger copy does not
+  help (0.98). It is left for a later fix rather than met with a looser
+  bar, which needs the recall number first.
   NSFW.js still steps in if N017 can't load at all
   (a graphics card that can't hold it), so pictures are never left
   unjudged. The store download grows from about 6 MB to about 43 MB.
