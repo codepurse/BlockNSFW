@@ -176,4 +176,28 @@ Chrome Web Store reviews and the uninstall survey are still to paste into the TO
 - **Image search.** The whole-grid blur is Storm Mode and Risk Hours only. It never turns on by default. A plain line on the page while it is on ("Images are blurred on searches during Risk Hours, until 7:00") would explain it, but no review is about it: the feature dates from October 2026, after the 2026-08-23 review.
 - **YouTube:** nothing to fix.
 - **Text AI at setup:** the default already matches. The fallback in `onboarding.js:311` and `options.js:3299` could read a missing value as off, to agree with `background.js`; nobody can see the difference.
-- **Image thresholds:** no change. N017 at Balanced blurred nothing tested. At Strict, one product photo, which is what Strict's bar was chosen for.
+- **Image thresholds:** no change. In P0, N017 at Balanced blurred nothing tested, and at Strict one product photo, which is what Strict's bar was chosen for. The check after bundling (below) found one map it blurs at Balanced too. That is still not a reason to move a bar without the recall number.
+
+---
+
+## After bundling N017 (P1, 2026-12-12)
+
+Alfon chose to bundle. The shards ship at `data/models/n017/`, the path this repository already published them from, so 2.0.9 to 2.0.12 keep downloading from here. Checked on a build made from a copy of the working tree (`dist/` was left alone: the 2.0.12 packages are waiting there), in headless Chrome 158 and Firefox 162, fresh profiles. Scripts: `.verify/false-blocks/fb-bundle.js`, `fb-bundle-firefox.js`, `fb-bingtile.js`.
+
+| Check | Chrome | Firefox |
+|---|---|---|
+| First picture after install judged by | N017 (8.3 s, cold) | N017 (8.1 s, cold) |
+| Next picture | 0.16 s | 0.09 s |
+| Requests to GitHub / Cache Storage entries | none / none | none / none |
+| `ai_model_status` for N017 | bundled, cached | bundled, cached |
+| Settings under the model picker | "Included in the extension.", no download button | same |
+| Update with 10 old N017 shards + 1 vit384 shard cached | only the vit384 shard left | same |
+
+Bing Images at Strict (Sudan, Armenia, beach, family photo; Chrome): **160 pictures judged, all by N017, none by NSFW.js.** On 2.0.12 the same run had NSFW.js judging during the download.
+
+Two things the run turned up, neither caused by bundling:
+
+- **N017 blurred a map of Sudan.** The thumbnail's own Bing detail view names it "Sudan detailed political map with cities, roads and rivers" (vidiani.com); it was read as text, never opened. N017 scores the 261×180 tile **Unsafe 0.939** (Explicit 0.918): over Balanced (0.931) and Strict, under Relaxed (0.95). Larger copies of the same image score 0.615 and 0.642, which every level lets through. NSFW.js blocks the tile as well (Porn 0.70). This is the model on a small, busy image, not the fallback. A fix to measure (both numbers) before shipping: judge a larger copy when the tile is small.
+- **The keyword image filter at Strict hid 8 of 18 "family photo" tiles** in that run (audit "Image filtered"). Bing served a short page that time; P0 got 0 for the same search. Not the AI. Which word matched is not known yet.
+
+Package size: Chrome 5,973,930 → 42,664,871 bytes, Firefox 5,925,596 → 42,616,560 bytes (zipped as the build does).
