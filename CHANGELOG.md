@@ -2,6 +2,16 @@
 
 All notable project changes should be documented here going forward.
 
+## [2.0.12] - 2026-12-12
+
+### Changed
+
+- Warden's Product Hunt launch moved from 16 December to Friday 18 December
+  2026, 12:01 AM Pacific. The bar at the foot of the Warden banner gives the
+  new date, says Warden is live on the 18th, and goes once that day is over.
+  Before this, it would have said "live today" on the 16th and been gone
+  before the launch.
+
 ## [2.0.11] - 2026-12-11
 
 ### Added
