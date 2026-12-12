@@ -2,7 +2,7 @@
 
 All notable project changes should be documented here going forward.
 
-## [Unreleased]
+## [2.0.13] - 2026-12-12
 
 ### Added
 
@@ -18,11 +18,6 @@ All notable project changes should be documented here going forward.
   author's own lines in each read show as bracketed prompts in a
   development install and are left out of a store build until written, as
   on the path.
-
-## [2.0.13] - 2026-12-12
-
-### Added
-
 - **The popup and Settings say while an older model is checking
   pictures.** Wingman N017, the default image model, downloads (about
   39 MB) the first time the AI image blocker checks a picture. Until it
