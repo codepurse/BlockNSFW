@@ -69,7 +69,7 @@ Anyone who prefers a cleaner, family-safe internet experience.
 The AI runs entirely on your device — no accounts, no sign-ups, and your browsing isn't tracked or sold. (Some optional features, like remote blocklist updates, DNS filtering, and checking a Supporter code, make network requests to provide them; see the privacy policy for details.)
 
 💚 Supporter (Optional)
-Every protection above is free, and stays free: paying never makes blocking stronger or weaker. If you'd like to go further, and help keep BlockNSFW going, Supporter adds the full 30-day path (the first 7 days are free), an evening check-in, your good days, when it's hardest, a letter every month, a photo and a message in your own voice for the hard moment, your progress on every computer, Supporter looks, and four more blocked-page designs. $4.99 a month, $29.99 a year, or $89.99 once, on up to three of your browsers.
+Every protection above is free, and stays free: paying never makes blocking stronger or weaker. If you'd like to go further, and help keep BlockNSFW going, Supporter adds the full 30-day path (the first 7 days are free), an evening check-in, your good days, when it's hardest, a letter every month, a photo and a message in your own voice for the hard moment, your progress on every computer, Supporter looks, and four more blocked-page designs. $3.99 a month, $29.99 a year, or $89.99 once, on up to three of your browsers.
 
 With BlockNSFW, you stay in control of what loads in your browser. Simple, effective, and built for privacy.
 
@@ -119,7 +119,7 @@ Students and professionals who want to stay focused.
 The AI runs entirely on your device: no accounts, no sign-ups, and your browsing isn't tracked or sold. Optional features, like database updates, DNS filtering, and checking a Supporter code, make network requests; see the privacy policy for details.
 
 💚 Supporter (Optional)
-Every feature above is free, and stays free. If you'd like to go further, and help keep BlockNSFW going, Supporter adds the full 30-day path, an evening check-in, a letter every month, a message in your own voice for the hard moment, your progress on every computer, and more designs. $4.99 a month, $29.99 a year, or $89.99 once.
+Every feature above is free, and stays free. If you'd like to go further, and help keep BlockNSFW going, Supporter adds the full 30-day path, an evening check-in, a letter every month, a message in your own voice for the hard moment, your progress on every computer, and more designs. $3.99 a month, $29.99 a year, or $89.99 once.
 
 Questions or ideas: blocknsfw@monolab.dev
 ```

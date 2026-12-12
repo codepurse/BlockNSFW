@@ -81,7 +81,7 @@
   // isn't offered; with none at all, Settings shows the prices and says
   // Supporter opens soon instead of showing a button.
   var PLANS = [
-    { id: 'monthly', name: 'Monthly', price: '$4.99', per: 'a month', note: '',
+    { id: 'monthly', name: 'Monthly', price: '$3.99', per: 'a month', note: '',
       url: 'https://api.polar.sh/v1/checkout-links/polar_cl_3HoAfQuBk8UGkoMsCqXyFIgq2Gfh0uivZJOzf2U3TFG/redirect' },
     { id: 'yearly', name: 'Yearly', price: '$29.99', per: 'a year', note: '$2.50 a month', best: true,
       url: 'https://api.polar.sh/v1/checkout-links/polar_cl_K2iTFH90BwoBLA1Qrl8OrtvZs2i44EzVL23Hr0egjKt/redirect' },

@@ -26,6 +26,14 @@ All notable project changes should be documented here going forward.
   is on, and no verdict changes. Checked in real Chrome and Firefox against
   a local server that holds the download and then refuses it.
 
+### Changed
+
+- Supporter Monthly is $3.99 a month, down from $4.99. Yearly ($29.99) and
+  Lifetime ($89.99, or $49.49 through New Year's Day) are unchanged.
+  Settings › Supporter, the release page, the store listing and its fifth
+  screenshot all say $3.99. Blocking stays free for everyone; this only
+  changes what Supporter costs.
+
 ## [2.0.12] - 2026-12-12
 
 ### Changed
