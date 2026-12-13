@@ -1,10 +1,11 @@
 // shared/milestones.js
 // Kept days that add up: every kept day counts, and nothing resets. A day that
-// wasn't kept costs that one day, never the ones before it. At 7, 30, 100,
-// 200, 365, 500 and 1,000 kept days (then every 500) there is a milestone: a
-// short note on milestone.html, the popup's quiet line the morning after, a
-// plain card to keep, and from thirty on a small drawing of the days
-// themselves (shared/keepsake-art.js), which a supporter can save.
+// wasn't kept costs that one day, never the ones before it. At 1, 3, 7, 14,
+// 30, 60, 90, 180 and 365 kept days (then every 365) there is an achievement,
+// each with a reward (shared/achievements.js): a note on milestone.html, the
+// popup's line the morning after, a plain card to keep, and from thirty on a
+// small drawing of the days themselves (shared/keepsake-art.js), which a
+// supporter can save.
 //
 // The days come from the long record (shared/ledger.js): one line per day,
 // 400 days of them. So the count outlives the record, the background writes
@@ -32,9 +33,11 @@
   //   Supporter ask was answered "Not now") }
   var PREFS_KEY = 'pblocker_milestones';
   var FREEZE_AFTER = 300;
-  var FIRST_STEPS = [7, 30, 100, 200, 365, 500, 1000];
-  var THEN_EVERY = 500;
+  var FIRST_STEPS = [1, 3, 7, 14, 30, 60, 90, 180, 365];
+  var LAST_FIRST = 365;
+  var THEN_EVERY = 365;
   // The first milestone with a drawing for everyone. A supporter's start at 7.
+  var SUPPORTER_DRAWING_FROM = 7;
   var DRAWING_FROM = 30;
 
   // --- Milestones -------------------------------------------------------------
@@ -43,13 +46,13 @@
     n = Math.floor(Number(n));
     if (!(n > 0)) return false;
     if (FIRST_STEPS.indexOf(n) !== -1) return true;
-    return n > 1000 && n % THEN_EVERY === 0;
+    return n > LAST_FIRST && n % THEN_EVERY === 0;
   }
 
   // The milestones up to and including n, oldest first.
   function steps(n) {
     var out = FIRST_STEPS.filter(function (s) { return s <= n; });
-    for (var s = 1000 + THEN_EVERY; s <= n; s += THEN_EVERY) out.push(s);
+    for (var s = LAST_FIRST + THEN_EVERY; s <= n; s += THEN_EVERY) out.push(s);
     return out;
   }
 
@@ -214,7 +217,7 @@
 
   // Whether milestone m comes with a drawing for this person.
   function hasDrawing(m, supporter) {
-    return m >= DRAWING_FROM || (supporter === true && m >= FIRST_STEPS[0]);
+    return m >= DRAWING_FROM || (supporter === true && m >= SUPPORTER_DRAWING_FROM);
   }
 
   // The kept days behind milestone m, for the drawing: one entry per day,
@@ -258,23 +261,22 @@
   }
 
   var TITLES = {
-    7: 'Seven', 30: 'Thirty', 100: 'A hundred', 200: 'Two hundred', 365: 'Three hundred and sixty-five',
-    500: 'Five hundred', 1000: 'A thousand', 1500: 'Fifteen hundred', 2000: 'Two thousand',
-    2500: 'Two and a half thousand', 3000: 'Three thousand'
+    1: 'One', 3: 'Three', 7: 'Seven', 14: 'Fourteen', 30: 'Thirty', 60: 'Sixty', 90: 'Ninety',
+    180: 'A hundred and eighty', 365: 'Three hundred and sixty-five'
   };
   var ORDINALS = {
-    7: 'seventh', 30: 'thirtieth', 100: 'hundredth', 200: 'two hundredth', 365: 'three hundred and sixty-fifth',
-    500: 'five hundredth', 1000: 'thousandth', 1500: 'fifteen hundredth', 2000: 'two thousandth',
-    3000: 'three thousandth'
+    1: 'first', 3: 'third', 7: 'seventh', 14: 'fourteenth', 30: 'thirtieth', 60: 'sixtieth', 90: 'ninetieth',
+    180: 'hundred and eightieth', 365: 'three hundred and sixty-fifth'
   };
   // 'thirty', for "drawn from your thirty days".
   var PLAIN = {
-    7: 'seven', 30: 'thirty', 100: 'hundred', 200: 'two hundred', 365: 'three hundred and sixty-five',
-    500: 'five hundred', 1000: 'thousand', 1500: 'fifteen hundred', 2000: 'two thousand', 3000: 'three thousand'
+    1: 'one', 3: 'three', 7: 'seven', 14: 'fourteen', 30: 'thirty', 60: 'sixty', 90: 'ninety',
+    180: 'hundred and eighty', 365: 'three hundred and sixty-five'
   };
 
-  // 'Thirty kept days.'
+  // 'Thirty kept days.', 'One kept day.'
   function title(m) {
+    if (Number(m) === 1) return 'One kept day.';
     return (TITLES[m] || Number(m).toLocaleString('en-GB')) + ' kept days.';
   }
 
@@ -313,6 +315,7 @@
     if (!r) return '';
     var yesterday = dayKey(lastDay(now));
     var when = r.day === yesterday ? 'yesterday, ' + longDate(r.day, now) : longDate(r.day, now);
+    if (Number(m) === 1) return 'Your first kept day was ' + when + '. Protection on all day, and no slip.';
     var s = 'Your first kept day was ' + longDate(t.first, now) + '. Your ' + ordinal(m) + ' was ' + when + '.';
     return r.x > 0 ? s + ' Not in a row. They don’t have to be.' : s;
   }
@@ -331,6 +334,7 @@
     PREFS_KEY: PREFS_KEY,
     FREEZE_AFTER: FREEZE_AFTER,
     DRAWING_FROM: DRAWING_FROM,
+    FIRST_STEPS: FIRST_STEPS.slice(),
     isStep: isStep,
     steps: steps,
     nextStep: nextStep,

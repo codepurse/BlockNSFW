@@ -22,12 +22,32 @@ All notable project changes should be documented here going forward.
   or fetches), shown beside it in the list, under its title and on the
   band at the top, which also names the read's topic, one thing to try
   and the read after it.
-- **Kept days that add up, with a note at each milestone.** Every kept day
+- **Nine achievements, each with a reward you use.** Every kept day
   (protection on all day, no slip) now counts toward one total that never
   resets: a day that wasn't kept costs that one day, never the ones before
-  it. The morning after 7, 30, 100, 200, 365, 500 and 1,000 kept days (then
-  every 500), the popup has one quiet line that opens a new page
-  (`milestone.html`). It shows the milestone in words, the person's own
+  it. At 1, 3, 7, 14, 30, 60, 90, 180 and 365 kept days there is an
+  achievement (`shared/achievements.js`), and each brings something new:
+  a **run shield** at one (a slip doesn't end your run if protection is
+  back within a day; it still shows in the record), **focus** at three
+  (the sites you pick, like YouTube or Reddit, held for 25 or 50 minutes:
+  `focus.html`, `focus-held.html`, `shared/focus.js`), a **time
+  capsule** at seven (a letter to yourself, sealed until thirty:
+  `capsule.html`), a **comeback** at fourteen (after a slip, keep the
+  next three days and the run comes back), **your own goals** at thirty
+  (a number of kept days and the real-life reward you promise yourself;
+  the letter opens too) and **focus schedules** at sixty. Ninety, 180 and
+  365 are reached and shown; their rewards come in the next version.
+  Supporters get more of each (three shields, a comeback in two days with
+  a shield back, any length of focus and several lists, any number of
+  schedules and one that can't be ended early, a photo and their voice in
+  the letter and the day it opens, several goals each with a photo:
+  `extras/rewards.js`, a new stand-in); without Supporter, the popup and
+  the page say once per achievement what supporters got as well. The
+  popup shows the shield, a comeback on its way, focus and your goal.
+  Turning protection off and on goes through the background
+  (`run_end`, `run_resume`), so a covered run isn't restarted. The
+  morning after each achievement, the popup has one quiet line that opens
+  a new page (`milestone.html`). It shows the milestone in words, the person's own
   numbers (moments waited out, gateways turned back at, days that weren't
   kept, each costing one day), a link to the Library's "Starting again
   without starting over" when the days weren't in a row, and a plain card
@@ -41,7 +61,7 @@ All notable project changes should be documented here going forward.
   Supporter is asked once per milestone; *Not now* keeps it quiet until
   the next. The line never shows during Storm Mode or risk hours, goes
   once the note is opened, and can be turned off in Settings ›
-  Customization › Milestones. Statistics links to the page. The count
+  Customization › Achievements. Statistics links to the page. The count
   comes from the long record (`shared/milestones.js`). The background
   writes days older than 300 down as a running tally
   (`pblocker_kept_tally`), so the count outlives the record's 400 days.

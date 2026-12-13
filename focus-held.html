@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Held for your focus · BlockNSFW</title>
+  <script src="ui/scheme.js"></script>
+  <link rel="stylesheet" href="ui/tokens.css" />
+  <link rel="stylesheet" href="ui/components.css" />
+  <style>
+    /* A site on someone's focus list, opened during a focus (shared/focus.js).
+       Not a blocked page: nothing is wrong with the site. One line of type,
+       the time it's held until, and the way back once the focus is over. */
+    body {
+      display: flex;
+      min-height: 100vh;
+      align-items: center;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .fh {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: calc(40rem + 2 * var(--space-6));
+      margin-inline: auto;
+      padding: var(--space-6);
+    }
+    .fh-title {
+      margin-top: var(--space-3);
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.024em;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+    .fh-title:focus {
+      outline: none;
+    }
+    .fh-text {
+      max-width: 32rem;
+      margin-top: var(--space-4);
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .fh-left {
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-pine);
+    }
+    .fh-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      margin-top: var(--space-5);
+    }
+  </style>
+</head>
+<body>
+  <main class="fh">
+    <p class="meta meta-pine" id="fh-eyebrow">Focus</p>
+    <h1 class="fh-title" id="fh-title" tabindex="-1">This can wait.</h1>
+    <p class="fh-text" id="fh-text">It’s on your focus list.</p>
+    <p class="fh-left" id="fh-left" role="status"></p>
+    <div class="fh-actions" id="fh-done" hidden>
+      <a class="btn btn-primary" id="fh-open" href="#">Open it</a>
+    </div>
+  </main>
+  <script src="shared/focus.js"></script>
+  <script src="focus-held.js"></script>
+</body>
+</html>

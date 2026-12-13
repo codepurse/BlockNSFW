@@ -19,6 +19,7 @@ extras**:
 | `face.js` | Popup face: what the toolbar popup leads with (your words, days kept, your photo, or today on the path); At the top and the live preview in Settings › Your popup |
 | `sections.js` | Popup sections: which sections the popup shows and in what order; Below the band in Settings › Your popup |
 | `keepsake.js` | Keeping the keepsake: the sunflower drawn from your kept days at a milestone, saved for your phone, your desktop or to print (everyone sees it on the milestone page) |
+| `rewards.js` | More of each achievement's reward: several focus lists and any length of focus, a schedule that can't be ended early, a photo and your voice in the time capsule and the day it opens, a photo with each of your own goals (every reward itself is free and here) |
 | `extras.js` | Which extras a build carries (here: none) |
 
 The extras themselves are not open source. They live in a separate, private

@@ -586,23 +586,49 @@ async function renderMonthRow() {
 async function renderMilestoneLine() {
   const line = $('milestone-line');
   const M = self.Milestones;
-  if (!line || !M || !Ledger || !self.Moments || !self.Gateways) return;
+  const A = self.Achievements;
+  if (!line || !M || !A || !Ledger || !self.Moments || !self.Gateways) return;
   try {
+    // The background first: a shield given, a comeback due, a goal reached.
+    let tick = null;
+    try {
+      const reply = await browserAPI.runtime.sendMessage({ type: 'achievements_refresh', supporter: isSupporter });
+      tick = reply && reply.ok ? reply.result : null;
+    } catch (_) {}
     const now = Date.now();
     const data = await M.read((keys) => browserAPI.storage.local.get(keys), Ledger, self.Moments, self.Gateways, now);
     const state = Boost ? await Boost.readState(browserAPI.storage.local) : null;
     const pic = M.picture(data.tally, data.daysOf, data.firstSeen, data.runStart, now);
+    await renderRewards(pic, data.prefs, tick, now);
     const m = M.shouldShow(pic, data.prefs, !!state);
     if (!m) {
       line.hidden = true;
       return;
     }
     const r = pic.reached[String(m)];
+    const step = A.step(m);
+    const fresh = Object.keys(pic.reached).map(Number).filter((n) => n > data.prefs.seen);
     const drawing = M.hasDrawing(m, isSupporter) && !!self.KeepsakeArt;
-    $('milestone-when').textContent = r.day === M.dayKey(M.lastDay(now)) ? 'Since yesterday' : 'Kept days';
-    $('milestone-lead').textContent = M.title(m);
-    $('milestone-desc').textContent = (r.x > 0 ? 'Not in a row. ' : '') +
-      (drawing ? 'A note and a small drawing of your days are ready for you.' : 'A short note is ready for you.');
+    const yesterday = r.day === M.dayKey(M.lastDay(now));
+    $('milestone-when').textContent = A.eyebrow(m, yesterday);
+    if (fresh.length > 1) {
+      // Kept days from before achievements came, all reached at once.
+      $('milestone-lead').textContent = `${M.words(fresh.length).replace(/^./, (c) => c.toUpperCase())} achievements are yours.`;
+      $('milestone-desc').textContent = 'Your kept days reached them all. Open to see what each one gives you.';
+    } else if (step) {
+      $('milestone-lead').textContent = step.headline;
+      $('milestone-desc').textContent = step.later ? 'Its reward comes in the next version.' : (isSupporter ? `${step.free} ${step.supporter}` : step.free);
+    } else {
+      $('milestone-lead').textContent = M.title(m);
+      $('milestone-desc').textContent = (r.x > 0 ? 'Not in a row. ' : '') +
+        (drawing ? 'A note and a small drawing of your days are ready for you.' : 'A short note is ready for you.');
+    }
+    // A letter sealed for this achievement opens with it.
+    const capsule = A.normalizeCapsule((await browserAPI.storage.local.get(A.CAPSULE_KEY))[A.CAPSULE_KEY]);
+    if (capsule && capsule.opens === m) {
+      $('milestone-desc').textContent = `Your letter opens today. ${$('milestone-desc').textContent}`;
+    }
+    renderRewardsAsk(m, data.prefs);
     const art = $('milestone-art');
     if (drawing) {
       const p = self.KeepsakeArt.paths({ seeds: M.seeds(pic, m), width: 228, height: 306, pad: 18, salt: `${pic.first}:${data.firstSeen}` });
@@ -624,6 +650,149 @@ async function renderMilestoneLine() {
   } catch (_) {
     line.hidden = true;
   }
+}
+
+// --- Achievements and their rewards (shared/achievements.js) ----------------------
+
+// The rows: the run shield, a comeback on its way, focus, and the goal
+// nearest to done, each once its achievement is reached.
+async function renderRewards(pic, prefs, tick, now) {
+  const A = self.Achievements;
+  const F = self.Focus;
+  const box = $('ach');
+  if (!box || !A || !F) return;
+  const reached = Object.keys(pic.reached).map(Number);
+  const p = A.perks(isSupporter);
+  const store = await browserAPI.storage.local.get([A.KEY, A.GOALS_KEY, F.KEY]);
+  const st = A.normalize(store[A.KEY]);
+
+  const shield = $('ach-shield');
+  shield.hidden = !A.has(reached, 1) || prefs.off;
+  const shieldVal = $('ach-shield-val');
+  if (st.held) {
+    shieldVal.textContent = 'Covering today';
+    shieldVal.classList.remove('is-quiet');
+  } else {
+    shieldVal.textContent = A.shieldWords(st, p);
+    shieldVal.classList.toggle('is-quiet', st.shields === 0);
+  }
+
+  const comeback = $('ach-comeback');
+  comeback.hidden = !st.comeback || prefs.off;
+  if (st.comeback) {
+    const kept = tick && typeof tick.comebackKept === 'number' ? tick.comebackKept : 0;
+    $('ach-comeback-val').textContent = `${kept} of ${p.comebackDays} days kept`;
+  }
+
+  renderFocusRow(A.has(reached, 3) && !prefs.off, F.normalize(store[F.KEY]), p, now);
+
+  const goals = A.activeGoals(store[A.GOALS_KEY]);
+  const earned = A.normalizeGoals(store[A.GOALS_KEY]).filter((g) => g.earnedAt && !g.told);
+  const goal = earned[0] || goals.sort((a, b) => a.target - b.target)[0];
+  $('ach-goal').hidden = !goal || !A.has(reached, 30) || prefs.off;
+  if (goal) {
+    $('ach-goal-name').textContent = goal.earnedAt ? `Earned: ${goal.reward}` : goal.reward;
+    $('ach-goal-val').textContent = goal.earnedAt ? 'Open' : `${Math.max(0, goal.target - pic.n)} to go`;
+    $('ach-goal').title = goal.reward;
+  }
+
+  box.hidden = prefs.off || !A.has(reached, 1);
+  $('ach-more').onclick = (e) => {
+    e.preventDefault();
+    openPage(goal && goal.earnedAt ? 'milestone.html#goals' : 'milestone.html');
+  };
+  $('ach-focus-pick').onclick = (e) => {
+    e.preventDefault();
+    openPage('focus.html');
+  };
+}
+
+function renderFocusRow(open, state, p, now) {
+  const F = self.Focus;
+  const row = $('ach-focus');
+  row.hidden = !open;
+  if (!open) return;
+  const on = F.active(state, now);
+  const list = state.lists[0];
+  const name = $('ach-focus-name');
+  const end = $('ach-focus-end');
+  const pick = $('ach-focus-pick');
+  const b25 = $('ach-focus-25');
+  const b50 = $('ach-focus-50');
+  const extraBox = $('ach-focus-box').querySelector('.rw-length');
+  if (on.length) {
+    const f = on[0];
+    name.textContent = `Focus until ${F.clock(f.until, now)}`;
+    b25.hidden = b50.hidden = pick.hidden = true;
+    if (extraBox) extraBox.hidden = true;
+    end.hidden = f.locked;
+    end.onclick = async () => {
+      const next = F.end(state, f.id, Date.now());
+      if (!next) return;
+      await browserAPI.storage.local.set({ [F.KEY]: next });
+      renderFocusRow(true, next, p, Date.now());
+    };
+    return;
+  }
+  end.hidden = true;
+  const sites = state.lists.reduce((n, l) => n + l.sites.length, 0);
+  name.textContent = sites ? 'Focus' : 'Focus: pick the sites first';
+  pick.hidden = sites > 0;
+  const extra = self.RewardsExtra;
+  const usesExtra = sites > 0 && isSupporter && extra && self.SupporterExtras && self.SupporterExtras.rewards;
+  if (usesExtra) {
+    b25.hidden = b50.hidden = true;
+    try {
+      extra.mountLength({
+        doc: document,
+        box: $('ach-focus-box'),
+        state,
+        start: (id, mins) => startFocus(state, id, mins, p)
+      });
+      return;
+    } catch (_) {}
+  }
+  if (extraBox) extraBox.hidden = true;
+  b25.hidden = b50.hidden = !sites;
+  b25.onclick = () => startFocus(state, list.id, 25, p);
+  b50.onclick = () => startFocus(state, list.id, 50, p);
+}
+
+async function startFocus(state, id, mins, p) {
+  const F = self.Focus;
+  const next = F.start(state, id, mins, Date.now(), p);
+  if (!next) return false;
+  await browserAPI.storage.local.set({ [F.KEY]: next });
+  renderFocusRow(true, next, p, Date.now());
+  return true;
+}
+
+// Without Supporter, the morning after an achievement: what supporters got
+// as well, once, and Not now keeps it quiet until the next one.
+function renderRewardsAsk(m, prefs) {
+  const A = self.Achievements;
+  const ask = $('ach-ask');
+  const step = A && A.step(m);
+  if (!ask || !step || !step.also || isSupporter || prefs.asked >= m) {
+    if (ask) ask.hidden = true;
+    return;
+  }
+  $('ach-also').textContent = `${step.also}.`;
+  const plans = self.Supporter && Array.isArray(self.Supporter.PLANS) ? self.Supporter.PLANS : [];
+  $('ach-price').textContent = plans.length ? `${plans[0].price} ${plans[0].per}` : '';
+  ask.hidden = false;
+  $('ach-ask-later').onclick = async () => {
+    const M = self.Milestones;
+    const store = await browserAPI.storage.local.get(M.PREFS_KEY);
+    const next = Object.assign({}, M.normalizePrefs(store[M.PREFS_KEY]));
+    next.asked = Math.max(next.asked, m);
+    await browserAPI.storage.local.set({ [M.PREFS_KEY]: next });
+    ask.hidden = true;
+  };
+  $('ach-ask-go').onclick = (e) => {
+    e.preventDefault();
+    openPage('options.html?from=achievements#supporter');
+  };
 }
 
 // --- The path and the evening check-in ------------------------------------------
@@ -1706,6 +1875,17 @@ async function initializeStreak() {
   }
 }
 
+// Protection back on: the background starts a run, or carries on one a run
+// shield covered (shared/achievements.js). Without an answer, a new run.
+async function resumeRun() {
+  try {
+    const r = await browserAPI.runtime.sendMessage({ type: 'run_resume' });
+    if (r && r.ok) return;
+  } catch (_) {}
+  const { [STREAK_START_KEY]: existing } = await browserAPI.storage.local.get(STREAK_START_KEY);
+  if (!existing) await browserAPI.storage.local.set({ [STREAK_START_KEY]: Date.now() });
+}
+
 async function toggleBlocking() {
   try {
     const settings = await getSettings();
@@ -1722,7 +1902,7 @@ async function toggleBlocking() {
       settings.enabled = true;
       await setSettings(settings);
       await browserAPI.storage.local.remove(TEMP_DISABLE_UNTIL_KEY);
-      await browserAPI.storage.local.set({ [STREAK_START_KEY]: Date.now() });
+      await resumeRun();
     }
     await updateUI();
   } catch (error) {

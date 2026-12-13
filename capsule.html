@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Time capsule · BlockNSFW</title>
+  <script src="ui/scheme.js"></script>
+  <link rel="stylesheet" href="ui/tokens.css" />
+  <link rel="stylesheet" href="ui/components.css" />
+  <style>
+    /* The time capsule (shared/achievements.js): the reward at seven kept
+       days. A letter to yourself, sealed until a later achievement. Written
+       on one sheet; sealed, it shows only when it opens; opened, it's set
+       like a letter. */
+    body {
+      min-height: 100vh;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .cp-shell {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: calc(44rem + 2 * var(--space-6));
+      margin-inline: auto;
+      padding-inline: var(--space-6);
+    }
+    @media (max-width: 40rem) {
+      .cp-shell {
+        padding-inline: var(--space-4);
+      }
+    }
+    .cp-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-4);
+      padding: var(--space-5) 0 var(--space-3);
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .back-link {
+      gap: 6px;
+      padding: var(--space-1) 0;
+    }
+    .cp-head {
+      padding: clamp(var(--space-6), 7vh, 64px) 0 var(--space-5);
+    }
+    .cp-title {
+      margin-top: var(--space-3);
+      font-family: var(--font-display);
+      font-size: clamp(34px, 5vw, 50px);
+      font-weight: 400;
+      line-height: 1.06;
+      letter-spacing: -0.024em;
+      text-wrap: balance;
+    }
+    .cp-title:focus {
+      outline: none;
+    }
+    .cp-lede {
+      max-width: 36rem;
+      margin-top: 16px;
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .cp-sheet {
+      margin-bottom: var(--space-6);
+      padding: clamp(var(--space-4), 4vw, var(--space-6));
+      border: 1px solid var(--color-rule);
+      background: var(--color-sheet);
+    }
+    .cp-to {
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.3;
+    }
+    textarea.cp-letter {
+      width: 100%;
+      min-height: 16rem;
+      margin-top: var(--space-4);
+      font-family: var(--font-display);
+      font-size: 19px;
+      line-height: 1.6;
+    }
+    .cp-letter-count {
+      margin-top: var(--space-2);
+      letter-spacing: 0.04em;
+      text-transform: none;
+      text-align: right;
+    }
+    .cp-opens {
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+      font-size: 15px;
+      color: var(--color-ink-2);
+    }
+    .cp-opens strong {
+      color: var(--color-ink);
+      font-weight: 500;
+    }
+    .cp-media:empty {
+      display: none;
+    }
+    .cp-media {
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+    }
+    .cp-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3) var(--space-4);
+      margin-top: var(--space-5);
+    }
+    .cp-small {
+      max-width: 34rem;
+      margin-top: var(--space-3);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--color-ink-2);
+    }
+    .cp-ask {
+      max-width: 34rem;
+      margin-top: var(--space-4);
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--color-ink-2);
+    }
+    .cp-ask .meta-brass {
+      color: var(--color-brass);
+    }
+
+    /* Sealed */
+    .cp-seal {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-4) var(--space-5);
+      align-items: center;
+    }
+    .cp-seal-mark {
+      width: 64px;
+      height: 64px;
+      color: var(--color-brass);
+    }
+    .cp-seal-mark .icon {
+      width: 64px;
+      height: 64px;
+      stroke-width: 1;
+    }
+    .cp-seal-text {
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    .cp-seal-left {
+      margin-top: var(--space-2);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-pine);
+    }
+
+    /* Opened */
+    .cp-read {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .cp-read-photo {
+      display: block;
+      max-width: 100%;
+      max-height: 28rem;
+      margin-top: var(--space-5);
+      border: 1px solid var(--color-rule);
+    }
+    .cp-read-meta {
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+      letter-spacing: 0.04em;
+      text-transform: none;
+    }
+    .cp-foot {
+      padding: var(--space-5) 0 var(--space-6);
+      border-top: 1px solid var(--color-rule);
+      font-size: 13px;
+      color: var(--color-ink-2);
+    }
+  </style>
+</head>
+<body>
+  <main class="cp-shell">
+    <nav class="cp-top" aria-label="Back">
+      <a class="arrow-link meta back-link" href="milestone.html">
+        <svg class="icon icon-12 icon-left" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
+        Achievements
+      </a>
+      <p class="meta" id="cp-today"></p>
+    </nav>
+
+    <header class="cp-head">
+      <p class="meta meta-brass" id="cp-eyebrow">Time capsule · at seven kept days</p>
+      <h1 class="cp-title" id="cp-title" tabindex="-1">Write to yourself.</h1>
+      <p class="cp-lede" id="cp-lede">A letter to the you who gets further. Sealed now, it stays closed until it opens at a later achievement.</p>
+    </header>
+
+    <!-- Writing -->
+    <section class="cp-sheet" id="cp-write" aria-label="Your letter" hidden>
+      <p class="cp-to" id="cp-to">Dear me,</p>
+      <label class="visually-hidden" for="cp-letter">Your letter</label>
+      <textarea class="input cp-letter" id="cp-letter" maxlength="6000" placeholder="Why you started. What today felt like. What you hope is different by then."></textarea>
+      <p class="meta cp-letter-count" id="cp-letter-count"></p>
+      <!-- A supporter's photo, voice and opening day: extras/rewards.js fills this. -->
+      <div class="cp-media" id="cp-media"></div>
+      <p class="cp-opens" id="cp-opens"></p>
+      <div class="cp-actions">
+        <button type="button" class="btn btn-primary" id="cp-seal">Seal it</button>
+        <p class="field-error" id="cp-error" role="alert"></p>
+      </div>
+      <p class="cp-small">Once it’s sealed, you can’t read it until it opens. You can throw it away and write another. It stays on this computer.</p>
+      <p class="cp-ask" id="cp-ask" hidden><span class="meta-brass">Supporters also got:</span> a photo and their voice in the letter, and the day it opens. <a class="link" href="options.html?from=rewards#supporter">See Supporter</a></p>
+    </section>
+
+    <!-- Sealed -->
+    <section class="cp-sheet" id="cp-sealed" aria-label="Your letter, sealed" hidden>
+      <div class="cp-seal">
+        <span class="cp-seal-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 16 16" focusable="false"><rect x="2" y="3.5" width="12" height="9" rx="0.5" /><path d="M2.5 4l5.5 4.5L13.5 4" /><circle cx="8" cy="10.5" r="1.6" /></svg>
+        </span>
+        <div>
+          <p class="cp-seal-text" id="cp-sealed-text"></p>
+          <p class="cp-seal-left" id="cp-sealed-left"></p>
+        </div>
+      </div>
+      <div class="cp-actions">
+        <button type="button" class="btn-text" id="cp-discard">Throw it away and write another</button>
+      </div>
+    </section>
+
+    <!-- Opened -->
+    <section class="cp-sheet" id="cp-open" aria-label="Your letter" hidden>
+      <p class="cp-to">Dear me,</p>
+      <div class="cp-read" id="cp-read"></div>
+      <img class="cp-read-photo" id="cp-read-photo" alt="The photo you sealed with it" hidden />
+      <div class="cp-actions" id="cp-voice" hidden>
+        <button type="button" class="btn btn-ghost" id="cp-voice-play">Listen to what you said</button>
+      </div>
+      <p class="meta cp-read-meta" id="cp-read-meta"></p>
+      <div class="cp-actions">
+        <button type="button" class="btn btn-ghost" id="cp-again">Write another</button>
+      </div>
+    </section>
+
+    <p class="cp-lede" id="cp-locked" hidden></p>
+
+    <footer class="cp-foot">
+      <p>Your letter is kept on this computer only. Nothing is sent anywhere.</p>
+    </footer>
+  </main>
+
+  <script src="shared/supporter.js"></script>
+  <script src="shared/moments.js"></script>
+  <script src="shared/gateways.js"></script>
+  <script src="shared/ledger.js"></script>
+  <script src="shared/milestones.js"></script>
+  <script src="shared/achievements.js"></script>
+  <script src="shared/sound-store.js"></script>
+  <script src="extras/extras.js"></script>
+  <script src="extras/rewards.js"></script>
+  <script src="capsule.js"></script>
+</body>
+</html>

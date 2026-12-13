@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kept days · BlockNSFW</title>
+  <title>Achievements · BlockNSFW</title>
   <script src="ui/scheme.js"></script>
   <link rel="stylesheet" href="ui/tokens.css" />
   <link rel="stylesheet" href="ui/components.css" />
@@ -249,67 +249,198 @@
       text-transform: none;
     }
 
-    /* ── Every milestone so far ───────────────────────────────────────── */
-    .ms-shelf {
-      padding-bottom: clamp(var(--space-6), 8vh, 64px);
+    /* ── The reward this achievement brings ───────────────────────────── */
+    .ms-reward {
+      border-top: 2px solid var(--color-brass);
+      background: var(--color-sheet);
     }
-    .ms-shelf-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-4);
+    .ms-reward-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: var(--space-5) clamp(var(--space-5), 6vw, 64px);
+      align-items: start;
+      padding-block: clamp(var(--space-5), 6vh, 48px);
+    }
+    @media (max-width: 52rem) {
+      .ms-reward-inner {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .ms-reward-perk {
+      margin-top: var(--space-3);
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--color-ink);
+    }
+    .ms-reward-perk .meta {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* ── All nine ──────────────────────────────────────────────────────── */
+    .ms-ladder-wrap {
+      padding-block: clamp(var(--space-6), 8vh, 64px) var(--space-5);
+    }
+    .ms-ladder {
       margin: var(--space-4) 0 0;
       padding: 0;
       list-style: none;
+      border-top: 1px solid var(--color-rule);
     }
-    .ms-shelf-item a {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-      width: 120px;
+    .ms-ladder li {
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .ms-ladder a,
+    .ms-ladder .ms-ladder-row {
+      display: grid;
+      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+      gap: var(--space-4);
+      align-items: baseline;
+      padding: 14px 0;
       color: inherit;
       text-decoration: none;
     }
-    .ms-shelf-item svg {
-      display: block;
-      width: 120px;
-      height: 160px;
-      border: 1px solid var(--color-rule);
-      background: var(--color-sheet);
+    .ms-ladder a:hover .ms-ladder-name,
+    .ms-ladder a:focus-visible .ms-ladder-name {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
     }
-    .ms-shelf-plain {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 120px;
-      height: 160px;
-      box-sizing: border-box;
-      border: 1px solid var(--color-rule);
-      background: var(--color-sheet);
+    .ms-ladder a[aria-current="page"] .ms-ladder-n {
+      color: var(--color-brass);
+    }
+    .ms-ladder-n {
       font-family: var(--font-display);
-      font-size: 34px;
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--color-ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+    .is-reached .ms-ladder-n {
+      color: var(--color-ink);
+    }
+    .ms-ladder-what {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px var(--space-3);
+      align-items: baseline;
+      min-width: 0;
+    }
+    .ms-ladder-name {
+      font-size: 16px;
+      color: var(--color-ink);
+    }
+    .ms-ladder-reward {
+      font-size: 14px;
       color: var(--color-ink-2);
     }
-    .ms-shelf-item a:hover svg,
-    .ms-shelf-item a:hover .ms-shelf-plain,
-    .ms-shelf-item a:focus-visible svg,
-    .ms-shelf-item a:focus-visible .ms-shelf-plain {
-      border-color: var(--color-rule-3);
+    .ms-ladder-state {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-ink-3);
+      white-space: nowrap;
     }
-    .ms-shelf-item a[aria-current="page"] svg,
-    .ms-shelf-item a[aria-current="page"] .ms-shelf-plain {
-      border-color: var(--color-pine);
+    .is-reached .ms-ladder-state {
+      color: var(--color-pine);
     }
-    .ms-shelf-label {
+    .is-next .ms-ladder-state {
+      color: var(--color-ink);
+    }
+
+    /* ── Your own goals ────────────────────────────────────────────────── */
+    .ms-goals {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: var(--space-6) clamp(var(--space-5), 6vw, 64px);
+      align-items: start;
+      padding-block: var(--space-6) clamp(var(--space-6), 8vh, 64px);
+      border-top: 1px solid var(--color-rule);
+    }
+    @media (max-width: 52rem) {
+      .ms-goals {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .ms-goal-list {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      margin: 0 0 var(--space-5);
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--color-rule);
+    }
+    .ms-goal-list:empty {
+      display: none;
+    }
+    /* The reward, how far off, Remove; the bar under them; a supporter's
+       photo at the left. */
+    .ms-goal {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: var(--space-2) var(--space-4);
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .ms-goal-photo {
+      grid-row: span 2;
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border: 1px solid var(--color-rule);
+    }
+    .ms-goal:not(.has-photo) .ms-goal-photo {
+      display: none;
+    }
+    .ms-goal:not(.has-photo) {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    .ms-goal .btn-text {
+      justify-self: end;
+    }
+    .ms-goal-reward {
+      font-size: 16px;
+      color: var(--color-ink);
+      overflow-wrap: anywhere;
+    }
+    .ms-goal-bar {
+      grid-column: -4 / -1;
+      order: 1;
+      height: 4px;
+      background: var(--color-rule);
+    }
+    .ms-goal-bar span {
+      display: block;
+      height: 100%;
+      background: var(--color-pine);
+    }
+    .ms-goal-left {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 12px;
       font-variant-numeric: tabular-nums;
       color: var(--color-ink-2);
+      white-space: nowrap;
     }
-    .ms-shelf-count {
-      color: var(--color-ink);
+    .ms-goal.is-earned .ms-goal-left {
+      color: var(--color-brass);
+    }
+    .ms-goal-form {
+      display: grid;
+      gap: var(--space-4);
+    }
+    .ms-goal-fields {
+      display: grid;
+      grid-template-columns: 9rem minmax(0, 1fr);
+      gap: var(--space-3);
+    }
+    @media (max-width: 30rem) {
+      .ms-goal-fields {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .ms-goal-form .btn {
+      justify-self: start;
     }
 
     /* ── Foot ─────────────────────────────────────────────────────────── */
@@ -354,6 +485,32 @@
         </div>
       </section>
     </div>
+
+    <!-- The reward this achievement brings, and what it brings a supporter. -->
+    <section class="ms-reward" id="ms-reward" aria-labelledby="ms-reward-head" hidden>
+      <div class="ms-shell ms-reward-inner">
+        <div>
+          <p class="meta meta-brass" id="ms-reward-eyebrow">Your reward</p>
+          <h2 class="ms-h2" id="ms-reward-head"></h2>
+          <p class="ms-text" id="ms-reward-free"></p>
+          <div class="ms-actions" id="ms-reward-actions" hidden>
+            <a class="btn btn-primary" id="ms-reward-go" href="#"></a>
+          </div>
+        </div>
+        <div>
+          <p class="ms-reward-perk" id="ms-reward-perk" hidden><span class="meta meta-brass">Yours as a supporter</span><span id="ms-reward-perk-text"></span></p>
+          <!-- Without Supporter: what supporters got as well, once. -->
+          <div id="ms-reward-ask" hidden>
+            <p class="ms-ask-lead"><span class="meta-brass">Supporters also got:</span> <span id="ms-reward-also"></span></p>
+            <div class="ms-actions">
+              <a class="btn btn-ghost" id="ms-reward-ask-go" href="options.html?from=achievements#supporter">See Supporter</a>
+              <button type="button" class="btn-text" id="ms-reward-ask-later">Not now</button>
+            </div>
+            <p class="meta ms-price" id="ms-reward-price"></p>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- The keepsake: shown at a milestone that has one (from thirty kept
          days; from seven for a supporter). -->
@@ -406,14 +563,46 @@
         </figure>
       </section>
 
-      <section class="ms-shelf" id="ms-shelf" aria-labelledby="ms-shelf-head" hidden>
-        <h2 class="meta" id="ms-shelf-head">Every milestone so far</h2>
-        <ol class="ms-shelf-list" id="ms-shelf-list"></ol>
+      <!-- All nine: what each gives, and how far off the next is. -->
+      <section class="ms-ladder-wrap" aria-labelledby="ms-ladder-head">
+        <p class="meta" id="ms-ladder-head">Nine achievements</p>
+        <h2 class="ms-h2">Every one comes with something to use.</h2>
+        <ol class="ms-ladder" id="ms-ladder"></ol>
+      </section>
+
+      <!-- Your own goals: from thirty kept days. -->
+      <section class="ms-goals" id="goals" aria-labelledby="ms-goals-head" hidden>
+        <div>
+          <p class="meta meta-pine">Your own goals</p>
+          <h2 class="ms-h2" id="ms-goals-head">What will you give yourself?</h2>
+          <p class="ms-text">Pick a number of kept days and a real reward for reaching them: new shoes, a trip, a day off. BlockNSFW tells you when you’ve earned it. Only you see it.</p>
+          <p class="ms-small" id="ms-goals-locked" hidden></p>
+        </div>
+        <div>
+          <ul class="ms-goal-list" id="ms-goal-list"></ul>
+          <form class="ms-goal-form" id="ms-goal-form" novalidate>
+            <div class="ms-goal-fields">
+              <div class="field">
+                <label class="field-label" for="ms-goal-days">In kept days</label>
+                <input class="input input-mono" type="number" min="1" max="1000" step="1" id="ms-goal-days" value="30" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="ms-goal-reward">I’ll give myself</label>
+                <input class="input" type="text" maxlength="140" id="ms-goal-reward" placeholder="New running shoes" autocomplete="off" />
+              </div>
+            </div>
+            <!-- A supporter's photo of the reward: extras/rewards.js fills this. -->
+            <div id="ms-goal-photo" hidden></div>
+            <button type="submit" class="btn btn-primary" id="ms-goal-set">Set the goal</button>
+            <p class="field-error" id="ms-goal-error" role="alert"></p>
+          </form>
+          <p class="ms-small" id="ms-goal-limit" hidden></p>
+        </div>
       </section>
 
       <footer class="ms-foot">
         <p>Made on this computer from your own record. Nothing is sent anywhere.</p>
-        <p>Milestones can be turned off in <a class="link" href="options.html#milestones-group">Settings</a>.</p>
+        <p>Achievements can be turned off in <a class="link" href="options.html#milestones-group">Settings</a>.</p>
       </footer>
     </div>
   </main>
@@ -423,9 +612,11 @@
   <script src="shared/gateways.js"></script>
   <script src="shared/ledger.js"></script>
   <script src="shared/milestones.js"></script>
+  <script src="shared/achievements.js"></script>
   <script src="shared/keepsake-art.js"></script>
   <script src="extras/extras.js"></script>
   <script src="extras/keepsake.js"></script>
+  <script src="extras/rewards.js"></script>
   <script src="milestone.js"></script>
 </body>
 </html>

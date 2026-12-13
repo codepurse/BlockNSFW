@@ -26,6 +26,8 @@ try {
     self.importScripts('shared/gateways.js');
     self.importScripts('shared/ledger.js');
     self.importScripts('shared/milestones.js');
+    self.importScripts('shared/achievements.js');
+    self.importScripts('shared/focus.js');
     self.importScripts('shared/proxied-url.js');
     self.importScripts('shared/unsafe-search.js');
   }
@@ -2387,6 +2389,9 @@ async function logExtensionStateChange(enabled, method = 'Manual toggle') {
     if (!enabled) {
       extensionDisabledTime = timestamp;
       await handleStreakBreak();
+    } else {
+      // A run a shield covered goes on (shared/achievements.js).
+      await runResume().catch(() => {});
     }
 
     let duration = null;
@@ -2418,20 +2423,11 @@ async function logExtensionStateChange(enabled, method = 'Manual toggle') {
   }
 }
 
+// The run ends, unless a run shield keeps it going (runEnd, with the
+// achievements at the end of this file).
 async function handleStreakBreak() {
   try {
-    const { [STREAK_START_KEY]: streakStart, [LONGEST_STREAK_KEY]: longestStreak } = 
-      await browserAPI.storage.local.get([STREAK_START_KEY, LONGEST_STREAK_KEY]);
-
-    if (streakStart) {
-      const currentStreak = Math.floor((Date.now() - streakStart) / (24 * 60 * 60 * 1000));
-      
-      if (!longestStreak || currentStreak > longestStreak) {
-        await browserAPI.storage.local.set({ [LONGEST_STREAK_KEY]: currentStreak });
-      }
-
-      await browserAPI.storage.local.remove(STREAK_START_KEY);
-    }
+    await runEnd();
   } catch (error) {
     console.error('BlockNSFW: Failed to handle streak break', error);
   }
@@ -5063,6 +5059,7 @@ async function ledgerRollup() {
   const { ledger, changed } = Ledger.rollup(stored[Ledger.KEY], sources, now);
   if (changed) await browserAPI.storage.local.set({ [Ledger.KEY]: ledger });
   await keptTallyFreeze(ledger, sources, now);
+  await achievementsTick(ledger, sources, now);
 }
 
 // Kept days that add up (shared/milestones.js): the record keeps 400 days, so
@@ -5090,3 +5087,230 @@ if (browserAPI.alarms && browserAPI.alarms.onAlarm) {
   });
 }
 ensureLedgerAlarm().catch(() => {});
+
+// --- Achievements and their rewards (shared/achievements.js, shared/focus.js) --
+//
+// Kept days reach nine achievements, each with a reward. The background keeps
+// three of them: the run shield (a slip that doesn't end the run), the
+// comeback (a run put back once the next days are kept), and focus (the sites
+// someone picked, held for a while). Pages show the rest. Plain counts and
+// the sites someone chose; nothing leaves this computer.
+
+let achievementsQueue = Promise.resolve();
+
+// One change at a time: a turn-off reaches here from Settings and from the
+// settings listener both, and must spend one shield, not two.
+function achievementsSerial(fn) {
+  const next = achievementsQueue.then(fn, fn);
+  achievementsQueue = next.catch(() => {});
+  return next;
+}
+
+// Protection was turned off. A shield, if there's one, keeps the run going;
+// otherwise the run ends as it always has, and once Comeback is reached the
+// run that ended is kept in mind.
+function runEnd() {
+  return achievementsSerial(async () => {
+    const A = self.Achievements;
+    const store = await browserAPI.storage.local.get([STREAK_START_KEY, LONGEST_STREAK_KEY, A ? A.KEY : '']);
+    const start = store[STREAK_START_KEY];
+    if (A) {
+      const { state, keepRun } = A.slip(store[A.KEY], start, Date.now());
+      await browserAPI.storage.local.set({ [A.KEY]: state });
+      if (keepRun) return { kept: true, shields: state.shields };
+    }
+    if (start) {
+      const currentStreak = Math.floor((Date.now() - start) / (24 * 60 * 60 * 1000));
+      if (!store[LONGEST_STREAK_KEY] || currentStreak > store[LONGEST_STREAK_KEY]) {
+        await browserAPI.storage.local.set({ [LONGEST_STREAK_KEY]: currentStreak });
+      }
+      await browserAPI.storage.local.remove(STREAK_START_KEY);
+    }
+    return { kept: false };
+  });
+}
+
+// Protection was turned back on. A run a shield covered goes on if it's been
+// less than a day; otherwise a new run starts now.
+function runResume() {
+  return achievementsSerial(async () => {
+    const A = self.Achievements;
+    const now = Date.now();
+    const store = await browserAPI.storage.local.get([STREAK_START_KEY, A ? A.KEY : '']);
+    if (A) {
+      const r = A.shieldHolds(store[A.KEY], now, now);
+      if (r.changed) await browserAPI.storage.local.set({ [A.KEY]: r.state });
+      if (r.endRun) {
+        await browserAPI.storage.local.set({ [STREAK_START_KEY]: now });
+        return { kept: false };
+      }
+    }
+    if (!store[STREAK_START_KEY]) await browserAPI.storage.local.set({ [STREAK_START_KEY]: now });
+    return { kept: !!store[STREAK_START_KEY] };
+  });
+}
+
+// The achievements reached (a shield for each, up to what someone can hold),
+// a shield that covered too long a time off, a comeback that's due, and goals
+// whose kept days have come. supporter: what a page last said, or undefined
+// from the alarm, which uses what was said before.
+function achievementsTick(ledger, sources, now, supporter) {
+  return achievementsSerial(async () => {
+    const { Achievements: A, Milestones, Ledger } = self;
+    if (!A || !Milestones || !Ledger) return null;
+    const store = await browserAPI.storage.local.get([A.KEY, A.GOALS_KEY, Milestones.TALLY_KEY, STREAK_START_KEY, SETTINGS_KEY]);
+    const enabled = !(store[SETTINGS_KEY] && store[SETTINGS_KEY].enabled === false);
+    const runStart = Number(store[STREAK_START_KEY]) || 0;
+    const daysOf = (from, to) => Ledger.days(ledger, sources, now, from, to);
+    const pic = Milestones.picture(store[Milestones.TALLY_KEY], daysOf, sources.firstSeen, runStart, now);
+    let state = A.normalize(store[A.KEY]);
+    if (typeof supporter === 'boolean') state.sup = supporter;
+    const p = A.perks(state.sup);
+    const writes = {};
+
+    state = A.sync(state, pic.reached, p).state;
+
+    if (state.held) {
+      const backAt = A.backAfter(sources.off, state.held.at, enabled, now);
+      const r = A.shieldHolds(state, backAt, now);
+      state = r.state;
+      if (r.endRun) {
+        if (r.restart) writes[STREAK_START_KEY] = r.restart;
+        else await browserAPI.storage.local.remove(STREAK_START_KEY);
+      }
+    }
+
+    let comebackKept = 0;
+    if (state.comeback && enabled) {
+      const r = A.comeback(state, daysOf, writes[STREAK_START_KEY] || runStart, now, p);
+      state = r.state;
+      comebackKept = r.kept;
+      if (r.restore) writes[STREAK_START_KEY] = r.restore;
+    }
+
+    const goals = A.settleGoals(store[A.GOALS_KEY], pic.n, now);
+    if (goals.changed) writes[A.GOALS_KEY] = goals.goals;
+
+    if (JSON.stringify(state) !== JSON.stringify(A.normalize(store[A.KEY]))) writes[A.KEY] = state;
+    if (Object.keys(writes).length) await browserAPI.storage.local.set(writes);
+    return { state, kept: pic.n, reached: Object.keys(pic.reached).map(Number), comebackKept };
+  });
+}
+
+// The long record brought up to date, then the achievements: what a page
+// asks for as it opens, so a shield or a comeback shows the moment it's due.
+async function achievementsRefresh(supporter) {
+  const { Ledger, Moments, Gateways } = self;
+  if (!Ledger || !Moments || !Gateways) return null;
+  const now = Date.now();
+  const sources = await Ledger.readSources((keys) => browserAPI.storage.local.get(keys), Moments, Gateways, now);
+  const stored = await browserAPI.storage.local.get(Ledger.KEY);
+  const { ledger, changed } = Ledger.rollup(stored[Ledger.KEY], sources, now);
+  if (changed) await browserAPI.storage.local.set({ [Ledger.KEY]: ledger });
+  return achievementsTick(ledger, sources, now, supporter);
+}
+
+// --- Focus: the sites someone picked, held for a while (shared/focus.js) ------
+
+let focusState = null;
+const focusRecent = new Map();
+
+async function focusRead() {
+  if (focusState) return focusState;
+  const store = await browserAPI.storage.local.get(self.Focus.KEY);
+  focusState = self.Focus.normalize(store[self.Focus.KEY]);
+  return focusState;
+}
+
+async function focusVisit(tabId, url) {
+  const F = self.Focus;
+  if (!F || typeof tabId !== 'number') return;
+  const host = F.hostOf(url);
+  if (!host) return;
+  const state = await focusRead();
+  const hold = F.holding(state, host, Date.now());
+  if (!hold) return;
+  if (focusRecent.get(tabId) === url) return;
+  focusRecent.set(tabId, url);
+  setTimeout(() => { if (focusRecent.get(tabId) === url) focusRecent.delete(tabId); }, 3000);
+  const key = await siteAccessStash(`pblocker_focus_held_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+    { url, site: hold.site, id: hold.id });
+  const page = key ? `focus-held.html?k=${encodeURIComponent(key)}` : `focus-held.html?s=${encodeURIComponent(hold.site)}`;
+  await browserAPI.tabs.update(tabId, { url: browserAPI.runtime.getURL(page) });
+}
+
+// Every open tab, when a focus starts.
+async function focusSweep() {
+  let tabs = [];
+  try {
+    tabs = await browserAPI.tabs.query({});
+  } catch (_) {}
+  for (const tab of tabs) {
+    const url = tab && (tab.url || tab.pendingUrl);
+    if (url) await focusVisit(tab.id, url).catch(() => {});
+  }
+}
+
+if (self.Focus) {
+  try {
+    browserAPI.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+      if (!changeInfo) return;
+      let url = '';
+      if (typeof changeInfo.url === 'string') url = changeInfo.url;
+      else if (changeInfo.status === 'loading' && tab) url = tab.url || tab.pendingUrl || '';
+      if (!url) return;
+      focusVisit(tabId, url).catch(e => console.warn('BlockNSFW: focus check failed', e));
+    });
+  } catch (_) {
+    // tabs.onUpdated unavailable in this build.
+  }
+  browserAPI.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes[self.Focus.KEY]) return;
+    focusState = self.Focus.normalize(changes[self.Focus.KEY].newValue);
+    focusSweep().catch(e => console.warn('BlockNSFW: focus sweep failed', e));
+  });
+}
+
+// A schedule starting while the browser is open: every open tab is looked at
+// again on the minute it begins. The alarm is set for the next start only.
+const FOCUS_ALARM = 'pblocker-focus';
+
+async function focusArm() {
+  if (!browserAPI.alarms || !self.Focus) return;
+  const state = await focusRead();
+  const next = self.Focus.nextStart(state, Date.now());
+  await browserAPI.alarms.clear(FOCUS_ALARM);
+  if (next) browserAPI.alarms.create(FOCUS_ALARM, { when: next });
+}
+
+if (browserAPI.alarms && browserAPI.alarms.onAlarm && self.Focus) {
+  browserAPI.alarms.onAlarm.addListener((alarm) => {
+    if (!alarm || alarm.name !== FOCUS_ALARM) return;
+    focusSweep().catch(() => {});
+    focusArm().catch(() => {});
+  });
+  browserAPI.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[self.Focus.KEY]) focusArm().catch(() => {});
+  });
+  focusArm().catch(() => {});
+}
+
+browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || typeof message.type !== 'string' || !isExtensionPageSender(sender)) return false;
+  let job = null;
+  if (message.type === 'achievements_refresh') {
+    job = achievementsRefresh(typeof message.supporter === 'boolean' ? message.supporter : undefined);
+  } else if (message.type === 'run_end') {
+    job = runEnd();
+  } else if (message.type === 'run_resume') {
+    job = runResume();
+  } else {
+    return false;
+  }
+  job.then((r) => sendResponse({ ok: true, result: r || null }))
+    .catch((e) => {
+      console.warn('BlockNSFW: achievements failed', e);
+      sendResponse({ ok: false });
+    });
+  return true;
+});

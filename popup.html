@@ -363,6 +363,95 @@
       fill: var(--color-brass);
     }
 
+    /* Achievements and their rewards (shared/achievements.js): rows on the
+       page itself, one rule between each, under the morning-after line. */
+    .ach {
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--space-2);
+    }
+    .ach[hidden],
+    .ach-row[hidden],
+    .ach-ask[hidden] {
+      display: none;
+    }
+    .ach-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 30px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .ach-icon {
+      color: var(--color-pine);
+    }
+    .ach-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 14px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ach-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-pine);
+      white-space: nowrap;
+    }
+    .ach-val.is-quiet {
+      color: var(--color-ink-2);
+    }
+    .ach-focus-box {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .ach-focus-pick {
+      font-size: 13px;
+    }
+    .ach-more {
+      align-self: flex-start;
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .ach-ask {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin-top: var(--space-3);
+    }
+    .ach-also-line {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .ach-also {
+      color: var(--color-brass);
+    }
+    .ach-ask-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+    }
+    .ach-ask-actions .arrow-link {
+      gap: 6px;
+      font-weight: 500;
+    }
+    .ach-price {
+      letter-spacing: 0.04em;
+      text-transform: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .ach-later {
+      margin-left: auto;
+    }
+
     /* Storm warning (extras/storm.js): on an evening that looks hard, one
        quiet line, tonight drawn as a line, and the offer. Full width like
        the band, on sheet, with a brass rule on top because it is a signal. */
@@ -684,6 +773,53 @@
       <path class="ks-brass" d="" />
     </svg>
   </a>
+
+  <!-- Achievements and their rewards (shared/achievements.js): the run
+       shield, a comeback on its way, focus and your own goal, each once it's
+       reached; then, for a few days after an achievement and only without
+       Supporter, the one thing supporters got as well. -->
+  <section class="ach" id="ach" aria-label="Your rewards" hidden>
+    <div class="ach-row" id="ach-shield" hidden>
+      <svg class="icon ach-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.8 13 3.6v4C13 10.8 10.9 13 8 14.2 5.1 13 3 10.8 3 7.6v-4Z" /></svg>
+      <span class="ach-name">Run shield</span>
+      <span class="ach-val" id="ach-shield-val"></span>
+    </div>
+    <div class="ach-row" id="ach-comeback" hidden>
+      <svg class="icon ach-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6.5h6.25a3.25 3.25 0 0 1 0 6.5H6M6 3.5l-3 3 3 3" /></svg>
+      <span class="ach-name">Comeback</span>
+      <span class="ach-val" id="ach-comeback-val"></span>
+    </div>
+    <div class="ach-row" id="ach-focus" hidden>
+      <svg class="icon ach-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="9" r="5.2" /><path d="M8 9V6.2M6.4 1.8h3.2" /></svg>
+      <span class="ach-name" id="ach-focus-name">Focus</span>
+      <span class="ach-focus-box" id="ach-focus-box">
+        <button type="button" class="btn btn-ghost btn-sm" id="ach-focus-25">25 min</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="ach-focus-50">50 min</button>
+        <a class="link ach-focus-pick" id="ach-focus-pick" href="focus.html" hidden>Choose sites</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="ach-focus-end" hidden>End now</button>
+      </span>
+    </div>
+    <div class="ach-row" id="ach-goal" hidden>
+      <svg class="icon ach-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 14.2V2.2M4 2.8h7.6l-1.7 2.9 1.7 2.9H4" /></svg>
+      <span class="ach-name" id="ach-goal-name"></span>
+      <span class="ach-val" id="ach-goal-val"></span>
+    </div>
+    <a class="ach-more arrow-link" id="ach-more" href="milestone.html">
+      All your achievements
+      <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
+    </a>
+    <div class="ach-ask" id="ach-ask" hidden>
+      <p class="ach-also-line"><span class="ach-also">Supporters also got:</span> <span id="ach-also"></span></p>
+      <div class="ach-ask-actions">
+        <a class="arrow-link" id="ach-ask-go" href="options.html?from=achievements#supporter">
+          See Supporter
+          <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
+        </a>
+        <span class="meta ach-price" id="ach-price"></span>
+        <button type="button" class="btn-text ach-later" id="ach-ask-later">Not now</button>
+      </div>
+    </div>
+  </section>
 
   <!-- Shown when the background reports a newer version. -->
   <div class="update hidden" id="update-banner">
@@ -1056,8 +1192,11 @@
   <script src="shared/gateways.js"></script>
   <script src="shared/progress.js"></script>
   <script src="shared/milestones.js"></script>
+  <script src="shared/achievements.js"></script>
+  <script src="shared/focus.js"></script>
   <script src="shared/keepsake-art.js"></script>
   <script src="extras/extras.js"></script>
+  <script src="extras/rewards.js"></script>
   <script src="extras/sync.js"></script>
   <script src="extras/storm.js"></script>
   <script src="extras/face.js"></script>

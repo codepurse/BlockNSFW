@@ -1823,8 +1823,24 @@ async function getStreakStart() {
   return start || null;
 }
 
+// Protection turned off: the run ends, unless a run shield keeps it going
+// (shared/achievements.js, in the background). Without an answer, it ends.
 async function resetStreak() {
+  try {
+    const r = await browserAPI.runtime.sendMessage({ type: 'run_end' });
+    if (r && r.ok) return;
+  } catch (_) {}
   await browserAPI.storage.local.remove(STREAK_START_KEY);
+}
+
+// Protection back on: a new run, or the one a shield covered carries on.
+async function resumeRun() {
+  try {
+    const r = await browserAPI.runtime.sendMessage({ type: 'run_resume' });
+    if (r && r.ok) return;
+  } catch (_) {}
+  const { [STREAK_START_KEY]: existing } = await browserAPI.storage.local.get(STREAK_START_KEY);
+  if (!existing) await browserAPI.storage.local.set({ [STREAK_START_KEY]: Date.now() });
 }
 
 function formatStreakDuration(ms) {
@@ -4474,9 +4490,7 @@ async function init() {
     } else {
       s.enabled = e.target.checked;
       await setSettings(s);
-      if (s.enabled) {
-        await browserAPI.storage.local.set({ [STREAK_START_KEY]: Date.now() });
-      }
+      if (s.enabled) await resumeRun();
     }
   });
 

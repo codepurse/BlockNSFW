@@ -104,6 +104,18 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   the number of kept days, the counts behind them, and the date each
   milestone was reached. Also whether milestone notes are on, and which
   milestone you last opened. Counts and dates only, never a site or a page
+- What your achievements have given you: how many run shields you hold and
+  when you used them, and a run waiting to come back after a slip. Times
+  and counts only
+- The sites you put on your focus lists, the focus you start and your
+  focus schedules. While a focus is on, a site on its list is held, and its
+  address waits in the browser's session memory for the page that says so,
+  never in an address bar or a history entry
+- Your time-capsule letter, and the photo and voice message you seal with
+  it if you add them, until you throw it away. The voice is kept as a file
+  on your device; the microphone is used only while you record
+- Your own goals: how many kept days, the reward you wrote, and a photo of
+  it if you add one
 - A photo you choose for the hard moment, if you choose one, shrunk on your
   device
 - A message you record in your own voice for the hard moment, if you record

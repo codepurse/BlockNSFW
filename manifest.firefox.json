@@ -45,6 +45,8 @@
       "shared/gateways.js",
       "shared/ledger.js",
       "shared/milestones.js",
+      "shared/achievements.js",
+      "shared/focus.js",
       "shared/proxied-url.js",
       "shared/unsafe-search.js",
       "background.js"

@@ -24,14 +24,14 @@ function day(offset, status, entry) {
 
 const kept = (w, g) => ({ st: 'kept', g: g || 0, w: w || 0, x: 0, b: 0, h: [] });
 
-test('the milestones: 7, 30, 100, 200, 365, 500, 1,000, then every 500', () => {
-  assert.deepEqual(M.steps(1200), [7, 30, 100, 200, 365, 500, 1000]);
-  assert.deepEqual(M.steps(2600), [7, 30, 100, 200, 365, 500, 1000, 1500, 2000, 2500]);
-  for (const n of [7, 30, 100, 365, 1000, 1500, 3000]) assert.ok(M.isStep(n), String(n));
-  for (const n of [0, 1, 8, 31, 99, 101, 300, 750, 1200, -7, 'x']) assert.ok(!M.isStep(n), String(n));
-  assert.equal(M.nextStep(0), 7);
-  assert.equal(M.nextStep(30), 100);
-  assert.equal(M.nextStep(1000), 1500);
+test('the achievements: 1, 3, 7, 14, 30, 60, 90, 180, 365, then every 365', () => {
+  assert.deepEqual(M.steps(400), [1, 3, 7, 14, 30, 60, 90, 180, 365]);
+  assert.deepEqual(M.steps(1500), [1, 3, 7, 14, 30, 60, 90, 180, 365, 730, 1095, 1460]);
+  for (const n of [1, 3, 7, 14, 30, 60, 90, 180, 365, 730, 1460]) assert.ok(M.isStep(n), String(n));
+  for (const n of [0, 2, 8, 31, 100, 200, 500, 1000, -7, 'x']) assert.ok(!M.isStep(n), String(n));
+  assert.equal(M.nextStep(0), 1);
+  assert.equal(M.nextStep(14), 30);
+  assert.equal(M.nextStep(365), 730);
 });
 
 test('kept days add up; a day not kept costs only that day', () => {
@@ -45,7 +45,7 @@ test('kept days add up; a day not kept costs only that day', () => {
   assert.equal(t.x, 2);
   assert.equal(t.first, days[0].key);
   assert.equal(t.through, days[days.length - 1].key);
-  assert.deepEqual(Object.keys(t.reached).sort(), ['30', '7']);
+  assert.deepEqual(Object.keys(t.reached).map(Number).sort((a, b) => a - b), [1, 3, 7, 14, 30]);
   // The 7th kept day is the 7th day; the 30th comes two days later than it
   // would have in a row.
   assert.equal(t.reached['7'].day, days[6].key);
@@ -132,7 +132,8 @@ test('a drawing from thirty for everyone, from seven for a supporter', () => {
 
 test('the words: the milestone, the days, and what the drawing shows', () => {
   assert.equal(M.title(30), 'Thirty kept days.');
-  assert.equal(M.title(100), 'A hundred kept days.');
+  assert.equal(M.title(1), 'One kept day.');
+  assert.equal(M.title(180), 'A hundred and eighty kept days.');
   assert.equal(M.title(4500), '4,500 kept days.');
   assert.equal(M.ordinal(365), 'three hundred and sixty-fifth');
   assert.equal(M.longDate('2026-11-11', NOW), 'Wednesday 11 November');
@@ -193,7 +194,7 @@ test('milestone.html loads what it uses, in order, and both builds copy it', () 
   const at = order.map((s) => html.indexOf(`<script src="${s}"></script>`));
   at.forEach((i, k) => assert.ok(i !== -1, `loads ${order[k]}`));
   assert.deepEqual([...at].sort((a, b) => a - b), at, 'in that order');
-  for (const id of ['ms-title', 'ms-lede', 'ms-read', 'ms-kept', 'ms-waited', 'ms-stops', 'ms-missed', 'ms-art', 'ms-ask', 'ms-ask-later', 'ms-save', 'ms-card-save', 'ms-shelf-list']) {
+  for (const id of ['ms-title', 'ms-lede', 'ms-read', 'ms-kept', 'ms-waited', 'ms-stops', 'ms-missed', 'ms-art', 'ms-ask', 'ms-ask-later', 'ms-save', 'ms-card-save', 'ms-ladder', 'ms-reward', 'ms-reward-ask-later', 'goals', 'ms-goal-form']) {
     assert.match(html, new RegExp(`id="${id}"`), `#${id}`);
   }
   assert.match(html, /href="library\.html#read-starting-again"/);
