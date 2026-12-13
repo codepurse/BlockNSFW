@@ -155,35 +155,25 @@
       display: none;
     }
 
+    /* Beyond this browser: a label, then one list, a short line under each
+       name. At the foot of a tall window. */
     .sidebar-footer {
       display: grid;
-      gap: var(--space-5);
+      gap: var(--space-2);
       margin-top: auto;
     }
-    .sidebar-links .row-link {
-      padding: var(--space-2) 0;
-      font-size: 14px;
-      font-weight: 400;
-      color: var(--color-ink-2);
-    }
-    .sidebar-links .row-link + .row-link {
+    .sidebar-away {
+      display: grid;
       border-top: 1px solid var(--color-rule);
-    }
-    .sidebar-links .row-link .icon {
-      width: 14px;
-      height: 14px;
-    }
-    .promos > .meta {
-      margin-bottom: var(--space-2);
     }
     .sidebar-promo {
-      display: block;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-2);
       padding: var(--space-2) 0;
-      border-top: 1px solid var(--color-rule);
+      border-bottom: 1px solid var(--color-rule);
       color: var(--color-ink);
-    }
-    .sidebar-promo:hover .sidebar-promo-title {
-      color: var(--color-pine-2);
     }
     .sidebar-promo-head {
       display: flex;
@@ -195,23 +185,33 @@
       font-weight: 500;
       transition: color var(--dur-state) var(--ease-out-quint);
     }
+    .sidebar-promo:hover .sidebar-promo-title {
+      color: var(--color-pine-2);
+    }
     .sidebar-promo-tag {
       color: var(--color-pine);
     }
-    .sidebar-promo-head .icon {
-      margin-left: auto;
+    .sidebar-promo > .icon {
+      flex: none;
       width: 12px;
       height: 12px;
+      margin-top: 4px;
       color: var(--color-ink-3);
+      transition:
+        color var(--dur-state) var(--ease-out-quint),
+        transform var(--dur-state) var(--ease-out-quint);
+    }
+    .sidebar-promo:hover > .icon {
+      color: var(--color-pine-2);
+      transform: translate(2px, -2px);
     }
     .sidebar-promo-text {
       display: block;
       margin-top: 2px;
       font-size: 12px;
       line-height: 1.45;
-      color: var(--color-ink-2);
+      color: var(--color-ink-3);
     }
-
     /* Community stories, under the nav and not among the small links: the
        one page in BlockNSFW written by the people who use it. A shelf with
        a spine for each story, as tall as the story is long, the newest on
@@ -326,22 +326,35 @@
       transform: translateX(3px);
     }
 
-    /* The Library, under the stories: the words written by the author, as
-       the shelf is the words written by the people who use it. One line in
-       the serif under a hairline; the whole block is one link. */
-    .library-entry {
-      display: block;
-      padding-top: var(--space-4);
-      border-top: 1px solid var(--color-rule);
-      color: var(--color-ink);
-    }
-    .library-entry-head {
+    /* Under the sections, every group opens the same way: its name, then its
+       count and arrow. */
+    .sidebar-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-2);
     }
-    .library-entry-line {
+    .sidebar-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--color-pine-2);
+    }
+    .sidebar-count .icon {
+      width: 12px;
+      height: 12px;
+      transition: transform var(--dur-state) var(--ease-out-quint);
+    }
+    .sidebar-feature:hover .sidebar-count .icon,
+    .stories-shelf:hover .sidebar-count .icon {
+      transform: translateX(3px);
+    }
+    /* Achievements: the one featured line in the serif. */
+    .sidebar-feature {
+      display: block;
+      color: var(--color-ink);
+    }
+    .sidebar-feature-line {
       display: block;
       margin-top: var(--space-2);
       font-family: var(--font-display);
@@ -349,18 +362,44 @@
       line-height: 1.35;
       transition: color var(--dur-state) var(--ease-out-quint);
     }
-    .library-entry:hover .library-entry-line {
+    .sidebar-feature:hover .sidebar-feature-line {
       color: var(--color-pine-2);
     }
-    .library-entry:hover .shelf-count .icon {
-      transform: translateX(3px);
+    /* The Library, Statistics, Changelog: one list, a count where there is
+       one. */
+    .sidebar-list {
+      display: grid;
+      border-top: 1px solid var(--color-rule);
     }
-    /* Achievements, straight under the sections: the sections' last rule
-       is above it, so its own rule goes under it, before the stories. */
-    .achievements-entry {
-      padding: 0 0 var(--space-4);
-      border-top: 0;
+    .sidebar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: var(--space-2) 0;
       border-bottom: 1px solid var(--color-rule);
+      font-size: 14px;
+      color: var(--color-ink-2);
+      transition: color var(--dur-state) var(--ease-out-quint);
+    }
+    .sidebar-row-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--color-ink-3);
+      transition: color var(--dur-state) var(--ease-out-quint);
+    }
+    .sidebar-row .icon {
+      width: 12px;
+      height: 12px;
+      transition: transform var(--dur-state) var(--ease-out-quint);
+    }
+    .sidebar-row:hover,
+    .sidebar-row:hover .sidebar-row-count {
+      color: var(--color-pine-2);
+    }
+    .sidebar-row:hover .icon {
+      transform: translateX(3px);
     }
 
     /* ── Main column ─────────────────────────────────────────────────────── */
@@ -3517,8 +3556,7 @@
         grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
         column-gap: var(--space-4);
       }
-      /* In the grid the plate keeps its cell's height and drops its line,
-         as the promos do. */
+      /* In the grid the plate keeps its cell's height and drops its line. */
       .nav-link-supporter {
         margin: 0;
         padding: var(--space-2);
@@ -3526,23 +3564,26 @@
       .nav-supporter-sub {
         display: none;
       }
-      /* The shelf keeps a sidebar's width, its mark inside the narrower
-         gutter. */
-      .stories-shelf,
-      .library-entry {
+      /* Achievements and the shelf keep a sidebar's width, the shelf's mark
+         inside the narrower gutter; the lists go into columns, as the
+         sections do. */
+      .sidebar-feature,
+      .stories-shelf {
         max-width: 24rem;
+      }
+      .sidebar-list {
+        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+        column-gap: var(--space-4);
       }
       .shelf-mark {
         left: -14px;
       }
-      /* Every link stays; the promos keep their names and drop their lines. */
       .sidebar-footer {
-        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-        gap: var(--space-3) var(--space-4);
         margin-top: 0;
       }
-      .sidebar-promo-text {
-        display: none;
+      .sidebar-away {
+        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+        column-gap: var(--space-4);
       }
       .main {
         max-width: none;
@@ -3933,22 +3974,34 @@
         <a class="nav-link" href="#section-about" data-target="section-about"><span class="nav-index">07</span><span>About</span></a>
       </nav>
 
-      <!-- Achievements (milestone.html), first under the sections, where it
-           shows without scrolling: how many of the nine, and the next
-           (options.js fills it from the kept-day record). -->
-      <a class="library-entry achievements-entry" href="milestone.html" id="achievements-entry">
-        <span class="library-entry-head">
+      <!-- Under the sections, four groups, each opening the same way: its
+           name, then its count and arrow (.sidebar-head). Achievements comes
+           first, where it shows without scrolling, and is the one line in
+           the serif (options.js fills it from the kept-day record). -->
+      <a class="sidebar-feature" href="milestone.html" id="achievements-entry">
+        <span class="sidebar-head">
           <span class="meta">Achievements</span>
-          <span class="meta shelf-count"><span id="achievements-entry-count">Nine</span> <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span>
+          <span class="meta sidebar-count"><span id="achievements-entry-count">Nine</span> <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span>
         </span>
-        <span class="library-entry-line" id="achievements-entry-line">Every kept day adds up, each with a reward.</span>
+        <span class="sidebar-feature-line" id="achievements-entry-line">Every kept day adds up, each with a reward.</span>
       </a>
+
+      <!-- The Library (library.html: short reads by the author, free), your
+           numbers, and what changed: one list. -->
+      <div class="sidebar-list">
+        <a href="library.html" class="sidebar-row"><span>Library</span><span class="meta sidebar-row-count">15 reads <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span></a>
+        <a href="stats.html" class="sidebar-row"><span>Statistics</span><span class="meta sidebar-row-count"><svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span></a>
+        <a href="changelog.html" class="sidebar-row"><span>Changelog</span><span class="meta sidebar-row-count"><svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span></a>
+      </div>
 
       <!-- The stories as a shelf, and a few words from one of them
            (options-stories.js). The sentence here stands until the feed
            arrives, and whenever it can't be reached; the shelf stays hidden. -->
       <a class="stories-shelf" href="community.html" id="stories-shelf">
-        <span class="meta">Community stories</span>
+        <span class="sidebar-head">
+          <span class="meta">Community stories</span>
+          <span class="meta sidebar-count"><svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span>
+        </span>
         <span class="shelf" id="shelf" hidden>
           <svg class="shelf-spines" id="shelf-spines" viewBox="0 0 1 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
           <span class="shelf-caption" id="shelf-caption"></span>
@@ -3959,58 +4012,42 @@
         </span>
         <span class="shelf-cite">
           <span class="meta" id="shelf-by"></span>
-          <span class="meta shelf-count"><span id="shelf-count">Read them</span> <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span>
+          <span class="meta shelf-count" id="shelf-count">Read them</span>
         </span>
       </a>
 
-      <!-- The Library (library.html): short reads by the author, free. -->
-      <a class="library-entry" href="library.html">
-        <span class="library-entry-head">
-          <span class="meta">Library</span>
-          <span class="meta shelf-count">15 reads <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></span>
-        </span>
-        <span class="library-entry-line">For the hard parts, in any order.</span>
-      </a>
-
+      <!-- Beyond this browser: one short line each. The Sieve store link
+           differs per browser and options.html ships verbatim to every
+           bundle, so the href is picked at runtime from the data-store-*
+           attributes. The Chrome URL stays in href as the fallback for when
+           scripting never runs. -->
       <div class="sidebar-footer">
-        <div class="sidebar-links">
-          <a href="stats.html" class="row-link">Statistics <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a>
-          <a href="changelog.html" class="row-link">Changelog <svg class="icon icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a>
-        </div>
-
-        <div class="promos">
-          <p class="meta">beyond this browser</p>
+        <p class="meta">Beyond this browser</p>
+        <div class="sidebar-away">
           <a href="https://play.google.com/store/apps/details?id=com.blocknsfw.android" target="_blank" rel="noopener noreferrer" class="sidebar-promo">
-            <span class="sidebar-promo-head">
-              <span class="sidebar-promo-title">Android app</span>
-              <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg>
+            <span>
+              <span class="sidebar-promo-head"><span class="sidebar-promo-title">Android app</span></span>
+              <span class="sidebar-promo-text">Every app on your phone.</span>
             </span>
-            <span class="sidebar-promo-text">Blocks adult content across your whole phone, in every app, not just this browser. Free on Google Play.</span>
+            <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg>
           </a>
-        </div>
-
-        <!-- The Sieve store link differs per browser and options.html ships
-             verbatim to every bundle, so the href is picked at runtime from the
-             data-store-* attributes. The Chrome URL stays in href as the
-             fallback for when scripting never runs. -->
-        <div class="promos">
-          <p class="meta">also from monolab</p>
           <a href="https://chromewebstore.google.com/detail/sieve-%E2%80%93-content-filter-si/ipdgekalafnmgejbgapendbhdidjgdeg"
              data-store-chrome="https://chromewebstore.google.com/detail/sieve-%E2%80%93-content-filter-si/ipdgekalafnmgejbgapendbhdidjgdeg"
              data-store-edge="https://microsoftedge.microsoft.com/addons/detail/sieve-%E2%80%93-content-filter-/flboopfbcclogcdpialeimionkkjliok"
              data-store-firefox="https://addons.mozilla.org/en-US/firefox/addon/sieve-site-content-blocker/"
              target="_blank" rel="noopener noreferrer" class="sidebar-promo" id="sieve-promo">
-            <span class="sidebar-promo-head">
-              <span class="sidebar-promo-title">Sieve</span>
-              <span class="meta sidebar-promo-tag">new</span>
-              <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg>
+            <span>
+              <span class="sidebar-promo-head"><span class="sidebar-promo-title">Sieve</span><span class="meta sidebar-promo-tag">new</span></span>
+              <span class="sidebar-promo-text">Scams and fake shops.</span>
             </span>
-            <span class="sidebar-promo-text">A blocker for what BlockNSFW doesn’t cover: scams, phishing, gambling, crypto and MLM schemes, and fake shops. No account, no tracking, all on your device.</span>
+            <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg>
           </a>
-        </div>
-
-        <div class="sidebar-links">
-          <a href="https://buymeacoffee.com/monolab.co" target="_blank" rel="noopener noreferrer" class="row-link">Buy me a coffee <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg></a>
+          <a href="https://buymeacoffee.com/monolab.co" target="_blank" rel="noopener noreferrer" class="sidebar-promo">
+            <span>
+              <span class="sidebar-promo-head"><span class="sidebar-promo-title">Buy me a coffee</span></span>
+            </span>
+            <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg>
+          </a>
         </div>
       </div>
     </aside>

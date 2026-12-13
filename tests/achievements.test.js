@@ -297,7 +297,7 @@ test('Settings’ sidebar has Achievements: how many of the nine, and the next',
   assert.deepEqual(A.sidebarWords([1, 3, 7, 14, 30, 60, 90, 180, 365, 730], 800), { count: '9 of 9', line: 'All nine are yours. 800 kept days, and counting.' });
   const html = read('options.html');
   const sidebar = html.slice(html.indexOf('<aside class="sidebar">'), html.indexOf('</aside>'));
-  assert.match(sidebar, /<a class="library-entry achievements-entry" href="milestone\.html" id="achievements-entry">/);
+  assert.match(sidebar, /<a class="sidebar-feature" href="milestone\.html" id="achievements-entry">/);
   for (const id of ['achievements-entry-count', 'achievements-entry-line']) assert.match(sidebar, new RegExp(`id="${id}"`));
   assert.ok(sidebar.indexOf("</nav>") < sidebar.indexOf("id=\"achievements-entry\"") && sidebar.indexOf("id=\"achievements-entry\"") < sidebar.indexOf("id=\"stories-shelf\""), "under the sections, above the stories");
   const js = read('options.js');

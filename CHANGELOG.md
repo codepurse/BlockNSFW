@@ -98,6 +98,14 @@ All notable project changes should be documented here going forward.
   Settings › Supporter, the release page, the store listing and its fifth
   screenshot all say $3.99. Blocking stays free for everyone; this only
   changes what Supporter costs.
+- The Settings sidebar is tidier. It had grown to eight blocks, each styled
+  its own way. Under the sections now: Achievements, the one line in the
+  serif; the Library, Statistics and Changelog in one list; the community
+  stories shelf; and, at the foot, "Beyond this browser": the Android app,
+  Sieve and Buy me a coffee, one short line each instead of a paragraph.
+  Every group opens the same way, its name then its count and arrow
+  (`.sidebar-head`). The stories' count stays in the line under the
+  quote, without an arrow, so it no longer wraps.
 
 ### Fixed
 
