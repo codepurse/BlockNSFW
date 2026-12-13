@@ -15,7 +15,9 @@
        topics on the left and in view, the reads on the right as hairline
        rows. A read (#read-<slug>) is set like a letter at the reading
        measure, with the author's own lines hung as a quote, one thing to
-       try, where it goes further, and its sources. Free for everyone. */
+       try, where it goes further, and its sources. Each read has its own
+       small drawing (shared/library-art.js): large on the band, beside its
+       row in the list, and at the top of the read. Free for everyone. */
     :root {
       --page-gutter: clamp(var(--space-4), 4vw, var(--space-5));
     }
@@ -31,9 +33,98 @@
       display: none !important;
     }
 
+    /* ── Drawings ──────────────────────────────────────────────────────── */
+    /* shared/library-art.js draws in these colours and no others. Light
+       grounds get the light set. The dark theme gets the dark set, and so
+       does the band, which is deep in both themes, with its own colour as
+       the ground. */
+    :root {
+      --art-ground: var(--color-pine-3);
+      --art-night: #0d3b31;
+      --art-deep: #0d3b31;
+      --art-mid: #2f6f5d;
+      --art-sage: #78a593;
+      --art-sand: #efd8a2;
+      --art-gold: #c99a3a;
+      --art-paper: #fbf9f4;
+      --art-ink: #1a1a16;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-scheme="light"]) {
+        --art-night: #0a2620;
+        --art-deep: #3a7564;
+        --art-mid: #5e9483;
+        --art-sage: #8fbcaa;
+        --art-sand: #ecdcb8;
+        --art-gold: #e3b860;
+        --art-paper: #f1ede3;
+        --art-ink: #0a1f1a;
+      }
+    }
+    :root[data-scheme="dark"],
+    .band-pine {
+      --art-night: #0a2620;
+      --art-deep: #3a7564;
+      --art-mid: #5e9483;
+      --art-sage: #8fbcaa;
+      --art-sand: #ecdcb8;
+      --art-gold: #e3b860;
+      --art-paper: #f1ede3;
+      --art-ink: #0a1f1a;
+    }
+    .band-pine {
+      --art-ground: var(--color-band);
+    }
+    .art {
+      display: block;
+      width: 100%;
+      height: auto;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .art .o { fill: none; }
+    .art .f-ground { fill: var(--art-ground); }
+    .art .f-night { fill: var(--art-night); }
+    .art .f-deep { fill: var(--art-deep); }
+    .art .f-mid { fill: var(--art-mid); }
+    .art .f-sage { fill: var(--art-sage); }
+    .art .f-sand { fill: var(--art-sand); }
+    .art .f-gold { fill: var(--art-gold); }
+    .art .f-paper { fill: var(--art-paper); }
+    .art .f-ink { fill: var(--art-ink); }
+    .art .s-ground { stroke: var(--art-ground); }
+    .art .s-night { stroke: var(--art-night); }
+    .art .s-deep { stroke: var(--art-deep); }
+    .art .s-mid { stroke: var(--art-mid); }
+    .art .s-sage { stroke: var(--art-sage); }
+    .art .s-sand { stroke: var(--art-sand); }
+    .art .s-gold { stroke: var(--art-gold); }
+    .art .s-paper { stroke: var(--art-paper); }
+    .art .s-ink { stroke: var(--art-ink); }
+
     /* ── The band: where to start ──────────────────────────────────────── */
     .lead-inner {
-      padding-block: var(--space-6) var(--space-7);
+      padding-block: var(--space-6) var(--space-6);
+    }
+    .lead-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--space-5) var(--space-7);
+    }
+    .lead-text {
+      flex: 999 1 24rem;
+      min-width: 0;
+    }
+    .lead-art {
+      flex: 1 1 18rem;
+      max-width: 24rem;
+      margin-bottom: calc(-1 * var(--space-2));
+    }
+    @media (max-width: 40rem) {
+      .lead-art {
+        display: none;
+      }
     }
     .lead-eyebrow {
       margin-top: var(--space-7);
@@ -63,6 +154,50 @@
       flex-wrap: wrap;
       gap: var(--space-3);
       margin-top: var(--space-6);
+    }
+    /* What's in the read on the band, and where it leads. */
+    .lead-facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+      gap: var(--space-5) var(--space-6);
+      margin: var(--space-6) 0 0;
+      padding-top: var(--space-5);
+      border-top: 1px solid var(--color-band-rule);
+    }
+    .lead-facts dt {
+      color: var(--color-band-signal);
+    }
+    .lead-facts dd {
+      margin: var(--space-2) 0 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--color-on-band);
+    }
+    .lead-facts .lead-fact-note {
+      margin-top: var(--space-1);
+      font-size: 13px;
+      color: var(--color-on-band-2);
+    }
+    .lead-try {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      font-family: var(--font-display);
+      font-size: 17px !important;
+      line-height: 1.4 !important;
+    }
+    .lead-after {
+      color: var(--color-on-band);
+      text-decoration: underline;
+      text-decoration-color: var(--color-band-rule);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+      transition: text-decoration-color var(--dur-state) var(--ease-out-quint);
+    }
+    .lead-after:hover {
+      color: var(--color-on-band);
+      text-decoration-color: var(--color-band-signal);
     }
 
     /* ── The list ──────────────────────────────────────────────────────── */
@@ -168,11 +303,21 @@
     }
     .read-row {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: var(--space-4);
       padding: var(--space-4) 0;
       border-top: 1px solid var(--color-rule);
       color: var(--color-ink);
+    }
+    .read-thumb {
+      flex: none;
+      width: 6rem;
+      background: var(--art-ground);
+    }
+    @media (max-width: 36rem) {
+      .read-thumb {
+        width: 4.5rem;
+      }
     }
     .read-row-main {
       flex: 1;
@@ -343,6 +488,17 @@
       line-height: 1.5;
       color: var(--color-ink-2);
       text-wrap: pretty;
+    }
+    .read-art {
+      display: flex;
+      justify-content: center;
+      height: clamp(10rem, 30vw, 15rem);
+      margin-top: var(--space-6);
+      background: var(--art-ground);
+    }
+    .read-art .art {
+      width: auto;
+      height: 100%;
     }
     .read-body {
       margin-top: var(--space-6);
@@ -566,13 +722,34 @@
             <svg class="icon icon-12 icon-left" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
             Settings
           </a>
-          <p class="meta lead-eyebrow" id="lead-eyebrow">Start here</p>
-          <h2 class="lead-title" id="lead-title">Why willpower runs out</h2>
-          <p class="lead-dek" id="lead-dek">Willpower is real, but it’s the weakest tool you have. What’s around you matters more.</p>
-          <div class="lead-actions">
-            <a class="btn btn-primary" id="lead-open" href="#read-why-willpower-runs-out">Read it</a>
-            <button type="button" class="btn btn-ghost" id="lead-random">Open one at random</button>
+          <div class="lead-grid">
+            <div class="lead-text">
+              <p class="meta lead-eyebrow" id="lead-eyebrow">Start here</p>
+              <h2 class="lead-title" id="lead-title">Why willpower runs out</h2>
+              <p class="lead-dek" id="lead-dek">Willpower is real, but it’s the weakest tool you have. What’s around you matters more.</p>
+              <div class="lead-actions">
+                <a class="btn btn-primary" id="lead-open" href="#read-why-willpower-runs-out">Read it</a>
+                <button type="button" class="btn btn-ghost" id="lead-random">Open one at random</button>
+              </div>
+            </div>
+            <div class="lead-art" id="lead-art" aria-hidden="true"></div>
           </div>
+          <dl class="lead-facts" id="lead-facts">
+            <div>
+              <dt class="meta">Topic</dt>
+              <dd id="fact-topic">Understanding it</dd>
+              <dd class="lead-fact-note" id="fact-topic-note">What’s happening, and why it’s hard.</dd>
+            </div>
+            <div>
+              <dt class="meta">One thing to try</dt>
+              <dd class="lead-try" id="fact-try"></dd>
+            </div>
+            <div>
+              <dt class="meta">After this</dt>
+              <dd><a class="lead-after" id="fact-after" href="#read-is-it-an-addiction">Is it an addiction?</a></dd>
+              <dd class="lead-fact-note tnum" id="fact-after-time"></dd>
+            </div>
+          </dl>
         </div>
       </section>
 
@@ -626,6 +803,7 @@
             <p class="meta read-eyebrow" id="read-eyebrow"></p>
             <h1 class="read-title" id="read-title" tabindex="-1"></h1>
             <p class="read-dek" id="read-dek"></p>
+            <div class="read-art" id="read-art" aria-hidden="true"></div>
             <div class="read-body" id="read-body"></div>
 
             <section class="try band-sheet" aria-labelledby="try-head">
@@ -669,6 +847,7 @@
   <p class="visually-hidden" id="announcer" role="status" aria-live="polite"></p>
 
   <script src="shared/library-reads.js"></script>
+  <script src="shared/library-art.js"></script>
   <script src="library.js"></script>
 </body>
 </html>

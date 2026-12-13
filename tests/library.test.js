@@ -125,6 +125,65 @@ test('the page ships in both builds, loads its words before itself, and isn’t 
   assert.match(read('options.html'), /href="library\.html"/, 'Settings links to the Library');
 });
 
+test('every read has its own drawing, and the shelf is there for when all are read', () => {
+  const A = require('../shared/library-art.js');
+  for (const r of L.READS) assert.ok(Array.isArray(A.ART[r.n]) && A.ART[r.n].length >= 3, `read ${r.n} has a drawing`);
+  assert.ok(Array.isArray(A.ART.shelf), 'the shelf is drawn');
+  const keys = Object.keys(A.ART);
+  const prints = keys.map((k) => JSON.stringify(A.ART[k]));
+  assert.equal(new Set(prints).size, keys.length, 'no two drawings are the same');
+});
+
+test('the drawings are pictures only, in the colours library.html defines', () => {
+  const A = require('../shared/library-art.js');
+  const html = read('library.html');
+  for (const c of A.COLOURS) {
+    assert.match(html, new RegExp(`\\.art \\.f-${c} \\{ fill: var\\(--art-${c}\\); \\}`), `f-${c} is styled`);
+    assert.match(html, new RegExp(`\\.art \\.s-${c} \\{ stroke: var\\(--art-${c}\\); \\}`), `s-${c} is styled`);
+    if (c !== 'ground') {
+      // the light set, the dark set by system and by choice, and the band
+      assert.ok((html.match(new RegExp(`--art-${c}: #[0-9a-f]{6};`, 'g')) || []).length >= 3, `--art-${c} has a light and a dark value`);
+    }
+  }
+  const allowed = new Set(['o', ...A.COLOURS.flatMap((c) => [`f-${c}`, `s-${c}`])]);
+  for (const [key, shapes] of Object.entries(A.ART)) {
+    for (const [tag, cls, attrs] of shapes) {
+      assert.ok(A.TAGS.includes(tag), `drawing ${key} uses <${tag}>`);
+      for (const c of cls.split(' ')) assert.ok(allowed.has(c), `drawing ${key} uses class ${c}`);
+      for (const name of Object.keys(attrs)) {
+        assert.doesNotMatch(name, /^on|href|style|fill$|stroke$/i, `drawing ${key} sets ${name}; colours come from classes`);
+      }
+    }
+  }
+  // draw() builds an <svg> out of the shapes, hidden from screen readers.
+  const made = [];
+  const doc = {
+    createElementNS: (ns, tag) => {
+      const node = { ns, tag, attrs: {}, kids: [], setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.kids.push(c); } };
+      made.push(node);
+      return node;
+    }
+  };
+  const svg = A.draw(doc, 4);
+  assert.equal(svg.tag, 'svg');
+  assert.equal(svg.ns, 'http://www.w3.org/2000/svg');
+  assert.equal(svg.attrs.viewBox, A.VIEW);
+  assert.equal(svg.attrs['aria-hidden'], 'true');
+  assert.equal(svg.kids.length, A.ART[4].length);
+  assert.equal(A.draw(doc, 99), null);
+});
+
+test('the page loads its drawings after its words and before itself', () => {
+  const html = read('library.html');
+  const words = html.indexOf('<script src="shared/library-reads.js"></script>');
+  const art = html.indexOf('<script src="shared/library-art.js"></script>');
+  const page = html.indexOf('<script src="library.js"></script>');
+  assert.ok(words !== -1 && art > words && page > art);
+  for (const id of ['lead-art', 'lead-facts', 'fact-topic', 'fact-try', 'fact-after', 'read-art']) {
+    assert.match(html, new RegExp(`id="${id}"`), `library.html has #${id}`);
+  }
+});
+
 test('the author’s lines are kept out of a store build until they’re written', () => {
   const js = read('library.js');
   assert.match(js, /installType === 'development'/);

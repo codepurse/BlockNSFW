@@ -1,0 +1,254 @@
+// shared/library-art.js
+// The Library's drawings: one small picture for each of the fifteen reads,
+// and the shelf for when every read is done. Flat shapes on a 240 x 160
+// grid, so the same drawing works as a list thumbnail, at the top of a read,
+// and large in the page's band.
+//
+// A shape is [tag, classes, attributes]. Classes name colours, never values:
+// f-<colour> fills, s-<colour> strokes, and o leaves a stroked shape unfilled.
+// The colours are --art-<colour> in library.html, with a light set, a dark
+// set, and the band's own set, so one drawing reads on all three grounds.
+// Pictures only: no text, no links, nothing that runs.
+//
+// Loaded as a classic <script> in pages and as a CommonJS module in tests.
+
+(function (root) {
+  'use strict';
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var VIEW = '0 0 240 160';
+  var COLOURS = ['ground', 'night', 'deep', 'mid', 'sage', 'sand', 'gold', 'paper', 'ink'];
+  var TAGS = ['path', 'rect', 'circle', 'ellipse'];
+
+  // A four-pointed star, the night sky's only shape.
+  function star(x, y, r) {
+    var k = r * 0.3;
+    return 'M' + x + ' ' + (y - r) + ' L' + (x + k) + ' ' + (y - k) + ' L' + (x + r) + ' ' + y +
+      ' L' + (x + k) + ' ' + (y + k) + ' L' + x + ' ' + (y + r) + ' L' + (x - k) + ' ' + (y + k) +
+      ' L' + (x - r) + ' ' + y + ' L' + (x - k) + ' ' + (y - k) + ' Z';
+  }
+
+  function floor(x1, x2) {
+    return ['path', 'o s-mid', { d: 'M' + x1 + ' 132 H' + x2, 'stroke-width': 3 }];
+  }
+
+  // 06: a month's page, the weekdays filled and the weekend left open.
+  function calendar() {
+    var shapes = [
+      ['rect', 'f-paper', { x: 54, y: 34, width: 132, height: 98, rx: 3 }],
+      ['rect', 'f-deep', { x: 54, y: 34, width: 132, height: 20, rx: 3 }],
+      ['rect', 'f-gold', { x: 78, y: 26, width: 6, height: 16, rx: 2 }],
+      ['rect', 'f-gold', { x: 156, y: 26, width: 6, height: 16, rx: 2 }]
+    ];
+    for (var row = 0; row < 4; row++) {
+      for (var col = 0; col < 5; col++) {
+        shapes.push(['rect', 'f-sage', { x: 64 + 16 * col, y: 64 + 16 * row, width: 12, height: 10, rx: 1.5 }]);
+      }
+    }
+    shapes.push(['rect', 'o s-gold', { x: 142, y: 61, width: 32, height: 62, rx: 2, 'stroke-width': 2, 'stroke-dasharray': '4 4' }]);
+    shapes.push(['circle', 'f-gold', { cx: 158, cy: 92, r: 6 }]);
+    return shapes;
+  }
+
+  // 07: five weeks of days. One went wrong; the ones after it still count.
+  function days() {
+    var shapes = [];
+    for (var k = 0; k < 35; k++) {
+      var x = 60 + 18 * (k % 7);
+      var y = 38 + 18 * Math.floor(k / 7);
+      if (k === 15) shapes.push(['rect', 'o s-gold', { x: x + 1, y: y + 1, width: 10, height: 10, rx: 1.5, 'stroke-width': 2.5 }]);
+      else if (k < 22) shapes.push(['rect', 'f-deep', { x: x, y: y, width: 12, height: 12, rx: 2 }]);
+      else shapes.push(['rect', 'o s-sage', { x: x + 1, y: y + 1, width: 10, height: 10, rx: 1.5, 'stroke-width': 2 }]);
+    }
+    return shapes;
+  }
+
+  var ART = {
+    // 01 Why willpower runs out: a gauge running low.
+    1: [
+      ['path', 'f-paper', { d: 'M56 124 A64 64 0 0 1 184 124 Z' }],
+      ['path', 'o s-gold', { d: 'M64 124 A56 56 0 0 1 71.5 96', 'stroke-width': 7 }],
+      ['path', 'o s-deep', { d: 'M56 124 A64 64 0 0 1 184 124', 'stroke-width': 6 }],
+      ['path', 'o s-deep', { d: 'M73 106.9 L65.5 104.2 M91.3 83 L86.7 76.5 M120 74 V66 M148.7 83 L153.3 76.5 M167 106.9 L174.5 104.2', 'stroke-width': 4 }],
+      ['path', 'o s-deep', { d: 'M120 124 L75 114.4', 'stroke-width': 5 }],
+      ['path', 'o s-deep', { d: 'M40 124 H200', 'stroke-width': 6 }],
+      ['circle', 'f-deep', { cx: 120, cy: 124, r: 9 }]
+    ],
+    // 02 Is it an addiction?: an open book with a question in it.
+    2: [
+      ['path', 'f-deep', { d: 'M38 60 V134 C70 128 100 128 120 138 C140 128 170 128 202 134 V60 Z' }],
+      ['path', 'f-paper', { d: 'M120 58 C100 46 72 46 46 52 V126 C72 120 100 120 120 130 Z' }],
+      ['path', 'f-paper', { d: 'M120 58 C140 46 168 46 194 52 V126 C168 120 140 120 120 130 Z' }],
+      ['path', 'o s-sage', { d: 'M120 60 V128', 'stroke-width': 2 }],
+      ['path', 'o s-sage', { d: 'M62 72 H104 M62 84 H100 M62 96 H104 M62 108 H94', 'stroke-width': 3 }],
+      ['path', 'o s-gold', { d: 'M144 80 C144 68 152 62 161 62 C171 62 177 70 175 78 C173 86 160 88 160 98', 'stroke-width': 6 }],
+      ['circle', 'f-gold', { cx: 160, cy: 111, r: 4.5 }]
+    ],
+    // 03 The flat weeks: a long low hill, a road over it, and the sun coming
+    // up at the end.
+    3: [
+      ['path', 'o s-paper', { d: 'M40 50 H112 M76 64 H160', 'stroke-width': 6 }],
+      ['circle', 'f-gold', { cx: 178, cy: 104, r: 20 }],
+      ['path', 'f-mid', { d: 'M26 134 C30 112 64 104 120 104 C176 104 210 112 214 134 Z' }],
+      ['path', 'f-sand', { d: 'M100 134 L117.5 104 H122.5 L144 134 Z' }],
+      floor(20, 220)
+    ],
+    // 04 If it's late and you're reading this: the window at night, the
+    // phone face down on the sill.
+    4: [
+      ['path', 'f-night s-sand', { d: 'M76 130 V70 A44 44 0 0 1 164 70 V130 Z', 'stroke-width': 4 }],
+      ['circle', 'f-gold', { cx: 138, cy: 56, r: 11 }],
+      ['circle', 'f-night', { cx: 143, cy: 51.5, r: 9.5 }],
+      ['path', 'f-sand', { d: star(96, 52, 6) }],
+      ['path', 'f-sand', { d: star(104, 110, 4) }],
+      ['path', 'f-sand', { d: star(150, 100, 4) }],
+      ['path', 'o s-sand', { d: 'M120 26 V130 M76 90 H164', 'stroke-width': 3 }],
+      ['rect', 'f-sand', { x: 64, y: 128, width: 112, height: 7, rx: 1.5 }],
+      ['path', 'f-gold', { d: 'M84 114 H98 L96 128 H86 Z' }],
+      ['path', 'f-sage', { d: 'M91 114 C85 108 83 100 85 93 C92 97 93 106 91 114 Z' }],
+      ['path', 'f-sage', { d: 'M91 114 C95 106 101 103 107 103 C106 110 99 114 91 114 Z' }],
+      ['rect', 'f-ink s-sand', { x: 134, y: 122.5, width: 24, height: 5.5, rx: 1.5, 'stroke-width': 1.5 }]
+    ],
+    // 05 Five things to do instead: five stones, stacked.
+    5: [
+      floor(44, 196),
+      ['ellipse', 'f-sand', { cx: 66, cy: 129, rx: 7, ry: 3.5 }],
+      ['ellipse', 'f-sage', { cx: 174, cy: 128.5, rx: 9, ry: 4 }],
+      ['ellipse', 'f-deep', { cx: 120, cy: 121, rx: 42, ry: 11 }],
+      ['ellipse', 'f-paper', { cx: 120, cy: 103, rx: 33, ry: 10 }],
+      ['ellipse', 'f-gold', { cx: 120, cy: 87, rx: 26, ry: 8.5 }],
+      ['ellipse', 'f-sand', { cx: 120, cy: 72, rx: 19, ry: 7.5 }],
+      ['ellipse', 'f-mid', { cx: 120, cy: 59, rx: 12, ry: 6.5 }]
+    ],
+    // 06 The empty weekend.
+    6: calendar(),
+    // 07 One slip is not the story.
+    7: days(),
+    // 08 Shame keeps the loop going: the loop, and the way out of it.
+    8: [
+      ['ellipse', 'o s-deep', { cx: 100, cy: 80, rx: 50, ry: 36, 'stroke-width': 12 }],
+      ['ellipse', 'o s-sage', { cx: 100, cy: 80, rx: 50, ry: 36, 'stroke-width': 2.5, 'stroke-dasharray': '2 9' }],
+      ['circle', 'f-gold', { cx: 100, cy: 44, r: 7 }],
+      ['path', 'o s-gold', { d: 'M158 80 H206', 'stroke-width': 4 }],
+      ['path', 'o s-gold', { d: 'M196 70 L207 80 L196 90', 'stroke-width': 4 }]
+    ],
+    // 09 Starting again without starting over: the stump keeps its rings,
+    // and something grows from it.
+    9: [
+      floor(40, 200),
+      ['path', 'f-gold', { d: 'M84 132 V100 H156 V132 Z' }],
+      ['path', 'o s-sand', { d: 'M98 110 V126 M114 112 V130 M140 108 V124', 'stroke-width': 2 }],
+      ['ellipse', 'f-sand', { cx: 120, cy: 100, rx: 36, ry: 10 }],
+      ['ellipse', 'o s-gold', { cx: 120, cy: 100, rx: 24, ry: 6.5, 'stroke-width': 2 }],
+      ['ellipse', 'o s-gold', { cx: 120, cy: 100, rx: 12, ry: 3.5, 'stroke-width': 2 }],
+      ['path', 'o s-mid', { d: 'M144 98 C146 84 148 74 152 64', 'stroke-width': 3.5 }],
+      ['path', 'f-sage', { d: 'M150 76 C138 74 132 64 134 56 C144 58 150 66 150 76 Z' }],
+      ['path', 'f-mid', { d: 'M152 66 C160 58 170 56 176 58 C174 68 164 72 152 66 Z' }]
+    ],
+    // 10 Telling someone you trust: two chairs, two cups, one lamp.
+    10: [
+      floor(36, 204),
+      ['path', 'o s-deep', { d: 'M120 20 V36', 'stroke-width': 2 }],
+      ['path', 'f-gold', { d: 'M106 46 C106 38 112 34 120 34 C128 34 134 38 134 46 Z' }],
+      ['circle', 'f-sand', { cx: 120, cy: 49, r: 3 }],
+      ['path', 'o s-deep', { d: 'M50 132 V82 M50 106 H88 V132', 'stroke-width': 6 }],
+      ['path', 'o s-deep', { d: 'M190 132 V82 M190 106 H152 V132', 'stroke-width': 6 }],
+      ['path', 'o s-gold', { d: 'M108 106 H132 M120 106 V132', 'stroke-width': 4 }],
+      ['rect', 'f-paper', { x: 110, y: 96, width: 8, height: 10, rx: 1.5 }],
+      ['rect', 'f-paper', { x: 122, y: 96, width: 8, height: 10, rx: 1.5 }],
+      ['path', 'o s-sage', { d: 'M114 90 C112 87 116 85 114 82 M126 90 C124 87 128 85 126 82', 'stroke-width': 2 }]
+    ],
+    // 11 If your partner found out: a broken bowl, mended where you can
+    // see it.
+    11: [
+      floor(40, 200),
+      ['rect', 'f-deep', { x: 104, y: 124, width: 32, height: 8, rx: 2 }],
+      ['path', 'f-deep', { d: 'M64 76 H176 C174 106 152 126 120 126 C88 126 66 106 64 76 Z' }],
+      ['ellipse', 'f-mid', { cx: 120, cy: 76, rx: 56, ry: 10 }],
+      ['path', 'o s-gold', { d: 'M88 86 L100 98 L94 110 L106 122 M100 98 L126 104 L138 94 L160 100', 'stroke-width': 3 }]
+    ],
+    // 12 For partners: a letter to hand to someone.
+    12: [
+      ['rect', 'f-deep', { x: 58, y: 72, width: 124, height: 62, rx: 3 }],
+      ['rect', 'f-paper', { x: 72, y: 36, width: 96, height: 74, rx: 2 }],
+      ['path', 'o s-sage', { d: 'M86 52 H152 M86 64 H156 M86 76 H144', 'stroke-width': 3 }],
+      ['path', 'f-sand', { d: 'M58 92 L120 120 L182 92 V134 H58 Z' }],
+      ['path', 'o s-gold', { d: 'M58 134 L106 106 M182 134 L134 106', 'stroke-width': 2 }],
+      ['circle', 'f-gold', { cx: 120, cy: 120, r: 7 }]
+    ],
+    // 13 If you're a teenager: a school bag with a sticker or two.
+    13: [
+      floor(40, 200),
+      ['path', 'o s-deep', { d: 'M110 46 C110 34 130 34 130 46', 'stroke-width': 4 }],
+      ['path', 'f-deep', { d: 'M86 132 V74 C86 56 100 44 120 44 C140 44 154 56 154 74 V132 Z' }],
+      ['path', 'o s-gold', { d: 'M154 82 C166 88 168 112 158 128', 'stroke-width': 4 }],
+      ['path', 'f-mid', { d: 'M96 132 V106 C96 100 100 96 106 96 H134 C140 96 144 100 144 106 V132 Z' }],
+      ['path', 'o s-sand', { d: 'M104 108 H136', 'stroke-width': 3 }],
+      ['circle', 'f-gold', { cx: 124, cy: 108, r: 3.5 }],
+      ['circle', 'f-gold', { cx: 136, cy: 66, r: 7 }],
+      ['path', 'f-sand', { d: star(104, 66, 7) }]
+    ],
+    // 14 If faith is part of your life: a candle, lit.
+    14: [
+      floor(40, 200),
+      ['ellipse', 'f-gold', { cx: 120, cy: 127, rx: 32, ry: 6 }],
+      ['rect', 'f-paper', { x: 107, y: 70, width: 26, height: 56, rx: 2 }],
+      ['path', 'f-sand', { d: 'M124 70 H130 V82 C130 85 124 85 124 82 Z' }],
+      ['path', 'o s-deep', { d: 'M120 70 V62', 'stroke-width': 2 }],
+      ['path', 'f-gold', { d: 'M120 36 C129 47 131 56 120 63 C109 56 111 47 120 36 Z' }],
+      ['path', 'f-sand', { d: 'M120 47 C124 52 125 57 120 60 C115 57 116 52 120 47 Z' }],
+      ['path', 'o s-gold', { d: 'M90 50 H80 M150 50 H160 M98 28 L92 22 M142 28 L148 22', 'stroke-width': 2.5 }]
+    ],
+    // 15 The evenings you get back: a lamp, a chair, a book.
+    15: [
+      floor(28, 212),
+      ['path', 'o s-deep', { d: 'M62 132 V60 M50 132 H74', 'stroke-width': 4 }],
+      ['path', 'f-gold', { d: 'M48 60 H76 L70 38 H54 Z' }],
+      ['path', 'o s-sand', { d: 'M84 70 L92 76 M84 54 H94', 'stroke-width': 2.5 }],
+      ['rect', 'f-deep', { x: 110, y: 66, width: 68, height: 50, rx: 8 }],
+      ['rect', 'f-mid', { x: 102, y: 100, width: 84, height: 22, rx: 4 }],
+      ['rect', 'f-deep', { x: 96, y: 90, width: 18, height: 36, rx: 6 }],
+      ['rect', 'f-deep', { x: 174, y: 90, width: 18, height: 36, rx: 6 }],
+      ['path', 'o s-deep', { d: 'M104 126 V132 M184 126 V132', 'stroke-width': 4 }],
+      ['path', 'f-paper', { d: 'M128 100 L142 95 L156 100 L142 104 Z' }]
+    ],
+    // Every read done: the shelf.
+    shelf: [
+      floor(36, 204),
+      ['rect', 'f-deep', { x: 52, y: 62, width: 16, height: 70, rx: 1.5 }],
+      ['rect', 'f-gold', { x: 70, y: 74, width: 12, height: 58, rx: 1.5 }],
+      ['rect', 'f-sage', { x: 84, y: 56, width: 18, height: 76, rx: 1.5 }],
+      ['rect', 'f-paper', { x: 104, y: 70, width: 14, height: 62, rx: 1.5 }],
+      ['rect', 'f-mid', { x: 120, y: 60, width: 16, height: 72, rx: 1.5 }],
+      ['rect', 'f-sand', { x: 138, y: 78, width: 12, height: 54, rx: 1.5 }],
+      ['path', 'f-deep', { d: 'M152 132 L170 70 L182 73.5 L164 135.5 Z' }],
+      ['path', 'f-gold', { d: 'M186 118 H202 L200 132 H188 Z' }],
+      ['path', 'f-sage', { d: 'M194 118 C188 112 186 104 188 97 C195 101 196 110 194 118 Z' }]
+    ]
+  };
+
+  // The drawing for a read (its number) or 'shelf', as an <svg>, or null.
+  function draw(doc, key) {
+    var shapes = ART[key];
+    if (!shapes) return null;
+    var svg = doc.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', VIEW);
+    svg.setAttribute('class', 'art');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    shapes.forEach(function (s) {
+      var node = doc.createElementNS(NS, s[0]);
+      node.setAttribute('class', s[1]);
+      Object.keys(s[2]).forEach(function (k) { node.setAttribute(k, String(s[2][k])); });
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
+  var exported = { ART: ART, VIEW: VIEW, COLOURS: COLOURS, TAGS: TAGS, draw: draw };
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = exported;
+  } else if (root) {
+    root.LibraryArt = exported;
+  }
+})(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this));

@@ -8,6 +8,7 @@
 
   const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
   const L = globalThis.LibraryReads;
+  const A = globalThis.LibraryArt;
   const $ = (id) => document.getElementById(id);
 
   const KEY = 'pblocker_library';   // { read: { n: ms } }
@@ -67,6 +68,24 @@
   const hrefOf = (r) => `#read-${r.slug}`;
   const timeOf = (r) => `${L.minutes(r)} min`;
 
+  // A read's drawing (or 'shelf') in a box, redrawn only when it changes.
+  function setArt(box, key) {
+    if (box.dataset.art === String(key)) return;
+    box.textContent = '';
+    const svg = A ? A.draw(document, key) : null;
+    if (svg) box.appendChild(svg);
+    box.dataset.art = String(key);
+  }
+
+  // The next read not yet read after this one, in order; else simply the next.
+  function afterOf(r) {
+    for (let i = 1; i < TOTAL; i++) {
+      const x = L.byN((r.n - 1 + i) % TOTAL + 1);
+      if (!isRead(x)) return x;
+    }
+    return L.byN(r.n % TOTAL + 1);
+  }
+
   function announce(text) {
     const box = $('announcer');
     box.textContent = '';
@@ -93,6 +112,8 @@
     const next = L.READS.find((r) => !isRead(r));
     const open = $('lead-open');
     const random = $('lead-random');
+    setArt($('lead-art'), next ? next.n : 'shelf');
+    $('lead-facts').hidden = !next;
     if (!next) {
       $('lead-eyebrow').textContent = `All ${TOTAL} read`;
       $('lead-title').textContent = 'Read one again';
@@ -107,6 +128,20 @@
     $('lead-dek').textContent = next.dek;
     open.href = hrefOf(next);
     random.textContent = 'Open one at random';
+    renderFacts(next);
+  }
+
+  // Under the band: the read's topic, its one thing to try, and what follows.
+  function renderFacts(r) {
+    const topic = L.topic(r.topic);
+    $('fact-topic').textContent = topic ? topic.name : '';
+    $('fact-topic-note').textContent = topic ? topic.about : '';
+    $('fact-try').textContent = r.tryThis;
+    const after = afterOf(r);
+    const link = $('fact-after');
+    link.href = hrefOf(after);
+    link.textContent = after.title;
+    $('fact-after-time').textContent = `${pad(after.n)} · ${timeOf(after)}`;
   }
 
   function renderTopics() {
@@ -154,11 +189,14 @@
         const li = el('li');
         const a = el('a', 'read-row');
         a.href = hrefOf(r);
+        const thumb = el('span', 'read-thumb');
+        const svg = A ? A.draw(document, r.n) : null;
+        if (svg) thumb.appendChild(svg);
         const main = el('span', 'read-row-main');
         main.append(el('span', 'read-row-title', r.title), el('span', 'read-row-dek', r.dek));
         const done = isRead(r);
         const st = el('span', `meta tnum read-row-state${done ? ' is-read' : ''}`, done ? 'Read' : timeOf(r));
-        a.append(main, st);
+        a.append(thumb, main, st);
         li.appendChild(a);
         list.appendChild(li);
       });
@@ -298,6 +336,7 @@
     $('read-eyebrow').textContent = `${topic ? topic.name : ''} · ${timeOf(r)} read`;
     $('read-title').textContent = r.title;
     $('read-dek').textContent = r.dek;
+    setArt($('read-art'), r.n);
     renderBody(r);
     renderTry(r);
     renderFurther(r);

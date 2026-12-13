@@ -17,7 +17,11 @@ All notable project changes should be documented here going forward.
   (`pblocker_library`). The words are in `shared/library-reads.js`; the
   author's own lines in each read show as bracketed prompts in a
   development install and are left out of a store build until written, as
-  on the path.
+  on the path. Each read has its own small flat drawing
+  (`shared/library-art.js`: SVG shapes coloured from the theme, no images
+  or fetches), shown beside it in the list, under its title and on the
+  band at the top, which also names the read's topic, one thing to try
+  and the read after it.
 - **The popup and Settings say while an older model is checking
   pictures.** Wingman N017, the default image model, downloads (about
   39 MB) the first time the AI image blocker checks a picture. Until it
