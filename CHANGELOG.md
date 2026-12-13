@@ -50,6 +50,29 @@ All notable project changes should be documented here going forward.
   screenshot all say $3.99. Blocking stays free for everyone; this only
   changes what Supporter costs.
 
+### Fixed
+
+- **25 ordinary sites are no longer blocked.** A September review of the
+  text model's training pages found non-adult sites in `data/HOSTS.txt`,
+  most of them from the February 2026 bulk import, and since 1.8.0's
+  network rules they were blocked outright for everyone: hamilton.ca
+  (City of Hamilton), segob.gob.mx (Mexico's interior ministry, with the
+  Official Gazette), ifmo.ru (ITMO University, with light. and limtu.),
+  news.ebc.net.tw, wnoz.de, showtv.com.tr, szinhaz.hu,
+  ultimateclassicrock.com, perezhilton.com, 4gamers.com.tw, filmweb.pl,
+  spokeo.pl, funpic.hu, rosalieeve.pl, medanestesia.ru,
+  foreverliving.com, letto.by, gogps.me, rybalka-opt.ru, sdt.ru,
+  propan.ru, friendscookbook.com, ucsol.ru, hit.ua and yourdesires.ru.
+  The 53 lines are gone from `data/HOSTS.txt`, the sites are in
+  `data/WHITELIST.txt` so curation never proposes them again, and
+  `blocklist.json` and `rules/blocklist-rules.json` are regenerated (27
+  names and 25 rule domains left, nothing added). Still blocked on
+  purpose: ok.ru, and five domains whose names or history make them
+  likely to turn adult again (hentai987.com, elbrasombre.com,
+  cherrynudes.com, entensity.net, vapornosotras.es). Checked in real
+  Chrome with the pages answered locally: blocked before, open after,
+  ok.ru still blocked.
+
 ## [2.0.12] - 2026-12-12
 
 ### Changed

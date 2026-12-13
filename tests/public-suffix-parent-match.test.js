@@ -125,8 +125,10 @@ test('every intentional wholesale block really is a public suffix', () => {
 test('the blocklist gains no new public suffixes unnoticed', () => {
   // A curation guard. If HOSTS.txt picks up a namespace, this names it so the
   // decision is made deliberately — block it wholesale by adding it to
-  // BLOCKED_PUBLIC_SUFFIXES, or drop it from the list.
-  assert.deepEqual([...droppedSuffixes].sort(), ['blogspot.com', 'gob.mx'],
+  // BLOCKED_PUBLIC_SUFFIXES, or drop it from the list. gob.mx was dropped from
+  // data/HOSTS.txt on 2026-12-13 ("held by mistake" reports); its listed
+  // subdomains stay.
+  assert.deepEqual([...droppedSuffixes].sort(), ['blogspot.com'],
     'the set of public suffixes in the blocklist changed. Each one blocks an ' +
     'entire namespace via parent matching, so decide deliberately: remove it ' +
     'from data/HOSTS.txt, or add it to BLOCKED_PUBLIC_SUFFIXES in ' +
