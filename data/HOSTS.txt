@@ -237784,3 +237784,22 @@
 
 # Auto-curated by ML pipeline on 2026-12-06 05:23 UTC
 0.0.0.0 tudopornicolau.online
+
+# Added from a user report on 2026-12-13: cloud browsers and web proxies.
+# A cloud browser (browser.lol) streams a whole browser running on someone
+# else's computer into the tab, so nothing on this computer can see or block
+# what it opens there; a web proxy shows any site under its own address.
+# Either one opens every site on this list. Only sites checked to be a live
+# proxy or cloud browser are here. browserling.com is a cross-browser testing
+# tool whose free plan is a virtual browser.
+0.0.0.0 browser.lol
+0.0.0.0 browserling.com
+0.0.0.0 croxyproxy.net
+0.0.0.0 croxy.network
+0.0.0.0 croxy.org
+0.0.0.0 proxysite.one
+0.0.0.0 proxyorb.com
+0.0.0.0 trickybird.com
+0.0.0.0 unblock-websites.com
+0.0.0.0 weboproxy.com
+0.0.0.0 youtubeunblocked.live

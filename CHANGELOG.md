@@ -98,6 +98,21 @@ All notable project changes should be documented here going forward.
   cherrynudes.com, entensity.net, vapornosotras.es). Checked in real
   Chrome with the pages answered locally: blocked before, open after,
   ok.ru still blocked.
+- **Cloud browsers and web proxies opened every blocked site.** Reported
+  by email: browser.lol runs a whole browser on someone else's computer and
+  streams it into the tab, so nothing on this computer can see what it
+  opens there. A web proxy shows any site under its own address, which no
+  list has heard of. Some proxies were already on `data/HOSTS.txt`
+  (CroxyProxy's main domains, ProxySite, KProxy, 4everproxy, Proxyium);
+  11 more are added, each checked to be a live proxy or cloud browser:
+  browser.lol, browserling.com, croxyproxy.net, croxy.network, croxy.org,
+  proxysite.one, proxyorb.com, trickybird.com, unblock-websites.com,
+  weboproxy.com and youtubeunblocked.live. browserling.com is a
+  cross-browser testing tool whose free plan is a virtual browser, so web
+  developers lose it too. Paid and sign-up services (BrowserStack,
+  LambdaTest, Kasm, Hyperbeam's developer API) are left open. Existing
+  installs pick the sites up with the list download, within 12 hours of
+  the push.
 
 ## [2.0.12] - 2026-12-12
 
