@@ -61,7 +61,10 @@ All notable project changes should be documented here going forward.
   Supporter is asked once per milestone; *Not now* keeps it quiet until
   the next. The line never shows during Storm Mode or risk hours, goes
   once the note is opened, and can be turned off in Settings ›
-  Customization › Achievements. Statistics links to the page. The count
+  Customization › Achievements. Statistics links to the page, and so does
+  an Achievements entry in the Settings sidebar, straight under the
+  sections: how many of the nine, and the next one
+  (`Achievements.sidebarWords`). The count
   comes from the long record (`shared/milestones.js`). The background
   writes days older than 300 down as a running tally
   (`pblocker_kept_tally`), so the count outlives the record's 400 days.

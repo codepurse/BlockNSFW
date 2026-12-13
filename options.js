@@ -4330,9 +4330,39 @@ function initMilestonesSwitch() {
   });
 }
 
+// The sidebar's Achievements entry (shared/achievements.js): how many of the
+// nine, and the next one. Asks the background, which keeps the record
+// current; without an answer, reads it here.
+async function initAchievementsEntry() {
+  const A = self.Achievements;
+  const M = self.Milestones;
+  const countEl = $('achievements-entry-count');
+  const lineEl = $('achievements-entry-line');
+  if (!A || !M || !countEl || !lineEl) return;
+  let progress = null;
+  try {
+    const r = await browserAPI.runtime.sendMessage({ type: 'achievements_refresh' });
+    if (r && r.ok && r.result) progress = { reached: r.result.reached, kept: r.result.kept };
+  } catch (_) {}
+  if (!progress) {
+    try {
+      const now = Date.now();
+      const data = await M.read((keys) => browserAPI.storage.local.get(keys), self.Ledger, self.Moments, self.Gateways, now);
+      const pic = M.picture(data.tally, data.daysOf, data.firstSeen, data.runStart, now);
+      progress = { reached: Object.keys(pic.reached), kept: pic.n };
+    } catch (_) {
+      return;
+    }
+  }
+  const words = A.sidebarWords(progress.reached, progress.kept);
+  countEl.textContent = words.count;
+  lineEl.textContent = words.line;
+}
+
 async function init() {
   setupColorSchemePicker();
   initMilestonesSwitch();
+  initAchievementsEntry();
   setupChristmasSwitch();
   // Before the first render, so the boxes never show an unmigrated list.
   await migrateCommentSyntaxOnce();

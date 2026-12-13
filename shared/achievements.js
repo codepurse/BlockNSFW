@@ -411,6 +411,27 @@
     return st.shields + ' of ' + p.shields + ' ready';
   }
 
+  // Settings' sidebar: how many of the nine, and the next one.
+  // { count: '5 of 9', line: 'Next: Focus schedules, in 27 kept days.' }
+  function sidebarWords(reached, kept) {
+    var have = reachedSteps(reached).filter(function (n) { return STEPS.indexOf(n) !== -1; });
+    var n = count(kept);
+    var next = null;
+    for (var i = 0; i < LADDER.length; i++) {
+      if (have.indexOf(LADDER[i].at) === -1) { next = LADDER[i]; break; }
+    }
+    var line;
+    if (!next) {
+      line = 'All nine are yours. ' + n.toLocaleString('en-GB') + ' kept days, and counting.';
+    } else {
+      var left = Math.max(1, next.at - n);
+      var what = next.later ? next.name : next.reward;
+      line = (have.length ? 'Next: ' : 'The first: ') + what + ', in ' +
+        (left === 1 ? 'one kept day.' : left + ' kept days.');
+    }
+    return { count: have.length + ' of ' + LADDER.length, line: line };
+  }
+
   var exported = {
     KEY: KEY,
     GOALS_KEY: GOALS_KEY,
@@ -441,7 +462,8 @@
     capsuleChoices: capsuleChoices,
     capsuleOpen: capsuleOpen,
     eyebrow: eyebrow,
-    shieldWords: shieldWords
+    shieldWords: shieldWords,
+    sidebarWords: sidebarWords
   };
 
   if (typeof module !== 'undefined' && module.exports) {

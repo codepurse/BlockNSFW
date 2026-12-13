@@ -265,7 +265,8 @@ test('the pages load what they use, and both builds copy them', () => {
     'focus-held.html': ['shared/focus.js', 'focus-held.js'],
     'capsule.html': ['shared/supporter.js', 'shared/milestones.js', 'shared/achievements.js', 'shared/sound-store.js', 'extras/extras.js', 'extras/rewards.js', 'capsule.js'],
     'milestone.html': ['shared/milestones.js', 'shared/achievements.js', 'extras/rewards.js', 'milestone.js'],
-    'popup.html': ['shared/achievements.js', 'shared/focus.js', 'extras/rewards.js', 'popup.js']
+    'popup.html': ['shared/achievements.js', 'shared/focus.js', 'extras/rewards.js', 'popup.js'],
+    'options.html': ['shared/milestones.js', 'shared/achievements.js', 'options.js']
   };
   for (const [page, scripts] of Object.entries(uses)) {
     const html = read(page);
@@ -284,6 +285,25 @@ test('the pages load what they use, and both builds copy them', () => {
     assert.match(popup, new RegExp(`id="${id}"`), `popup #${id}`);
   }
   assert.match(popup, /href="options\.html\?from=achievements#supporter"/);
+});
+
+test('Settings’ sidebar has Achievements: how many of the nine, and the next', () => {
+  assert.deepEqual(A.sidebarWords([], 0), { count: '0 of 9', line: 'The first: Run shield, in one kept day.' });
+  assert.deepEqual(A.sidebarWords([1], 1), { count: '1 of 9', line: 'Next: Focus sessions, in 2 kept days.' });
+  assert.deepEqual(A.sidebarWords(['1', '3', '7', '14', '30'], 33), { count: '5 of 9', line: 'Next: Focus schedules, in 27 kept days.' });
+  // A step whose reward comes later is named by itself.
+  assert.deepEqual(A.sidebarWords([1, 3, 7, 14, 30, 60], 61), { count: '6 of 9', line: 'Next: Ninety days, in 29 kept days.' });
+  // Past the ladder, every 365 still counts as reached, but the count is of the nine.
+  assert.deepEqual(A.sidebarWords([1, 3, 7, 14, 30, 60, 90, 180, 365, 730], 800), { count: '9 of 9', line: 'All nine are yours. 800 kept days, and counting.' });
+  const html = read('options.html');
+  const sidebar = html.slice(html.indexOf('<aside class="sidebar">'), html.indexOf('</aside>'));
+  assert.match(sidebar, /<a class="library-entry achievements-entry" href="milestone\.html" id="achievements-entry">/);
+  for (const id of ['achievements-entry-count', 'achievements-entry-line']) assert.match(sidebar, new RegExp(`id="${id}"`));
+  assert.ok(sidebar.indexOf("</nav>") < sidebar.indexOf("id=\"achievements-entry\"") && sidebar.indexOf("id=\"achievements-entry\"") < sidebar.indexOf("id=\"stories-shelf\""), "under the sections, above the stories");
+  const js = read('options.js');
+  assert.match(js, /async function initAchievementsEntry\(\)/);
+  assert.match(js, /initMilestonesSwitch\(\);\s*initAchievementsEntry\(\);/);
+  assert.match(js, /A\.sidebarWords\(/);
 });
 
 test('the held page never carries the address in its URL', () => {
