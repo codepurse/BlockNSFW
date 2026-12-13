@@ -237803,3 +237803,10 @@
 0.0.0.0 unblock-websites.com
 0.0.0.0 weboproxy.com
 0.0.0.0 youtubeunblocked.live
+
+# Auto-curated by ML pipeline on 2026-12-13 11:14 UTC
+0.0.0.0 spornadike-ai.com
+0.0.0.0 spornadike.live
+0.0.0.0 xnxx-app.en.softonic.com
+0.0.0.0 xnxx-video-player-all-format.de.softonic.com
+0.0.0.0 xnxx-video-player-all-format.en.softonic.com
