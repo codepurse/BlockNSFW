@@ -1511,6 +1511,7 @@
     html[data-letter-back-read] #letter-back-card > :not(.welcome-strip),
     html[data-holiday-read] #holiday-card > :not(.welcome-strip),
     html[data-pass-read] #pass-card > :not(.welcome-strip),
+    html[data-story-read] #story-card > :not(.welcome-strip),
     html[data-dev-message-read] #dev-message-card > :not(.welcome-strip),
     html[data-whats-new-read] #whats-new-card > :not(.welcome-strip) {
       display: none;
@@ -1519,6 +1520,7 @@
     html[data-letter-back-read] #letter-back-card > .welcome-strip,
     html[data-holiday-read] #holiday-card > .welcome-strip,
     html[data-pass-read] #pass-card > .welcome-strip,
+    html[data-story-read] #story-card > .welcome-strip,
     html[data-dev-message-read] #dev-message-card > .welcome-strip,
     html[data-whats-new-read] #whats-new-card > .welcome-strip {
       display: flex;
@@ -1687,7 +1689,8 @@
        here, so each gap holds whichever cards are showing. */
     #dev-message-card + #letter-back-card,
     #letter-back-card + #holiday-card,
-    #holiday-card + #release-card {
+    #holiday-card + #story-card,
+    #story-card + #release-card {
       margin-top: var(--space-4);
     }
     #whats-new-card {
@@ -2112,6 +2115,144 @@
     }
     @media (max-width: 640px) {
       #pass-card {
+        padding: var(--space-5);
+      }
+    }
+
+    /* Your story: an ask for how BlockNSFW has helped, to share on the
+       website. It sits on paper, not ink, as the one card here that asks the
+       reader to write: the ask and the email on the left, and three questions
+       to start from in hairline rows on the right, which go under the words
+       when the card is narrow. options-layout.js folds it. */
+    #story-card {
+      padding: 30px 32px 28px;
+      border: 1px solid var(--color-rule);
+      container-type: inline-size;
+    }
+    html[data-story-read] #story-card {
+      padding: 14px var(--space-5);
+    }
+    #story-card .welcome-strip-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .story-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      column-gap: 48px;
+      align-items: center;
+      padding-right: var(--space-5);
+    }
+    .story-kicker .story-name {
+      color: var(--color-brass);
+    }
+    .story-title {
+      margin-top: var(--space-3);
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 400;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--color-ink);
+      text-wrap: balance;
+    }
+    .story-title em {
+      font-style: italic;
+    }
+    .story-title:focus {
+      outline: none;
+    }
+    .story-lede {
+      margin-top: var(--space-3);
+      max-width: 34rem;
+      font-size: 14px;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .story-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 16px;
+      row-gap: var(--space-2);
+      margin-top: var(--space-4);
+    }
+    .story-actions .btn {
+      min-height: 36px;
+      padding-inline: var(--space-4);
+      font-size: 14px;
+    }
+    .story-address {
+      letter-spacing: 0.06em;
+      text-transform: none;
+    }
+    .story-terms {
+      margin-top: var(--space-3);
+      max-width: 34rem;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--color-ink-3);
+      text-wrap: pretty;
+    }
+    .story-questions-head {
+      padding-bottom: 10px;
+    }
+    .story-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--color-rule);
+    }
+    .story-q {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      padding: 11px 0 12px;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .story-q-index {
+      grid-row: span 2;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 22px;
+      color: var(--color-brass);
+    }
+    .story-q-label {
+      font-family: var(--font-display);
+      font-size: 17px;
+      line-height: 22px;
+      color: var(--color-ink);
+    }
+    .story-q-text {
+      margin-top: 2px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--color-ink-2);
+    }
+    .story-ways {
+      margin-top: 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--color-ink-3);
+      text-wrap: pretty;
+    }
+    .story-dismiss {
+      position: absolute;
+      top: var(--space-2);
+      right: var(--space-2);
+      z-index: 1;
+    }
+    /* Too narrow for the questions beside the words: they go under them. */
+    @container (max-width: 44rem) {
+      .story-band {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-5);
+        padding-right: 0;
+      }
+    }
+    @media (max-width: 640px) {
+      #story-card {
         padding: var(--space-5);
       }
     }
@@ -4335,6 +4476,46 @@
             </div>
           </div>
           <button type="button" class="icon-btn holiday-dismiss" data-welcome="ack" aria-label="Hide this message">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+          </button>
+        </div>
+
+        <!-- Your story: an ask for how BlockNSFW has helped, by email, to share
+             on the BlockNSFW website. A video is welcome and so is writing; no
+             name or face is needed. Nothing goes up without the writer's yes,
+             and nothing is promised in return. The button opens an email with
+             the three questions already in it. It sits on paper, not ink: the
+             one card here that asks the reader to write. Its × folds it for
+             good (options-layout.js). -->
+        <div class="welcome-card band-sheet" id="story-card">
+          <button type="button" class="welcome-strip" data-welcome="open">
+            <span class="welcome-strip-title">Your story</span>
+            <span class="welcome-strip-meta">has BlockNSFW helped you? tell me how · video or words · anonymous is fine</span>
+            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
+          </button>
+          <div class="story-band">
+            <div class="story-text">
+              <p class="meta story-kicker"><span class="story-name">Your story</span> · for the BlockNSFW website</p>
+              <h3 class="story-title" data-welcome="heading" tabindex="-1">Has BlockNSFW helped you? <em>Tell me how.</em></h3>
+              <p class="story-lede">People deciding whether to try BlockNSFW trust someone who uses it more than anything I could write. If it has helped you, I’d love to hear how, in your own words. With your OK, I’ll share it on the BlockNSFW website.</p>
+              <p class="story-lede">A short video would mean the world to me, but writing is just as welcome. You can stay anonymous: no name and no face, just your voice or your words.</p>
+              <div class="story-actions">
+                <a class="btn btn-primary btn-sm" id="story-email" href="mailto:blocknsfw@monolab.dev?subject=My%20story&amp;body=Hi%20Alfon%2C%0A%0A1.%20What%20was%20going%20on%20before%20I%20installed%20BlockNSFW%3A%0A%0A%0A2.%20A%20time%20it%20made%20a%20difference%2C%20and%20what%20happened%3A%0A%0A%0A3.%20What%E2%80%99s%20different%20now%3A%0A%0A%0AA%20video%3F%20Attach%20it%2C%20or%20paste%20a%20Google%20Drive%20or%20WeTransfer%20link%20here%3A%0A%0ASign%20it%20as%20(Anonymous%2C%20or%20a%20first%20name)%3A%0A">Email me your story</a>
+                <span class="meta story-address">blocknsfw@monolab.dev</span>
+              </div>
+              <p class="story-terms">Nothing goes up until you’ve seen it and said yes. Videos only from people 18 and over. A big video? Send a Google Drive or WeTransfer link.</p>
+            </div>
+            <div class="story-questions">
+              <p class="meta story-questions-head">Three questions to start from</p>
+              <ol class="story-list">
+                <li class="story-q"><span class="story-q-index tnum" aria-hidden="true">01</span><span class="story-q-label">Before</span><span class="story-q-text">What was going on before you installed it?</span></li>
+                <li class="story-q"><span class="story-q-index tnum" aria-hidden="true">02</span><span class="story-q-label">The moment</span><span class="story-q-text">Was there a time it made a difference? What happened?</span></li>
+                <li class="story-q"><span class="story-q-index tnum" aria-hidden="true">03</span><span class="story-q-label">Now</span><span class="story-q-text">What’s different now?</span></li>
+              </ol>
+              <p class="story-ways">Film just your voice, your hands or your screen, or your face if you like. Or simply write.</p>
+            </div>
+          </div>
+          <button type="button" class="icon-btn story-dismiss" data-welcome="ack" aria-label="Hide this message">
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
           </button>
         </div>

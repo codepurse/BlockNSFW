@@ -91,6 +91,18 @@ All notable project changes should be documented here going forward.
   reason a download failed. The popup asks only while the AI image blocker
   is on, and no verdict changes. Checked in real Chrome and Firefox against
   a local server that holds the download and then refuses it.
+- **Your story, on Welcome.** A card after the Christmas note
+  (`#story-card`) asks how BlockNSFW has helped, to share on the BlockNSFW
+  website with the writer's OK. A short video is welcome and so is
+  writing, and nobody has to give a name or show a face. *Email me your
+  story* opens an email to blocknsfw@monolab.dev with three questions
+  already in it (before, a time it made a difference, what's different
+  now), and the same three sit beside the ask. It says that nothing goes
+  up without a yes, that videos come only from people 18 and over, and to
+  send a big video as a Google Drive or WeTransfer link. Nothing is
+  promised in return. Its × folds it to one line for good
+  (`pblocker_story_ask_read`); the line opens it again. Nothing is fetched
+  or sent until the reader sends the email themselves.
 
 ### Changed
 

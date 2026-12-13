@@ -44,7 +44,7 @@ function load({ version = '1.8.0', stored = {}, now = null } = {}) {
     hasAttribute: (n) => n in attrs
   };
   const store = Object.assign({}, stored);
-  const cards = { 'release-card': card(), 'letter-back-card': card(), 'holiday-card': card(), 'pass-card': card(), 'dev-message-card': card(), 'whats-new-card': card() };
+  const cards = { 'release-card': card(), 'letter-back-card': card(), 'holiday-card': card(), 'story-card': card(), 'pass-card': card(), 'dev-message-card': card(), 'whats-new-card': card() };
   const meta = element();
   // Attributes as they stood once the <head> script had run, before any
   // listener: what the first paint sees.
@@ -118,11 +118,88 @@ test('the banner opens on every visit, whatever an earlier build stored', () => 
   assert.ok(!('data-dev-message-read' in atFirstPaint));
 });
 
-test('Warden leads Welcome, then the letter back, the Christmas note, the 2.0 card, Pass It On and What’s New', () => {
+test('Warden leads Welcome, then the letter back, the Christmas note, Your story, the 2.0 card, Pass It On and What’s New', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   const section = html.slice(html.indexOf('id="section-welcome"'), html.indexOf('id="section-protection"'));
   const order = [...section.matchAll(/<div class="welcome-card[^"]*" id="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['dev-message-card', 'letter-back-card', 'holiday-card', 'release-card', 'pass-card', 'whats-new-card']);
+  assert.deepEqual(order, ['dev-message-card', 'letter-back-card', 'holiday-card', 'story-card', 'release-card', 'pass-card', 'whats-new-card']);
+});
+
+// Your story: an ask for how BlockNSFW has helped, by email, to share on the
+// BlockNSFW website, as a video or in writing, and anonymous if they like.
+function storyCard() {
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  const start = html.indexOf('<div class="welcome-card band-sheet" id="story-card">');
+  assert.ok(start > 0, 'Your story is in Welcome, on paper');
+  return html.slice(start, html.indexOf('id="release-card"', start)).replace(/<!--[\s\S]*?-->/g, '');
+}
+
+test('Your story shows in full from the first visit; its × folds it for good, and its strip opens it again', () => {
+  const first = load();
+  assert.ok(!('data-story-read' in first.atFirstPaint), 'open by default');
+  first.cards['story-card'].parts['[data-welcome="ack"]'].click();
+  assert.ok('data-story-read' in first.attrs);
+  assert.equal(first.store.pblocker_story_ask_read, '1');
+  assert.ok(first.cards['story-card'].parts['[data-welcome="open"]'].focused);
+  const later = load({ version: '2.1.0', stored: first.store });
+  assert.ok('data-story-read' in later.atFirstPaint, 'still folded on a later version');
+  later.cards['story-card'].parts['[data-welcome="open"]'].click();
+  assert.ok(!('data-story-read' in later.attrs));
+  assert.ok(later.cards['story-card'].parts['[data-welcome="heading"]'].focused);
+  assert.equal(later.store.pblocker_story_ask_read, '1', 'opening it is for that visit only');
+});
+
+test('Your story asks how it helped, welcomes video or words, and lets the writer stay anonymous', () => {
+  const card = storyCard();
+  assert.match(card, /<h3 class="story-title" data-welcome="heading" tabindex="-1">Has BlockNSFW helped you\? <em>Tell me how\.<\/em><\/h3>/);
+  assert.match(card, /With your OK, I’ll share it on the BlockNSFW website\./);
+  assert.match(card, /A short video would mean the world to me, but writing is just as welcome\./);
+  assert.match(card, /You can stay anonymous: no name and no face, just your voice or your words\./);
+  assert.match(card, /Film just your voice, your hands or your screen, or your face if you like\. Or simply write\./);
+  assert.match(card, /Nothing goes up until you’ve seen it and said yes\./);
+  assert.match(card, /Videos only from people 18 and over\./);
+  assert.match(card, /Send a Google Drive or WeTransfer link\./, 'a phone video is too big for most email');
+  assert.match(card, /has BlockNSFW helped you\? tell me how · video or words · anonymous is fine/, 'the folded strip says it too');
+  // Asked plainly: nothing is promised for a story.
+  const text = card.replace(/<[^>]+>/g, ' ');
+  assert.ok(!/\b(win|winner|prize|giveaway|reward|free month|gift|code|discount|Supporter|Lifetime)\b/i.test(text), 'no prize, no reward');
+  // It doesn't assume recovery: parents and students read Welcome too.
+  assert.ok(!/\b(porn|addiction|addict|relapse|clean|sober)\b/i.test(text));
+});
+
+test('Your story’s button opens an email to the maker with the card’s three questions in it', () => {
+  const card = storyCard();
+  const a = card.match(/<a class="btn btn-primary btn-sm" id="story-email" href="([^"]+)">Email me your story<\/a>/);
+  assert.ok(a, 'the email button');
+  const href = a[1].replace(/&amp;/g, '&');
+  const url = new URL(href);
+  assert.equal(url.protocol, 'mailto:');
+  assert.equal(url.pathname, 'blocknsfw@monolab.dev');
+  assert.match(card, /<span class="meta story-address">blocknsfw@monolab\.dev<\/span>/, 'the address is written out for webmail users');
+  const params = new URLSearchParams(href.slice(href.indexOf('?') + 1).replace(/\+/g, '%2B'));
+  assert.equal(params.get('subject'), 'My story');
+  const body = params.get('body');
+  const questions = [...card.matchAll(/<span class="story-q-text">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(questions, [
+    'What was going on before you installed it?',
+    'Was there a time it made a difference? What happened?',
+    'What’s different now?'
+  ]);
+  assert.deepEqual([...card.matchAll(/<span class="story-q-index tnum" aria-hidden="true">(\d+)<\/span>/g)].map((m) => m[1]), ['01', '02', '03']);
+  // The email asks the same three, in order, in the writer's own voice.
+  const before = body.indexOf('1. What was going on before I installed BlockNSFW:');
+  const moment = body.indexOf('2. A time it made a difference, and what happened:');
+  const now = body.indexOf('3. What’s different now:');
+  assert.ok(before >= 0 && moment > before && now > moment, body);
+  assert.match(body, /A video\? Attach it, or paste a Google Drive or WeTransfer link here:/);
+  assert.match(body, /Sign it as \(Anonymous, or a first name\):/);
+});
+
+test('Your story folds like the other cards and keeps the band gap', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  assert.match(html, /html\[data-story-read\] #story-card > :not\(\.welcome-strip\),/);
+  assert.match(html, /html\[data-story-read\] #story-card > \.welcome-strip,/);
+  assert.match(html, /html\[data-story-read\] #story-card \{\s*padding: 14px var\(--space-5\);/);
 });
 
 // The letter back: December 2026, from the maker, to everyone who wrote after
@@ -196,7 +273,7 @@ test('the bands under Warden keep the band gap, whichever of them are in their d
   assert.match(html, /html\[data-letter-back-gone\] #letter-back-card,\s*html\[data-holiday-gone\] #holiday-card \{\s*display: none;/);
   // A hidden card still counts as the sibling, so the chain holds the gap
   // under Warden when the letter back, the note, or both are out of days.
-  assert.match(html, /#dev-message-card \+ #letter-back-card,\s*#letter-back-card \+ #holiday-card,\s*#holiday-card \+ #release-card \{\s*margin-top: var\(--space-4\);/);
+  assert.match(html, /#dev-message-card \+ #letter-back-card,\s*#letter-back-card \+ #holiday-card,\s*#holiday-card \+ #story-card,\s*#story-card \+ #release-card \{\s*margin-top: var\(--space-4\);/);
   assert.ok(!/data-(letter-back|holiday)-gone\][^{]*\+/.test(html), 'no gap rule waits on a card being gone');
 });
 
