@@ -709,6 +709,32 @@ const RISK_CONTEXT_KEYWORDS = [
   'clips', 'gif', 'gifs', 'collection', 'hd', 'uncensored', 'explicit'
 ];
 
+// The page-text door (5th) reads a risk word only as a word, and only a few
+// words from the match: "free porn", "porn videos", "watch hd porn". It used
+// to look for each one anywhere within 80 characters, inside other words too,
+// so "came" read as "cam", "delivery" as "live" and "YouTube" as "tube":
+// "Revenge porn law passed, campaigners say" counted as a line selling it.
+// A short risk word must be the whole word; one of five letters or more may
+// begin it, so "videos", "watching" and Finnish "videot" still count. The
+// short forms the old search caught on purpose ("webcams") are listed.
+const RISK_CONTEXT_WORDS = new Set(RISK_CONTEXT_KEYWORDS.concat([
+  'webcam', 'webcams', 'livecam', 'livecams', 'camgirl', 'camgirls', 'clip', 'pic', 'tubes', 'chats'
+]));
+const RISK_CONTEXT_STEMS = RISK_CONTEXT_KEYWORDS.filter(word => word.length >= 5);
+const RISK_NEAR_WORDS = 3;
+// Letters, digits and an apostrophe inside a word ("mom's" is one word).
+const NOT_A_WORD_REGEX = /[^\p{L}\p{N}'’]+/u;
+
+// "XXX-XXX-1234", "(xxx) xxx-xxxx", "XXX-XX-XXXX": a phone number or an ID
+// with its digits hidden, or a form's hint for one. Read for the word "xxx",
+// they held bank sign-in pages, one-time-code pages, job applications and
+// checkouts at the page-text door. Groups of x's or digits joined by - . or /,
+// or a bracketed area code; only a run with an x in it is blanked out.
+const MASKED_NUMBER_REGEX = /\(\s*(?:x+|\d+)\s*\)\s?(?:x+|\d+)(?:[-./](?:x+|\d+))+\b|\b(?:x+|\d+)(?:[-./](?:x+|\d+))+\b/g;
+// On a page asking for a password or a one-time code, the groups may be
+// spaced too: "Enter the code: XXX XXX", "sent to XXX XXX 1234".
+const MASKED_NUMBER_SPACED_REGEX = /\(\s*(?:x+|\d+)\s*\)\s?(?:x+|\d+)(?:[-./ ](?:x+|\d+))+\b|\b(?:x+|\d+)(?:[-./ ](?:x+|\d+))+\b/g;
+
 const CONTEXT_WINDOW = 80;
 const BLOCKLIST_META_KEY = 'pblocker_blocklist_meta_v2';
 const IMAGE_FILTER_LEVELS = {
@@ -2595,7 +2621,7 @@ function checkPageMetadata() {
   if (!pageTextScanOn) return false;
 
   const textToCheck = pageMetadataText();
-  const analysis = analyzeTextForAdultContent(textToCheck);
+  const analysis = analyzeTextForAdultContent(textToCheck, { signInPage: isSignInPage() });
 
   const neutralMatches = analysis.totalMatches - analysis.safeMatches;
   if (neutralMatches >= METADATA_BLOCK_THRESHOLD && analysis.customRule) {
@@ -2722,9 +2748,10 @@ function checkPageBodyText() {
   // page for Kendrick Lamar's "XXX.") or in a line that is one itself.
   let recoveryPage = null;
   let plainPage = null;
+  const scanOptions = { signInPage: isSignInPage() };
 
   for (const line of lines) {
-    const analysis = analyzeTextForAdultContent(line);
+    const analysis = analyzeTextForAdultContent(line, scanOptions);
     if (!analysis.isAdult) continue;
     if (!analysis.customRule && !containsMultilingualAdultKeyword(line.toLowerCase())) {
       if (recoveryPage === null) recoveryPage = readsAsRecoveryText(pageMetadataText());
@@ -2983,8 +3010,54 @@ function matchingCustomKeyword(lowerText) {
   return null;
 }
 
+// Masked numbers blanked out (MASKED_NUMBER_REGEX, or with `spaced` the
+// spaced form too), so the "xxx" in them is not read as a word. Spaces of the
+// same length keep every index in place.
+function withoutMaskedNumbers(lowerText, spaced) {
+  if (lowerText.indexOf('x') === -1) return lowerText;
+  return lowerText.replace(spaced ? MASKED_NUMBER_SPACED_REGEX : MASKED_NUMBER_REGEX,
+    run => (run.indexOf('x') === -1 ? run : ' '.repeat(run.length)));
+}
+
+// Is a risk word among the few words either side of the match at
+// [start, end)? Each side is read 60 characters out, and the piece cut at that
+// edge is dropped, since it may be half a word ("webcams" cut to "cams").
+function riskWordNear(lowerText, start, end) {
+  const from = Math.max(0, start - 60);
+  const before = lowerText.slice(from, start).split(NOT_A_WORD_REGEX);
+  if (from > 0) before.shift();
+  const to = Math.min(lowerText.length, end + 60);
+  const after = lowerText.slice(end, to).split(NOT_A_WORD_REGEX);
+  if (to < lowerText.length) after.pop();
+  const near = before.filter(Boolean).slice(-RISK_NEAR_WORDS)
+    .concat(after.filter(Boolean).slice(0, RISK_NEAR_WORDS));
+  return near.some(word => RISK_CONTEXT_WORDS.has(word) ||
+    RISK_CONTEXT_STEMS.some(stem => word.startsWith(stem)));
+}
+
+// A page asking for a password or a one-time code: a bank's sign-in, a job
+// application, a checkout. They show a code or the user's own number with its
+// digits hidden and spaced ("XXX XXX", "XXX XXX 1234"), so there a spaced mask
+// isn't "xxx" either. Only that changes: an "xxx" beside a word still counts,
+// since an adult forum can carry a sign-in box in its header. A hidden form
+// doesn't count.
+function isSignInPage() {
+  try {
+    const fields = document.querySelectorAll('input[type="password"], input[autocomplete="one-time-code"]');
+    for (const field of fields) {
+      if (field.getClientRects().length > 0) return true;
+    }
+  } catch (_) {
+    // no document to ask: read the page as any other
+  }
+  return false;
+}
+
 // Content analysis functions
-function analyzeTextForAdultContent(text) {
+//
+// `options.signInPage`: the page asks for a password or a one-time code
+// (isSignInPage), so a mask spaced like "XXX XXX 1234" isn't read as "xxx".
+function analyzeTextForAdultContent(text, options) {
   if (!text || typeof text !== 'string') return { isAdult: false, riskMatches: 0, safeMatches: 0, totalMatches: 0, matchedKeywords: [] };
 
   let lowerText = text.toLowerCase();
@@ -3004,6 +3077,10 @@ function analyzeTextForAdultContent(text) {
     return { isAdult: true, riskMatches: 100, safeMatches: 0, totalMatches: 100, matchedKeywords: [mlHit] };
   }
 
+  // The user's own words and the multilingual list above read the text as it
+  // is; from here on a masked number isn't "xxx".
+  lowerText = withoutMaskedNumbers(lowerText, Boolean(options && options.signInPage));
+
   const neutralThreshold = 2;
   let totalMatches = 0;
   let safeMatches = 0;
@@ -3021,7 +3098,7 @@ function analyzeTextForAdultContent(text) {
       return;
     }
 
-    const hasRiskSignal = RISK_CONTEXT_KEYWORDS.some(keyword => windowText.includes(keyword));
+    const hasRiskSignal = riskWordNear(lowerText, startIndex, startIndex + length);
     if (hasRiskSignal || options.assumeRiskWhenNeutral) {
       riskMatches++;
     }

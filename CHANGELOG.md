@@ -144,6 +144,26 @@ All notable project changes should be documented here going forward.
   LambdaTest, Kasm, Hyperbeam's developer API) are left open. Existing
   installs pick the sites up with the list download, within 12 hours of
   the push.
+- **The fifth door held bank sign-ins, job forms and blocker sites.** Of
+  466 "held by mistake" reports, 45 were held at the page-text door and 28
+  of those were wrong. Half of them were bank sign-in and one-time-code
+  pages, job applications and a checkout. They show a phone number with
+  its digits hidden ("XXX-XXX-1234"), or a form's hint for one, and the
+  check read each "XXX" as the adult word: two such lines held the page.
+  A masked number is no longer read as a word. On a page with a password
+  or one-time-code box, neither is one spaced out ("XXX XXX 1234"). An
+  "xxx" beside a word still counts there, since adult forums carry a
+  sign-in box too. The words that mark a line as selling ("free", "video",
+  "live", "cam") counted anywhere within 80 characters, inside other words
+  as well: "came" read as "cam", "delivery" as "live", and "Revenge porn
+  law passed, campaigners say" counted as an adult line. They now count as
+  words, within three words of the match. The longer ones may begin a word
+  ("videos", "watching", Finnish "videot"). On 3,882 labelled pages the
+  door holds 830 of the 833 adult pages it held before and the same 30
+  ordinary ones. Checked in real Chrome with the pages answered locally:
+  four pages held at the fifth door before open now, and six adult pages
+  are still held there. Not changed: one "porn" in a page's title still
+  holds it, and that is most of what still holds recovery sites.
 
 ## [2.0.12] - 2026-12-12
 
