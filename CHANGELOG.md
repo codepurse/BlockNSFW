@@ -91,7 +91,7 @@ All notable project changes should be documented here going forward.
   reason a download failed. The popup asks only while the AI image blocker
   is on, and no verdict changes. Checked in real Chrome and Firefox against
   a local server that holds the download and then refuses it.
-- **Your story, on Welcome.** A card after the Christmas note
+- **Your story, on Welcome.** A card right under the Warden banner
   (`#story-card`) asks how BlockNSFW has helped, to share on the BlockNSFW
   website with the writer's OK. A short video is welcome and so is
   writing, and nobody has to give a name or show a face. *Email me your

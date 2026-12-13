@@ -1687,10 +1687,10 @@
        under it keep a smaller one, and What's New, after the last band, a
        wider one. A hidden card (out of its days) still counts as the sibling
        here, so each gap holds whichever cards are showing. */
-    #dev-message-card + #letter-back-card,
+    #dev-message-card + #story-card,
+    #story-card + #letter-back-card,
     #letter-back-card + #holiday-card,
-    #holiday-card + #story-card,
-    #story-card + #release-card {
+    #holiday-card + #release-card {
       margin-top: var(--space-4);
     }
     #whats-new-card {
@@ -4266,8 +4266,8 @@
           <p class="section-desc">What’s new in this version, and where to start.</p>
         </header>
 
-        <!-- Warden leads Welcome, above the letter back and the Christmas
-             note: the maker asked for it at the very top. -->
+        <!-- Warden leads Welcome, above Your story, the letter back and the
+             Christmas note: the maker asked for it at the very top. -->
         <div class="welcome-card band-pine" id="dev-message-card">
           <button type="button" class="welcome-strip" data-welcome="open">
             <span class="welcome-strip-title">Warden</span>
@@ -4321,9 +4321,50 @@
           </button>
         </div>
 
+        <!-- Your story: an ask for how BlockNSFW has helped, by email, to share
+             on the BlockNSFW website. A video is welcome and so is writing; no
+             name or face is needed. Nothing goes up without the writer's yes,
+             and nothing is promised in return. The button opens an email with
+             the three questions already in it. It comes straight after Warden,
+             so it is on the first screen, as the maker asked. It sits on
+             paper, not ink: the one card here that asks the reader to write.
+             Its × folds it for good (options-layout.js). -->
+        <div class="welcome-card band-sheet" id="story-card">
+          <button type="button" class="welcome-strip" data-welcome="open">
+            <span class="welcome-strip-title">Your story</span>
+            <span class="welcome-strip-meta">has BlockNSFW helped you? tell me how · video or words · anonymous is fine</span>
+            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
+          </button>
+          <div class="story-band">
+            <div class="story-text">
+              <p class="meta story-kicker"><span class="story-name">Your story</span> · for the BlockNSFW website</p>
+              <h3 class="story-title" data-welcome="heading" tabindex="-1">Has BlockNSFW helped you? <em>Tell me how.</em></h3>
+              <p class="story-lede">People deciding whether to try BlockNSFW trust someone who uses it more than anything I could write. If it has helped you, I’d love to hear how, in your own words. With your OK, I’ll share it on the BlockNSFW website.</p>
+              <p class="story-lede">A short video would mean the world to me, but writing is just as welcome. You can stay anonymous: no name and no face, just your voice or your words.</p>
+              <div class="story-actions">
+                <a class="btn btn-primary btn-sm" id="story-email" href="mailto:blocknsfw@monolab.dev?subject=My%20story&amp;body=Hi%20Alfon%2C%0A%0A1.%20What%20was%20going%20on%20before%20I%20installed%20BlockNSFW%3A%0A%0A%0A2.%20A%20time%20it%20made%20a%20difference%2C%20and%20what%20happened%3A%0A%0A%0A3.%20What%E2%80%99s%20different%20now%3A%0A%0A%0AA%20video%3F%20Attach%20it%2C%20or%20paste%20a%20Google%20Drive%20or%20WeTransfer%20link%20here%3A%0A%0ASign%20it%20as%20(Anonymous%2C%20or%20a%20first%20name)%3A%0A">Email me your story</a>
+                <span class="meta story-address">blocknsfw@monolab.dev</span>
+              </div>
+              <p class="story-terms">Nothing goes up until you’ve seen it and said yes. Videos only from people 18 and over. A big video? Send a Google Drive or WeTransfer link.</p>
+            </div>
+            <div class="story-questions">
+              <p class="meta story-questions-head">Three questions to start from</p>
+              <ol class="story-list">
+                <li class="story-q"><span class="story-q-index tnum" aria-hidden="true">01</span><span class="story-q-label">Before</span><span class="story-q-text">What was going on before you installed it?</span></li>
+                <li class="story-q"><span class="story-q-index tnum" aria-hidden="true">02</span><span class="story-q-label">The moment</span><span class="story-q-text">Was there a time it made a difference? What happened?</span></li>
+                <li class="story-q"><span class="story-q-index tnum" aria-hidden="true">03</span><span class="story-q-label">Now</span><span class="story-q-text">What’s different now?</span></li>
+              </ol>
+              <p class="story-ways">Film just your voice, your hands or your screen, or your face if you like. Or simply write.</p>
+            </div>
+          </div>
+          <button type="button" class="icon-btn story-dismiss" data-welcome="ack" aria-label="Hide this message">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+          </button>
+        </div>
+
         <!-- December 2026: a letter back from the maker, to the many people who
              wrote after the Christmas note, written the week their job came to
-             an end. It comes after Warden, above the Christmas note, and opens
+             an end. It comes after Your story, above the Christmas note, and opens
              in full until its × folds it; folded, it stays one line for good
              (options-layout.js). It shows from 11 December 2026; from 2 January
              2027 it isn't shown. Signed by name, as the maker asked. No prices,
@@ -4476,46 +4517,6 @@
             </div>
           </div>
           <button type="button" class="icon-btn holiday-dismiss" data-welcome="ack" aria-label="Hide this message">
-            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
-          </button>
-        </div>
-
-        <!-- Your story: an ask for how BlockNSFW has helped, by email, to share
-             on the BlockNSFW website. A video is welcome and so is writing; no
-             name or face is needed. Nothing goes up without the writer's yes,
-             and nothing is promised in return. The button opens an email with
-             the three questions already in it. It sits on paper, not ink: the
-             one card here that asks the reader to write. Its × folds it for
-             good (options-layout.js). -->
-        <div class="welcome-card band-sheet" id="story-card">
-          <button type="button" class="welcome-strip" data-welcome="open">
-            <span class="welcome-strip-title">Your story</span>
-            <span class="welcome-strip-meta">has BlockNSFW helped you? tell me how · video or words · anonymous is fine</span>
-            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
-          </button>
-          <div class="story-band">
-            <div class="story-text">
-              <p class="meta story-kicker"><span class="story-name">Your story</span> · for the BlockNSFW website</p>
-              <h3 class="story-title" data-welcome="heading" tabindex="-1">Has BlockNSFW helped you? <em>Tell me how.</em></h3>
-              <p class="story-lede">People deciding whether to try BlockNSFW trust someone who uses it more than anything I could write. If it has helped you, I’d love to hear how, in your own words. With your OK, I’ll share it on the BlockNSFW website.</p>
-              <p class="story-lede">A short video would mean the world to me, but writing is just as welcome. You can stay anonymous: no name and no face, just your voice or your words.</p>
-              <div class="story-actions">
-                <a class="btn btn-primary btn-sm" id="story-email" href="mailto:blocknsfw@monolab.dev?subject=My%20story&amp;body=Hi%20Alfon%2C%0A%0A1.%20What%20was%20going%20on%20before%20I%20installed%20BlockNSFW%3A%0A%0A%0A2.%20A%20time%20it%20made%20a%20difference%2C%20and%20what%20happened%3A%0A%0A%0A3.%20What%E2%80%99s%20different%20now%3A%0A%0A%0AA%20video%3F%20Attach%20it%2C%20or%20paste%20a%20Google%20Drive%20or%20WeTransfer%20link%20here%3A%0A%0ASign%20it%20as%20(Anonymous%2C%20or%20a%20first%20name)%3A%0A">Email me your story</a>
-                <span class="meta story-address">blocknsfw@monolab.dev</span>
-              </div>
-              <p class="story-terms">Nothing goes up until you’ve seen it and said yes. Videos only from people 18 and over. A big video? Send a Google Drive or WeTransfer link.</p>
-            </div>
-            <div class="story-questions">
-              <p class="meta story-questions-head">Three questions to start from</p>
-              <ol class="story-list">
-                <li class="story-q"><span class="story-q-index tnum" aria-hidden="true">01</span><span class="story-q-label">Before</span><span class="story-q-text">What was going on before you installed it?</span></li>
-                <li class="story-q"><span class="story-q-index tnum" aria-hidden="true">02</span><span class="story-q-label">The moment</span><span class="story-q-text">Was there a time it made a difference? What happened?</span></li>
-                <li class="story-q"><span class="story-q-index tnum" aria-hidden="true">03</span><span class="story-q-label">Now</span><span class="story-q-text">What’s different now?</span></li>
-              </ol>
-              <p class="story-ways">Film just your voice, your hands or your screen, or your face if you like. Or simply write.</p>
-            </div>
-          </div>
-          <button type="button" class="icon-btn story-dismiss" data-welcome="ack" aria-label="Hide this message">
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
           </button>
         </div>

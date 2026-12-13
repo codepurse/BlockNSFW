@@ -118,11 +118,11 @@ test('the banner opens on every visit, whatever an earlier build stored', () => 
   assert.ok(!('data-dev-message-read' in atFirstPaint));
 });
 
-test('Warden leads Welcome, then the letter back, the Christmas note, Your story, the 2.0 card, Pass It On and What’s New', () => {
+test('Warden leads Welcome, then Your story, the letter back, the Christmas note, the 2.0 card, Pass It On and What’s New', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   const section = html.slice(html.indexOf('id="section-welcome"'), html.indexOf('id="section-protection"'));
   const order = [...section.matchAll(/<div class="welcome-card[^"]*" id="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['dev-message-card', 'letter-back-card', 'holiday-card', 'story-card', 'release-card', 'pass-card', 'whats-new-card']);
+  assert.deepEqual(order, ['dev-message-card', 'story-card', 'letter-back-card', 'holiday-card', 'release-card', 'pass-card', 'whats-new-card']);
 });
 
 // Your story: an ask for how BlockNSFW has helped, by email, to share on the
@@ -131,7 +131,7 @@ function storyCard() {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   const start = html.indexOf('<div class="welcome-card band-sheet" id="story-card">');
   assert.ok(start > 0, 'Your story is in Welcome, on paper');
-  return html.slice(start, html.indexOf('id="release-card"', start)).replace(/<!--[\s\S]*?-->/g, '');
+  return html.slice(start, html.indexOf('<div class="welcome-card', start + 1)).replace(/<!--[\s\S]*?-->/g, '');
 }
 
 test('Your story shows in full from the first visit; its × folds it for good, and its strip opens it again', () => {
@@ -273,7 +273,7 @@ test('the bands under Warden keep the band gap, whichever of them are in their d
   assert.match(html, /html\[data-letter-back-gone\] #letter-back-card,\s*html\[data-holiday-gone\] #holiday-card \{\s*display: none;/);
   // A hidden card still counts as the sibling, so the chain holds the gap
   // under Warden when the letter back, the note, or both are out of days.
-  assert.match(html, /#dev-message-card \+ #letter-back-card,\s*#letter-back-card \+ #holiday-card,\s*#holiday-card \+ #story-card,\s*#story-card \+ #release-card \{\s*margin-top: var\(--space-4\);/);
+  assert.match(html, /#dev-message-card \+ #story-card,\s*#story-card \+ #letter-back-card,\s*#letter-back-card \+ #holiday-card,\s*#holiday-card \+ #release-card \{\s*margin-top: var\(--space-4\);/);
   assert.ok(!/data-(letter-back|holiday)-gone\][^{]*\+/.test(html), 'no gap rule waits on a card being gone');
 });
 
