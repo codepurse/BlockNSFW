@@ -118,11 +118,11 @@ test('the banner opens on every visit, whatever an earlier build stored', () => 
   assert.ok(!('data-dev-message-read' in atFirstPaint));
 });
 
-test('the letter back leads Welcome, then the Christmas note, above Warden, the 2.0 card, Pass It On and What’s New', () => {
+test('Warden leads Welcome, then the letter back, the Christmas note, the 2.0 card, Pass It On and What’s New', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   const section = html.slice(html.indexOf('id="section-welcome"'), html.indexOf('id="section-protection"'));
   const order = [...section.matchAll(/<div class="welcome-card[^"]*" id="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['letter-back-card', 'holiday-card', 'dev-message-card', 'release-card', 'pass-card', 'whats-new-card']);
+  assert.deepEqual(order, ['dev-message-card', 'letter-back-card', 'holiday-card', 'release-card', 'pass-card', 'whats-new-card']);
 });
 
 // The letter back: December 2026, from the maker, to everyone who wrote after
@@ -191,11 +191,13 @@ test('the letter back sells nothing and asks nothing, and reads true any day it 
   assert.ok(!/\$\d/.test(text));
 });
 
-test('outside the letter back’s days the Christmas note keeps the first card’s gap', () => {
+test('the bands under Warden keep the band gap, whichever of them are in their days', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   assert.match(html, /html\[data-letter-back-gone\] #letter-back-card,\s*html\[data-holiday-gone\] #holiday-card \{\s*display: none;/);
-  assert.match(html, /html:not\(\[data-letter-back-gone\]\) #letter-back-card \+ #holiday-card,/);
-  assert.match(html, /html\[data-letter-back-gone\] #letter-back-card \+ #holiday-card \{\s*margin-top: var\(--space-5\);/);
+  // A hidden card still counts as the sibling, so the chain holds the gap
+  // under Warden when the letter back, the note, or both are out of days.
+  assert.match(html, /#dev-message-card \+ #letter-back-card,\s*#letter-back-card \+ #holiday-card,\s*#holiday-card \+ #release-card \{\s*margin-top: var\(--space-4\);/);
+  assert.ok(!/data-(letter-back|holiday)-gone\][^{]*\+/.test(html), 'no gap rule waits on a card being gone');
 });
 
 test('snow settles on the letter back like the other Welcome bands', () => {
@@ -284,11 +286,11 @@ test('the Christmas note keeps the same days as the Christmas offer and the snow
   }
 });
 
-test('outside the note’s days, Warden leads Welcome without the gap kept for the note', () => {
+test('Warden leads Welcome with the first card’s gap, whatever is in its days', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   assert.match(html, /html\[data-holiday-gone\] #holiday-card \{\s*display: none;/);
-  assert.match(html, /html:not\(\[data-holiday-gone\]\) #holiday-card \+ #dev-message-card,/);
-  assert.ok(!/^\s*#holiday-card \+ #dev-message-card,/m.test(html), 'the gap rule is never unconditional');
+  // Nothing sits before it, so nothing shrinks the gap under the section head.
+  assert.ok(!/\+ #dev-message-card\b/.test(html), 'no sibling rule moves Warden');
 });
 
 test('the Christmas note opens on every visit; its × folds it for that visit only', () => {

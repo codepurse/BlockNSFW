@@ -1635,18 +1635,14 @@
     html[data-dev-message-read] #dev-message-card {
       padding: 14px var(--space-5);
     }
-    /* The Christmas note leads the Welcome section, then Warden; the bands
-       under it keep a gap, and What's New, after the last band, a wider one.
-       Outside the note's days Warden leads, flush with the section head. */
-    html:not([data-holiday-gone]) #holiday-card + #dev-message-card,
-    html:not([data-letter-back-gone]) #letter-back-card + #holiday-card,
-    #dev-message-card + #release-card {
+    /* Warden leads the Welcome section, with the first card's gap; the bands
+       under it keep a smaller one, and What's New, after the last band, a
+       wider one. A hidden card (out of its days) still counts as the sibling
+       here, so each gap holds whichever cards are showing. */
+    #dev-message-card + #letter-back-card,
+    #letter-back-card + #holiday-card,
+    #holiday-card + #release-card {
       margin-top: var(--space-4);
-    }
-    /* Outside the letter back's days the Christmas note leads, with the gap
-       above it that the first card has. */
-    html[data-letter-back-gone] #letter-back-card + #holiday-card {
-      margin-top: var(--space-5);
     }
     #whats-new-card {
       margin-top: var(--space-5);
@@ -4074,10 +4070,65 @@
           <p class="section-desc">What’s new in this version, and where to start.</p>
         </header>
 
+        <!-- Warden leads Welcome, above the letter back and the Christmas
+             note: the maker asked for it at the very top. -->
+        <div class="welcome-card band-pine" id="dev-message-card">
+          <button type="button" class="welcome-strip" data-welcome="open">
+            <span class="welcome-strip-title">Warden</span>
+            <span class="welcome-strip-meta"><span class="warden-strip-beta">open beta</span> · free for Windows 10 and 11</span>
+            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
+          </button>
+          <!-- Warden is an open beta: anyone can download it. Beside the words,
+               the four things a reader checks first, as hairline rows. In a
+               narrow card the rows move between the words and the buttons. -->
+          <div class="warden-banner">
+            <div class="warden-text">
+              <p class="meta warden-kicker"><span>warden</span> <span class="warden-tag"><svg class="xmas-hat xmas-hat-tag" viewBox="0 0 140 100" aria-hidden="true" focusable="false">
+                  <defs>
+                    <linearGradient id="xmas-hat-red-g" x1="0.1" y1="0.1" x2="0.9" y2="0.9"><stop offset="0" stop-color="#e5523d" /><stop offset="0.55" stop-color="#c4352a" /><stop offset="1" stop-color="#8f2219" /></linearGradient>
+                    <radialGradient id="xmas-hat-fur-g" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" /><stop offset="0.7" stop-color="#eef2f3" /><stop offset="1" stop-color="#c9d4da" /></radialGradient>
+                  </defs>
+                  <path d="M20 70 C24 44 46 18 80 16 C102 15 118 28 122 48 C115 43 106 41 98 43 C92 52 90 61 90 70 Z" fill="url(#xmas-hat-red-g)" />
+                  <path d="M98 43 C106 41 115 43 122 48 C113 46.5 105 47 99 50 Z" fill="#3c0806" fill-opacity="0.35" />
+                  <path d="M31 63 C35 46 50 29 69 23" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2.4" stroke-linecap="round" />
+                  <g class="xmas-hat-pom" fill="url(#xmas-hat-fur-g)"><circle cx="122" cy="54" r="9.5" /><circle cx="115.5" cy="50" r="3.6" /><circle cx="128.5" cy="50.5" r="3.6" /><circle cx="122" cy="45.5" r="3.6" /><circle cx="116.5" cy="59.5" r="3.4" /><circle cx="127.5" cy="60" r="3.4" /></g>
+                  <g fill="url(#xmas-hat-fur-g)"><path d="M10 66 Q55 57 100 66 Q103 73 100 80 Q55 72 10 80 Q7 73 10 66 Z" /><circle cx="14" cy="65" r="3.6" /><circle cx="26" cy="63" r="3.6" /><circle cx="38" cy="61.7" r="3.6" /><circle cx="50" cy="61.2" r="3.6" /><circle cx="62" cy="61.2" r="3.6" /><circle cx="74" cy="61.9" r="3.6" /><circle cx="86" cy="63.2" r="3.6" /><circle cx="98" cy="65.2" r="3.6" /><circle cx="14" cy="79.6" r="3.4" /><circle cx="26" cy="78" r="3.4" /><circle cx="38" cy="77" r="3.4" /><circle cx="50" cy="76.5" r="3.4" /><circle cx="62" cy="76.5" r="3.4" /><circle cx="74" cy="77.1" r="3.4" /><circle cx="86" cy="78.3" r="3.4" /><circle cx="98" cy="80" r="3.4" /></g>
+                </svg>open beta</span> <span>from the maker of BlockNSFW</span></p>
+              <h3 class="warden-title" data-welcome="heading" tabindex="-1">Warden is open. <em>Anyone can try it now.</em></h3>
+              <p class="warden-lede">BlockNSFW guards this browser. Warden guards every browser and app on your Windows PC, and its free version stays free.</p>
+            </div>
+            <dl class="warden-specs">
+              <div class="warden-spec"><dt class="meta">status</dt><dd>Open beta</dd></div>
+              <div class="warden-spec"><dt class="meta">price</dt><dd>Free · Pro is optional</dd></div>
+              <div class="warden-spec"><dt class="meta">runs on</dt><dd>Windows 10 and 11</dd></div>
+              <div class="warden-spec"><dt class="meta">account</dt><dd>None needed</dd></div>
+            </dl>
+            <div class="warden-actions">
+              <a class="btn btn-primary btn-sm" href="https://monolab.dev/warden/download" target="_blank" rel="noopener noreferrer"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" /></svg>Download Warden</a>
+              <a class="arrow-link" href="https://monolab.dev/warden" target="_blank" rel="noopener noreferrer">Learn more <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg></a>
+            </div>
+            <!-- Warden's Product Hunt launch: 12:01 AM Pacific on 18 December 2026.
+                 options-layout.js adds the time in the reader's own zone, says "live
+                 today" on the day, and hides the bar once the day is over. Product
+                 Hunt's rules forbid asking for upvotes, so it asks for support. -->
+            <div class="warden-launch" id="warden-launch">
+              <svg class="ph-logo" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="20" fill="#da552f" /><path fill="#fff" fill-rule="evenodd" d="M16 11h7.5a5.75 5.75 0 0 1 0 11.5H20V29h-4zm4 4v3.5h3.5a1.75 1.75 0 0 0 0-3.5z" /></svg>
+              <div class="warden-launch-text">
+                <p class="warden-launch-title" id="warden-launch-title">Support us on Product Hunt. Warden launches December 18, 2026.</p>
+                <p class="warden-launch-when"><span id="warden-launch-pacific">12:01 AM Pacific</span><span id="warden-launch-local"></span></p>
+              </div>
+              <a class="btn btn-ghost btn-sm warden-launch-link" id="warden-launch-link" href="https://www.producthunt.com/products/warden-9?launch=warden-12" target="_blank" rel="noopener noreferrer">Visit Warden on Product Hunt <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg></a>
+            </div>
+          </div>
+          <button type="button" class="icon-btn warden-dismiss" data-welcome="ack" aria-label="Hide this message">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+          </button>
+        </div>
+
         <!-- December 2026: a letter back from the maker, to the many people who
              wrote after the Christmas note, written the week their job came to
-             an end. It leads Welcome, above the Christmas note, and opens in
-             full until its × folds it; folded, it stays one line for good
+             an end. It comes after Warden, above the Christmas note, and opens
+             in full until its × folds it; folded, it stays one line for good
              (options-layout.js). It shows from 11 December 2026; from 2 January
              2027 it isn't shown. Signed by name, as the maker asked. No prices,
              nothing asked of the reader, and the company is never named. -->
@@ -4115,7 +4166,7 @@
         </div>
 
         <!-- Christmas 2026: a note from the maker, and the holiday prices. It
-             leads Welcome, above Warden, and took Pass It On's place, which is
+             comes after the letter back, and took Pass It On's place, which is
              hidden below. It opens on every visit; its × folds it for that
              visit only. It shows from 1 December 2026; from 2 January 2027 it
              isn't shown (options-layout.js). The Lifetime price Settings ›
@@ -4229,59 +4280,6 @@
             </div>
           </div>
           <button type="button" class="icon-btn holiday-dismiss" data-welcome="ack" aria-label="Hide this message">
-            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
-          </button>
-        </div>
-
-        <div class="welcome-card band-pine" id="dev-message-card">
-          <button type="button" class="welcome-strip" data-welcome="open">
-            <span class="welcome-strip-title">Warden</span>
-            <span class="welcome-strip-meta"><span class="warden-strip-beta">open beta</span> · free for Windows 10 and 11</span>
-            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
-          </button>
-          <!-- Warden is an open beta: anyone can download it. Beside the words,
-               the four things a reader checks first, as hairline rows. In a
-               narrow card the rows move between the words and the buttons. -->
-          <div class="warden-banner">
-            <div class="warden-text">
-              <p class="meta warden-kicker"><span>warden</span> <span class="warden-tag"><svg class="xmas-hat xmas-hat-tag" viewBox="0 0 140 100" aria-hidden="true" focusable="false">
-                  <defs>
-                    <linearGradient id="xmas-hat-red-g" x1="0.1" y1="0.1" x2="0.9" y2="0.9"><stop offset="0" stop-color="#e5523d" /><stop offset="0.55" stop-color="#c4352a" /><stop offset="1" stop-color="#8f2219" /></linearGradient>
-                    <radialGradient id="xmas-hat-fur-g" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" /><stop offset="0.7" stop-color="#eef2f3" /><stop offset="1" stop-color="#c9d4da" /></radialGradient>
-                  </defs>
-                  <path d="M20 70 C24 44 46 18 80 16 C102 15 118 28 122 48 C115 43 106 41 98 43 C92 52 90 61 90 70 Z" fill="url(#xmas-hat-red-g)" />
-                  <path d="M98 43 C106 41 115 43 122 48 C113 46.5 105 47 99 50 Z" fill="#3c0806" fill-opacity="0.35" />
-                  <path d="M31 63 C35 46 50 29 69 23" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2.4" stroke-linecap="round" />
-                  <g class="xmas-hat-pom" fill="url(#xmas-hat-fur-g)"><circle cx="122" cy="54" r="9.5" /><circle cx="115.5" cy="50" r="3.6" /><circle cx="128.5" cy="50.5" r="3.6" /><circle cx="122" cy="45.5" r="3.6" /><circle cx="116.5" cy="59.5" r="3.4" /><circle cx="127.5" cy="60" r="3.4" /></g>
-                  <g fill="url(#xmas-hat-fur-g)"><path d="M10 66 Q55 57 100 66 Q103 73 100 80 Q55 72 10 80 Q7 73 10 66 Z" /><circle cx="14" cy="65" r="3.6" /><circle cx="26" cy="63" r="3.6" /><circle cx="38" cy="61.7" r="3.6" /><circle cx="50" cy="61.2" r="3.6" /><circle cx="62" cy="61.2" r="3.6" /><circle cx="74" cy="61.9" r="3.6" /><circle cx="86" cy="63.2" r="3.6" /><circle cx="98" cy="65.2" r="3.6" /><circle cx="14" cy="79.6" r="3.4" /><circle cx="26" cy="78" r="3.4" /><circle cx="38" cy="77" r="3.4" /><circle cx="50" cy="76.5" r="3.4" /><circle cx="62" cy="76.5" r="3.4" /><circle cx="74" cy="77.1" r="3.4" /><circle cx="86" cy="78.3" r="3.4" /><circle cx="98" cy="80" r="3.4" /></g>
-                </svg>open beta</span> <span>from the maker of BlockNSFW</span></p>
-              <h3 class="warden-title" data-welcome="heading" tabindex="-1">Warden is open. <em>Anyone can try it now.</em></h3>
-              <p class="warden-lede">BlockNSFW guards this browser. Warden guards every browser and app on your Windows PC, and its free version stays free.</p>
-            </div>
-            <dl class="warden-specs">
-              <div class="warden-spec"><dt class="meta">status</dt><dd>Open beta</dd></div>
-              <div class="warden-spec"><dt class="meta">price</dt><dd>Free · Pro is optional</dd></div>
-              <div class="warden-spec"><dt class="meta">runs on</dt><dd>Windows 10 and 11</dd></div>
-              <div class="warden-spec"><dt class="meta">account</dt><dd>None needed</dd></div>
-            </dl>
-            <div class="warden-actions">
-              <a class="btn btn-primary btn-sm" href="https://monolab.dev/warden/download" target="_blank" rel="noopener noreferrer"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" /></svg>Download Warden</a>
-              <a class="arrow-link" href="https://monolab.dev/warden" target="_blank" rel="noopener noreferrer">Learn more <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg></a>
-            </div>
-            <!-- Warden's Product Hunt launch: 12:01 AM Pacific on 18 December 2026.
-                 options-layout.js adds the time in the reader's own zone, says "live
-                 today" on the day, and hides the bar once the day is over. Product
-                 Hunt's rules forbid asking for upvotes, so it asks for support. -->
-            <div class="warden-launch" id="warden-launch">
-              <svg class="ph-logo" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="20" fill="#da552f" /><path fill="#fff" fill-rule="evenodd" d="M16 11h7.5a5.75 5.75 0 0 1 0 11.5H20V29h-4zm4 4v3.5h3.5a1.75 1.75 0 0 0 0-3.5z" /></svg>
-              <div class="warden-launch-text">
-                <p class="warden-launch-title" id="warden-launch-title">Support us on Product Hunt. Warden launches December 18, 2026.</p>
-                <p class="warden-launch-when"><span id="warden-launch-pacific">12:01 AM Pacific</span><span id="warden-launch-local"></span></p>
-              </div>
-              <a class="btn btn-ghost btn-sm warden-launch-link" id="warden-launch-link" href="https://www.producthunt.com/products/warden-9?launch=warden-12" target="_blank" rel="noopener noreferrer">Visit Warden on Product Hunt <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg></a>
-            </div>
-          </div>
-<button type="button" class="icon-btn warden-dismiss" data-welcome="ack" aria-label="Hide this message">
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
           </button>
         </div>
