@@ -6,14 +6,14 @@
 //     3  Focus sessions      hold your own distractions for a while (shared/focus.js)
 //     7  Time capsule        a letter to yourself, sealed until later (capsule.html)
 //    14  Comeback            keep the next days after a slip and the run comes back
-//    30  Your own goals      a goal and the reward you promise yourself (and the
+//    30  Your own goals      a goal and the reward you promise yourself (and a
 //                            letter sealed at seven opens)
 //    60  Focus schedules     focus that starts on its own
 //    90, 180, 365            reached and shown; their rewards come in a later version
 //
 // Free gets a real reward at every one. A supporter gets more of the same
 // (perks): more shields, a quicker comeback, any length of focus and several
-// lists, a photo and their voice in the letter, several goals. Like every
+// lists, several letters sealed at once, several goals. Like every
 // Supporter extra, these are checked on this computer.
 //
 // The run is the one in background.js (pblocker_streak_start). A shield is
@@ -59,8 +59,8 @@
       at: 7, name: 'First week', reward: 'Time capsule',
       headline: 'Write to yourself.',
       free: 'A letter to yourself, sealed until thirty kept days.',
-      supporter: 'Add a photo and your voice, and pick the achievement it opens at.',
-      also: 'a photo and their voice in the letter, and the day it opens',
+      supporter: 'Up to four letters at once, each sealed for its own achievement: one for sixty kept days, one for a year.',
+      also: 'up to four letters at once, each opening at its own achievement',
       link: { href: 'capsule.html', text: 'Write your letter' }
     },
     {
@@ -142,7 +142,7 @@
       goals: s ? 6 : 1,
       goalPhoto: s,
       capsulePick: s,
-      capsuleMedia: s
+      letters: s ? 4 : 1
     };
   }
 
@@ -355,43 +355,120 @@
 
   // --- The time capsule ----------------------------------------------------------
 
-  // { text, sealedAt, opens (the kept-day count it opens at), photo?, voice?
-  //   (true: a recording kept in IndexedDB under CAPSULE_SOUND), openedAt }
+  // { letters: [{ id, text, sealedAt, opens (the kept-day count it opens
+  //   at), openedAt (0 until it's read) }] }, oldest first. A letter is
+  // sealed until its achievement is reached, then waits to be read; read
+  // ones stay, to read again. Free seals one at a time; a supporter up to
+  // four at once (perks().letters), each for its own achievement.
   var CAPSULE_KEY = 'pblocker_capsule';
-  var CAPSULE_SOUND = 'capsule';
   var LETTER_MAX = 6000;
+  var LETTERS_KEPT = 40;
   var OPENS_FROM = 30;
 
-  function normalizeCapsule(raw) {
+  function normalizeLetter(raw) {
     var c = raw && typeof raw === 'object' ? raw : null;
     if (!c) return null;
     var text = String(c.text || '').slice(0, LETTER_MAX);
     var sealedAt = stamp(c.sealedAt);
     var opens = count(c.opens);
-    if (!sealedAt || !opens || (!text.trim() && !c.photo && c.voice !== true)) return null;
-    var out = { text: text, sealedAt: sealedAt, opens: opens, openedAt: stamp(c.openedAt) };
-    if (typeof c.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(c.photo)) out.photo = c.photo;
-    if (c.voice === true) out.voice = true;
-    return out;
+    if (!sealedAt || !opens || !text.trim()) return null;
+    var id = typeof c.id === 'string' && /^[a-z0-9]{1,24}$/.test(c.id) ? c.id : sealedAt.toString(36);
+    return { id: id, text: text, sealedAt: sealedAt, opens: opens, openedAt: stamp(c.openedAt) };
+  }
+
+  // Always { letters: [...] }. One letter on its own (how the first build
+  // kept it) is read as a capsule of one.
+  function normalizeCapsule(raw) {
+    var src = raw && typeof raw === 'object' ? raw : {};
+    var list = Array.isArray(src.letters) ? src.letters : (src.text !== undefined ? [src] : []);
+    var seen = {};
+    var letters = [];
+    list.forEach(function (l) {
+      var n = normalizeLetter(l);
+      if (!n || seen[n.id]) return;
+      seen[n.id] = true;
+      letters.push(n);
+    });
+    letters.sort(function (a, b) { return a.sealedAt - b.sealedAt; });
+    // The oldest read letters go first when there are too many.
+    while (letters.length > LETTERS_KEPT) {
+      var at = -1;
+      for (var i = 0; i < letters.length; i++) if (letters[i].openedAt) { at = i; break; }
+      letters.splice(at === -1 ? 0 : at, 1);
+    }
+    return { letters: letters };
+  }
+
+  // Still sealed: their achievement isn't reached yet.
+  function sealedLetters(capsule, reached) {
+    return normalizeCapsule(capsule).letters.filter(function (l) { return !has(reached, l.opens); });
+  }
+
+  // Reached and not read yet, soonest first.
+  function lettersReady(capsule, reached) {
+    return normalizeCapsule(capsule).letters
+      .filter(function (l) { return has(reached, l.opens) && !l.openedAt; })
+      .sort(function (a, b) { return a.opens - b.opens || a.sealedAt - b.sealedAt; });
+  }
+
+  // Read already, newest first.
+  function lettersRead(capsule) {
+    return normalizeCapsule(capsule).letters
+      .filter(function (l) { return !!l.openedAt; })
+      .sort(function (a, b) { return b.openedAt - a.openedAt; });
   }
 
   // The achievements a letter sealed now can open at, soonest first. Free:
   // the first from thirty that's still ahead. A supporter picks from the next
-  // four still ahead. next(n): Milestones.nextStep.
-  function capsuleChoices(kept, p, next) {
-    var out = [];
+  // four still ahead, less those a sealed letter already waits for.
+  // next(n): Milestones.nextStep.
+  function capsuleChoices(kept, p, next, capsule, reached) {
     var n = count(kept);
+    var taken = capsule ? sealedLetters(capsule, reached || []).map(function (l) { return l.opens; }) : [];
+    var ahead = [];
     var at = next(Math.max(n, p.capsulePick ? 7 : OPENS_FROM - 1));
-    while (out.length < (p.capsulePick ? 4 : 1)) {
-      if (at > n) out.push(at);
+    while (ahead.length < (p.capsulePick ? 4 : 1)) {
+      if (at > n) ahead.push(at);
       at = next(at);
     }
-    return out;
+    return ahead.filter(function (a) { return taken.indexOf(a) === -1; });
   }
 
-  function capsuleOpen(capsule, reached) {
-    var c = normalizeCapsule(capsule);
-    return !!c && has(reached, c.opens);
+  // Whether another letter can be sealed now, from seven kept days on.
+  function canSeal(capsule, reached, kept, p, next) {
+    if (!has(reached, 7)) return false;
+    if (sealedLetters(capsule, reached).length >= p.letters) return false;
+    return capsuleChoices(kept, p, next, capsule, reached).length > 0;
+  }
+
+  // A new letter, or null when it can't be sealed: nothing written, no room,
+  // or an achievement it can't open at.
+  function sealLetter(raw, text, opens, now, kept, reached, p, next) {
+    var c = normalizeCapsule(raw);
+    if (!canSeal(c, reached, kept, p, next)) return null;
+    if (capsuleChoices(kept, p, next, c, reached).indexOf(count(opens)) === -1) return null;
+    var letter = normalizeLetter({ id: stamp(now).toString(36), text: text, sealedAt: now, opens: opens, openedAt: 0 });
+    if (!letter) return null;
+    while (c.letters.some(function (l) { return l.id === letter.id; })) letter.id += 'x';
+    return normalizeCapsule({ letters: c.letters.concat([letter]) });
+  }
+
+  function markRead(raw, id, now) {
+    return normalizeCapsule({
+      letters: normalizeCapsule(raw).letters.map(function (l) {
+        return l.id === id && !l.openedAt ? Object.assign({}, l, { openedAt: stamp(now) }) : l;
+      })
+    });
+  }
+
+  function throwAway(raw, id) {
+    return normalizeCapsule({ letters: normalizeCapsule(raw).letters.filter(function (l) { return l.id !== id; }) });
+  }
+
+  // The letter that opens at this achievement, if one was sealed for it.
+  function letterFor(capsule, at) {
+    var list = normalizeCapsule(capsule).letters.filter(function (l) { return l.opens === count(at); });
+    return list.length ? list[0] : null;
   }
 
   // --- Words ---------------------------------------------------------------------
@@ -455,12 +532,19 @@
     settleGoals: settleGoals,
     addGoal: addGoal,
     CAPSULE_KEY: CAPSULE_KEY,
-    CAPSULE_SOUND: CAPSULE_SOUND,
     LETTER_MAX: LETTER_MAX,
     OPENS_FROM: OPENS_FROM,
+    LETTERS_KEPT: LETTERS_KEPT,
     normalizeCapsule: normalizeCapsule,
+    sealedLetters: sealedLetters,
+    lettersReady: lettersReady,
+    lettersRead: lettersRead,
     capsuleChoices: capsuleChoices,
-    capsuleOpen: capsuleOpen,
+    canSeal: canSeal,
+    sealLetter: sealLetter,
+    markRead: markRead,
+    throwAway: throwAway,
+    letterFor: letterFor,
     eyebrow: eyebrow,
     shieldWords: shieldWords,
     sidebarWords: sidebarWords

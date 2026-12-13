@@ -59,6 +59,8 @@ test('free and Supporter get different amounts of the same rewards', () => {
   assert.ok(SUP.goals > 1);
   assert.equal(FREE.capsulePick, false);
   assert.equal(SUP.capsulePick, true);
+  assert.equal(FREE.letters, 1);
+  assert.equal(SUP.letters, 4);
 });
 
 // --- Shields ---------------------------------------------------------------------
@@ -178,11 +180,72 @@ test('the time capsule opens at thirty, or a supporter picks one still ahead', (
   assert.deepEqual(A.capsuleChoices(45, FREE, M.nextStep), [60]);
   assert.deepEqual(A.capsuleChoices(8, SUP, M.nextStep), [14, 30, 60, 90]);
   assert.deepEqual(A.capsuleChoices(200, SUP, M.nextStep), [365, 730, 1095, 1460]);
-  const c = A.normalizeCapsule({ text: 'Dear me', sealedAt: NOW, opens: 30 });
-  assert.equal(A.capsuleOpen(c, [1, 3, 7, 14]), false);
-  assert.equal(A.capsuleOpen(c, [1, 3, 7, 14, 30]), true);
-  assert.equal(A.normalizeCapsule({ text: '  ', sealedAt: NOW, opens: 30 }), null, 'nothing in it');
-  assert.equal(A.normalizeCapsule({ text: 'x', sealedAt: NOW, opens: 30, photo: 'https://example.com/a.jpg' }).photo, undefined);
+  assert.deepEqual(A.normalizeCapsule(null), { letters: [] });
+  assert.deepEqual(A.normalizeCapsule({ letters: [{ text: '  ', sealedAt: NOW, opens: 30 }] }).letters, [], 'nothing in it');
+  // One letter on its own, as the first build kept it, is a capsule of one;
+  // a photo or a voice with it is no longer kept.
+  const old = A.normalizeCapsule({ text: 'Dear me', sealedAt: NOW, opens: 30, photo: 'data:image/jpeg;base64,AA', voice: true });
+  assert.equal(old.letters.length, 1);
+  assert.deepEqual(Object.keys(old.letters[0]).sort(), ['id', 'openedAt', 'opens', 'sealedAt', 'text']);
+});
+
+test('free seals one letter at a time; a supporter up to four, each for its own achievement', () => {
+  const REACHED = [1, 3, 7, 14, 30];
+  // Free: one, at the next achievement from thirty; another only once it's thrown away.
+  let free = A.sealLetter(null, 'Dear me', 60, NOW, 33, REACHED, FREE, M.nextStep);
+  assert.equal(free.letters.length, 1);
+  assert.equal(free.letters[0].opens, 60);
+  assert.equal(A.canSeal(free, REACHED, 33, FREE, M.nextStep), false);
+  assert.equal(A.sealLetter(free, 'Again', 60, NOW + 1, 33, REACHED, FREE, M.nextStep), null);
+  assert.equal(A.sealLetter(null, 'Too far', 90, NOW, 33, REACHED, FREE, M.nextStep), null, 'free picks no achievement');
+  free = A.throwAway(free, free.letters[0].id);
+  assert.equal(A.canSeal(free, REACHED, 33, FREE, M.nextStep), true);
+  // Nothing before seven kept days.
+  assert.equal(A.canSeal(null, [1, 3], 5, SUP, M.nextStep), false);
+  assert.equal(A.sealLetter(null, 'Early', 14, NOW, 5, [1, 3], SUP, M.nextStep), null);
+
+  // Supporter: the next four, each taken once.
+  let sup = null;
+  [60, 90, 180, 365].forEach((at, i) => {
+    assert.ok(A.canSeal(sup, REACHED, 33, SUP, M.nextStep), `room for letter ${i + 1}`);
+    sup = A.sealLetter(sup, `To ${at}`, at, NOW + i, 33, REACHED, SUP, M.nextStep);
+    assert.ok(sup, `sealed for ${at}`);
+  });
+  assert.equal(A.sealedLetters(sup, REACHED).length, 4);
+  assert.deepEqual(A.capsuleChoices(33, SUP, M.nextStep, sup, REACHED), []);
+  assert.equal(A.canSeal(sup, REACHED, 33, SUP, M.nextStep), false, 'four is the most');
+  assert.equal(A.sealLetter(sup, 'Fifth', 730, NOW + 9, 33, REACHED, SUP, M.nextStep), null);
+  // The same achievement can't be taken twice.
+  const two = A.sealLetter(null, 'One', 60, NOW, 33, REACHED, SUP, M.nextStep);
+  assert.equal(A.sealLetter(two, 'Two', 60, NOW + 1, 33, REACHED, SUP, M.nextStep), null);
+  assert.deepEqual(A.capsuleChoices(33, SUP, M.nextStep, two, REACHED), [90, 180, 365]);
+
+  // Sixty reached: that letter is ready, the rest stay sealed; read, it stays to read again.
+  const AT60 = REACHED.concat([60]);
+  assert.deepEqual(A.lettersReady(sup, AT60).map((l) => l.opens), [60]);
+  assert.deepEqual(A.sealedLetters(sup, AT60).map((l) => l.opens), [90, 180, 365]);
+  assert.equal(A.letterFor(sup, 60).text, 'To 60');
+  sup = A.markRead(sup, A.letterFor(sup, 60).id, NOW + DAY);
+  assert.deepEqual(A.lettersReady(sup, AT60), []);
+  assert.deepEqual(A.lettersRead(sup).map((l) => l.opens), [60]);
+  assert.equal(A.letterFor(sup, 60).openedAt, NOW + DAY);
+  // With one opened, there's room again, for the next achievement still free.
+  assert.deepEqual(A.capsuleChoices(61, SUP, M.nextStep, sup, AT60), [730]);
+  assert.equal(A.canSeal(sup, AT60, 61, SUP, M.nextStep), true);
+  // If Supporter ends, the sealed letters still open; no new one until there's room for one.
+  assert.equal(A.canSeal(sup, AT60, 61, FREE, M.nextStep), false);
+  assert.deepEqual(A.lettersReady(sup, AT60.concat([90])).map((l) => l.opens), [90]);
+});
+
+test('read letters are kept, the oldest read going first past forty', () => {
+  const many = { letters: [] };
+  for (let i = 0; i < A.LETTERS_KEPT + 5; i++) {
+    many.letters.push({ id: `l${i}`, text: `Letter ${i}`, sealedAt: NOW + i, opens: 30, openedAt: i < A.LETTERS_KEPT + 4 ? NOW + DAY + i : 0 });
+  }
+  const kept = A.normalizeCapsule(many).letters;
+  assert.equal(kept.length, A.LETTERS_KEPT);
+  assert.equal(kept[0].id, 'l5', 'the five oldest read went');
+  assert.ok(kept.some((l) => !l.openedAt), 'an unread one stays');
 });
 
 // --- Focus --------------------------------------------------------------------------
@@ -263,7 +326,7 @@ test('the pages load what they use, and both builds copy them', () => {
   const uses = {
     'focus.html': ['shared/supporter.js', 'shared/ledger.js', 'shared/milestones.js', 'shared/achievements.js', 'shared/focus.js', 'extras/extras.js', 'extras/rewards.js', 'focus.js'],
     'focus-held.html': ['shared/focus.js', 'focus-held.js'],
-    'capsule.html': ['shared/supporter.js', 'shared/milestones.js', 'shared/achievements.js', 'shared/sound-store.js', 'extras/extras.js', 'extras/rewards.js', 'capsule.js'],
+    'capsule.html': ['shared/supporter.js', 'shared/milestones.js', 'shared/achievements.js', 'extras/extras.js', 'extras/rewards.js', 'capsule.js'],
     'milestone.html': ['shared/milestones.js', 'shared/achievements.js', 'extras/rewards.js', 'milestone.js'],
     'popup.html': ['shared/achievements.js', 'shared/focus.js', 'extras/rewards.js', 'popup.js'],
     'options.html': ['shared/milestones.js', 'shared/achievements.js', 'options.js']

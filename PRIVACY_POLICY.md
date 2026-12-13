@@ -111,9 +111,8 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   focus schedules. While a focus is on, a site on its list is held, and its
   address waits in the browser's session memory for the page that says so,
   never in an address bar or a history entry
-- Your time-capsule letter, and the photo and voice message you seal with
-  it if you add them, until you throw it away. The voice is kept as a file
-  on your device; the microphone is used only while you record
+- Your time-capsule letters, until you throw them away: the ones still
+  sealed, and the ones you've read, to read again
 - Your own goals: how many kept days, the reward you wrote, and a photo of
   it if you add one
 - A photo you choose for the hard moment, if you choose one, shrunk on your

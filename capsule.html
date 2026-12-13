@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="ui/components.css" />
   <style>
     /* The time capsule (shared/achievements.js): the reward at seven kept
-       days. A letter to yourself, sealed until a later achievement. Written
-       on one sheet; sealed, it shows only when it opens; opened, it's set
-       like a letter. */
+       days. Letters to yourself, each sealed until a later achievement.
+       Written on one sheet; sealed, a letter shows only when it opens, in
+       the list of your letters; opened, it's set like a letter. */
     body {
       min-height: 100vh;
     }
@@ -126,7 +126,7 @@
     }
     .cp-ask {
       max-width: 34rem;
-      margin-top: var(--space-4);
+      margin: calc(-1 * var(--space-3)) 0 var(--space-6);
       font-size: 14px;
       line-height: 1.55;
       color: var(--color-ink-2);
@@ -135,49 +135,85 @@
       color: var(--color-brass);
     }
 
-    /* Sealed */
-    .cp-seal {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: var(--space-4) var(--space-5);
-      align-items: center;
+    /* Your letters: ready, sealed, read */
+    .cp-list-head {
+      margin-bottom: var(--space-4);
     }
-    .cp-seal-mark {
-      width: 64px;
-      height: 64px;
+    .cp-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .cp-item {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-2) var(--space-4);
+      align-items: center;
+      padding: var(--space-4) 0;
+      border-top: 1px solid var(--color-rule);
+    }
+    .cp-item:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+    .cp-item:last-child {
+      padding-bottom: 0;
+    }
+    .cp-item-mark {
+      width: 32px;
+      height: 32px;
       color: var(--color-brass);
     }
-    .cp-seal-mark .icon {
-      width: 64px;
-      height: 64px;
-      stroke-width: 1;
+    .cp-item-mark .icon {
+      width: 32px;
+      height: 32px;
+      stroke-width: 1.1;
     }
-    .cp-seal-text {
-      font-size: 16px;
-      line-height: 1.6;
-    }
-    .cp-seal-left {
-      margin-top: var(--space-2);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
+    .cp-item.is-ready .cp-item-mark {
       color: var(--color-pine);
+    }
+    .cp-item.is-read .cp-item-mark {
+      color: var(--color-ink-3);
+    }
+    .cp-item-title {
+      font-size: 16px;
+      line-height: 1.45;
+    }
+    .cp-item-meta {
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-ink-2);
+    }
+    .cp-item.is-sealed .cp-item-meta {
+      color: var(--color-pine);
+    }
+    @media (max-width: 32rem) {
+      .cp-item {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+      .cp-item-act {
+        grid-column: 2;
+        justify-self: start;
+      }
+    }
+    .cp-full {
+      max-width: 34rem;
+      margin: calc(-1 * var(--space-3)) 0 var(--space-6);
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--color-ink-2);
     }
 
     /* Opened */
     .cp-read {
+      margin-top: var(--space-4);
       font-family: var(--font-display);
       font-size: 20px;
       line-height: 1.65;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
-    }
-    .cp-read-photo {
-      display: block;
-      max-width: 100%;
-      max-height: 28rem;
-      margin-top: var(--space-5);
-      border: 1px solid var(--color-rule);
     }
     .cp-read-meta {
       margin-top: var(--space-5);
@@ -211,12 +247,30 @@
     </header>
 
     <!-- Writing -->
+    <!-- Reading -->
+    <section class="cp-sheet" id="cp-open" aria-label="Your letter" hidden>
+      <p class="cp-to" id="cp-read-to">Dear me,</p>
+      <div class="cp-read" id="cp-read"></div>
+      <p class="meta cp-read-meta" id="cp-read-meta"></p>
+      <div class="cp-actions">
+        <button type="button" class="btn btn-primary" id="cp-next" hidden>Open the next letter</button>
+        <button type="button" class="btn btn-ghost" id="cp-back">Back to your letters</button>
+        <button type="button" class="btn-text" id="cp-throw">Throw it away</button>
+      </div>
+    </section>
+
+    <!-- Waiting: ready to open, and sealed -->
+    <section class="cp-sheet" id="cp-letters" aria-label="Your letters" hidden>
+      <ul class="cp-list" id="cp-list"></ul>
+    </section>
+    <p class="cp-full" id="cp-full" hidden></p>
+
     <section class="cp-sheet" id="cp-write" aria-label="Your letter" hidden>
       <p class="cp-to" id="cp-to">Dear me,</p>
       <label class="visually-hidden" for="cp-letter">Your letter</label>
       <textarea class="input cp-letter" id="cp-letter" maxlength="6000" placeholder="Why you started. What today felt like. What you hope is different by then."></textarea>
       <p class="meta cp-letter-count" id="cp-letter-count"></p>
-      <!-- A supporter's photo, voice and opening day: extras/rewards.js fills this. -->
+      <!-- A supporter's pick of the achievement it opens at: extras/rewards.js fills this. -->
       <div class="cp-media" id="cp-media"></div>
       <p class="cp-opens" id="cp-opens"></p>
       <div class="cp-actions">
@@ -224,43 +278,20 @@
         <p class="field-error" id="cp-error" role="alert"></p>
       </div>
       <p class="cp-small">Once it’s sealed, you can’t read it until it opens. You can throw it away and write another. It stays on this computer.</p>
-      <p class="cp-ask" id="cp-ask" hidden><span class="meta-brass">Supporters also got:</span> a photo and their voice in the letter, and the day it opens. <a class="link" href="options.html?from=rewards#supporter">See Supporter</a></p>
     </section>
 
-    <!-- Sealed -->
-    <section class="cp-sheet" id="cp-sealed" aria-label="Your letter, sealed" hidden>
-      <div class="cp-seal">
-        <span class="cp-seal-mark" aria-hidden="true">
-          <svg class="icon" viewBox="0 0 16 16" focusable="false"><rect x="2" y="3.5" width="12" height="9" rx="0.5" /><path d="M2.5 4l5.5 4.5L13.5 4" /><circle cx="8" cy="10.5" r="1.6" /></svg>
-        </span>
-        <div>
-          <p class="cp-seal-text" id="cp-sealed-text"></p>
-          <p class="cp-seal-left" id="cp-sealed-left"></p>
-        </div>
-      </div>
-      <div class="cp-actions">
-        <button type="button" class="btn-text" id="cp-discard">Throw it away and write another</button>
-      </div>
-    </section>
+    <p class="cp-ask" id="cp-ask" hidden><span class="meta-brass">Supporters also got:</span> up to four letters at once, each opening at its own achievement. <a class="link" href="options.html?from=rewards#supporter">See Supporter</a></p>
 
-    <!-- Opened -->
-    <section class="cp-sheet" id="cp-open" aria-label="Your letter" hidden>
-      <p class="cp-to">Dear me,</p>
-      <div class="cp-read" id="cp-read"></div>
-      <img class="cp-read-photo" id="cp-read-photo" alt="The photo you sealed with it" hidden />
-      <div class="cp-actions" id="cp-voice" hidden>
-        <button type="button" class="btn btn-ghost" id="cp-voice-play">Listen to what you said</button>
-      </div>
-      <p class="meta cp-read-meta" id="cp-read-meta"></p>
-      <div class="cp-actions">
-        <button type="button" class="btn btn-ghost" id="cp-again">Write another</button>
-      </div>
+    <!-- Opened: to read again -->
+    <section class="cp-sheet" id="cp-opened" aria-labelledby="cp-opened-head" hidden>
+      <p class="meta cp-list-head" id="cp-opened-head">Letters you’ve opened</p>
+      <ul class="cp-list" id="cp-opened-list"></ul>
     </section>
 
     <p class="cp-lede" id="cp-locked" hidden></p>
 
     <footer class="cp-foot">
-      <p>Your letter is kept on this computer only. Nothing is sent anywhere.</p>
+      <p>Your letters are kept on this computer only. Nothing is sent anywhere.</p>
     </footer>
   </main>
 
@@ -270,7 +301,6 @@
   <script src="shared/ledger.js"></script>
   <script src="shared/milestones.js"></script>
   <script src="shared/achievements.js"></script>
-  <script src="shared/sound-store.js"></script>
   <script src="extras/extras.js"></script>
   <script src="extras/rewards.js"></script>
   <script src="capsule.js"></script>

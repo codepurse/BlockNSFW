@@ -39,8 +39,9 @@ All notable project changes should be documented here going forward.
   365 are reached and shown; their rewards come in the next version.
   Supporters get more of each (three shields, a comeback in two days with
   a shield back, any length of focus and several lists, any number of
-  schedules and one that can't be ended early, a photo and their voice in
-  the letter and the day it opens, several goals each with a photo:
+  schedules and one that can't be ended early, up to four letters sealed
+  at once, each opening at its own achievement, several goals each with a
+  photo:
   `extras/rewards.js`, a new stand-in); without Supporter, the popup and
   the page say once per achievement what supporters got as well. The
   popup shows the shield, a comeback on its way, focus and your goal.

@@ -147,8 +147,8 @@
     }
     // A letter sealed for this achievement opens with it.
     const store = await api.storage.local.get(A.CAPSULE_KEY);
-    const c = A.normalizeCapsule(store[A.CAPSULE_KEY]);
-    if (c && c.opens === m) {
+    const c = A.letterFor(store[A.CAPSULE_KEY], m);
+    if (c && !c.openedAt) {
       $('ms-reward-free').textContent = `The letter you sealed on ${M.longDate(M.dayKey(c.sealedAt), Date.now())} opens today. ${step.free}`;
       const letter = document.createElement('a');
       letter.className = 'btn btn-primary';

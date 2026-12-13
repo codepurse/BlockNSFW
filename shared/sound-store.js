@@ -45,21 +45,20 @@
     });
   }
 
-  // Keeps the sound (a Blob), replacing any before it. `name`: another sound
-  // than the hard moment's, such as the voice in a time capsule ('capsule').
-  function put(blob, idb, name) {
-    return run('readwrite', function (s) { return s.put(blob, name || KEY); }, idb);
+  // Keeps the sound (a Blob), replacing any before it.
+  function put(blob, idb) {
+    return run('readwrite', function (s) { return s.put(blob, KEY); }, idb);
   }
 
   // The sound as a Blob, or null.
-  function get(idb, name) {
-    return run('readonly', function (s) { return s.get(name || KEY); }, idb).then(function (v) {
+  function get(idb) {
+    return run('readonly', function (s) { return s.get(KEY); }, idb).then(function (v) {
       return v && typeof v.size === 'number' ? v : null;
     });
   }
 
-  function remove(idb, name) {
-    return run('readwrite', function (s) { return s.delete(name || KEY); }, idb);
+  function remove(idb) {
+    return run('readwrite', function (s) { return s.delete(KEY); }, idb);
   }
 
   // A data: URL as a Blob (for restoring a backup).

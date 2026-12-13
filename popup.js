@@ -624,8 +624,8 @@ async function renderMilestoneLine() {
         (drawing ? 'A note and a small drawing of your days are ready for you.' : 'A short note is ready for you.');
     }
     // A letter sealed for this achievement opens with it.
-    const capsule = A.normalizeCapsule((await browserAPI.storage.local.get(A.CAPSULE_KEY))[A.CAPSULE_KEY]);
-    if (capsule && capsule.opens === m) {
+    const letter = A.letterFor((await browserAPI.storage.local.get(A.CAPSULE_KEY))[A.CAPSULE_KEY], m);
+    if (letter && !letter.openedAt) {
       $('milestone-desc').textContent = `Your letter opens today. ${$('milestone-desc').textContent}`;
     }
     renderRewardsAsk(m, data.prefs);
