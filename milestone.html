@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kept days · BlockNSFW</title>
+  <script src="ui/scheme.js"></script>
+  <link rel="stylesheet" href="ui/tokens.css" />
+  <link rel="stylesheet" href="ui/components.css" />
+  <style>
+    /* Kept days that add up (shared/milestones.js). At a milestone this page
+       is the note: what was kept, said plainly, the person's own numbers
+       beside it, then the keepsake on one sheet band (a sunflower drawn from
+       their days, shared/keepsake-art.js), then the plain card that is free
+       for everyone. A supporter can save the drawing (extras/keepsake.js);
+       anyone else is asked once per milestone. Opened between milestones it
+       says the count and nothing about the next one. */
+    body {
+      min-height: 100vh;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .ms-shell {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: calc(65rem + 2 * var(--space-6));
+      margin-inline: auto;
+      padding-inline: var(--space-6);
+    }
+    @media (max-width: 40rem) {
+      .ms-shell {
+        padding-inline: var(--space-4);
+      }
+    }
+
+    /* ── Top ─────────────────────────────────────────────────────────── */
+    .ms-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-4);
+      padding: var(--space-5) 0 var(--space-3);
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .back-link {
+      gap: 6px;
+      padding: var(--space-1) 0;
+    }
+
+    /* ── The note and the numbers ──────────────────────────────────────── */
+    .ms-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: var(--space-6) clamp(var(--space-5), 6vw, 64px);
+      align-items: start;
+      padding: clamp(var(--space-6), 8vh, 72px) 0 clamp(var(--space-6), 8vh, 64px);
+    }
+    @media (max-width: 52rem) {
+      .ms-head {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .ms-title {
+      margin-top: var(--space-3);
+      font-family: var(--font-display);
+      font-size: clamp(36px, 5vw, 54px);
+      font-weight: 400;
+      line-height: 1.06;
+      letter-spacing: -0.024em;
+      text-wrap: balance;
+    }
+    .ms-title:focus {
+      outline: none;
+    }
+    .ms-lede {
+      max-width: 34rem;
+      margin-top: 18px;
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .ms-read {
+      display: inline-block;
+      margin-top: var(--space-4);
+      font-size: 15px;
+    }
+    .ms-record {
+      margin: 0;
+      border-top: 1px solid var(--color-rule);
+    }
+    .ms-record > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: 13px 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .ms-record dt {
+      font-size: 15px;
+      color: var(--color-ink-2);
+    }
+    .ms-record dd {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-ink);
+    }
+    .ms-record-note {
+      margin-top: var(--space-3);
+      font-size: 14px;
+      color: var(--color-ink-2);
+    }
+
+    /* ── The keepsake, on one sheet band ─────────────────────────────── */
+    .ms-keepsake {
+      border-block: 1px solid var(--color-rule);
+      background: var(--color-sheet);
+    }
+    .ms-keepsake-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: var(--space-6) clamp(var(--space-5), 6vw, 64px);
+      align-items: center;
+      padding-block: clamp(var(--space-6), 8vh, 64px);
+    }
+    @media (max-width: 52rem) {
+      .ms-keepsake-inner {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .ms-figure {
+      margin: 0;
+      border: 1px solid var(--color-rule);
+      background: var(--color-paper);
+    }
+    .ms-figure svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .ks-petal {
+      fill: none;
+      stroke: var(--color-pine);
+      stroke-opacity: 0.55;
+      stroke-linejoin: round;
+    }
+    .ks-seed {
+      fill: var(--color-pine);
+    }
+    .ks-brass {
+      fill: var(--color-brass);
+    }
+    .ms-h2 {
+      margin-top: var(--space-3);
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+    .ms-text {
+      max-width: 32rem;
+      margin-top: var(--space-3);
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .ms-ask,
+    .ms-save {
+      margin-top: var(--space-5);
+      padding-top: var(--space-5);
+      border-top: 1px solid var(--color-rule);
+    }
+    .ms-ask-lead {
+      max-width: 32rem;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--color-ink);
+    }
+    .ms-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-4);
+      margin-top: var(--space-4);
+    }
+    .ms-price {
+      margin-top: var(--space-3);
+      letter-spacing: 0.04em;
+      text-transform: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .ms-small {
+      max-width: 32rem;
+      margin-top: var(--space-3);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--color-ink-2);
+    }
+
+    /* ── The card, free for everyone ─────────────────────────────────── */
+    .ms-card-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-6) clamp(var(--space-5), 6vw, 64px);
+      align-items: center;
+      padding-block: clamp(var(--space-6), 8vh, 64px);
+    }
+    @media (max-width: 52rem) {
+      .ms-card-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .ms-card-row .btn {
+      margin-top: var(--space-4);
+    }
+    .ms-card-status {
+      margin-top: var(--space-2);
+      font-size: 13px;
+      color: var(--color-ink-2);
+    }
+    .ms-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      aspect-ratio: 16 / 10;
+      margin: 0;
+      padding: clamp(var(--space-4), 3vw, var(--space-5));
+      border: 1px solid var(--color-rule);
+      background: var(--color-sheet);
+    }
+    .ms-card-count {
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--color-rule);
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4.4vw, 48px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--color-ink);
+    }
+    .ms-card-dates {
+      margin-top: var(--space-3);
+      letter-spacing: 0.04em;
+      text-transform: none;
+    }
+
+    /* ── Every milestone so far ───────────────────────────────────────── */
+    .ms-shelf {
+      padding-bottom: clamp(var(--space-6), 8vh, 64px);
+    }
+    .ms-shelf-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-4);
+      margin: var(--space-4) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .ms-shelf-item a {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      width: 120px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .ms-shelf-item svg {
+      display: block;
+      width: 120px;
+      height: 160px;
+      border: 1px solid var(--color-rule);
+      background: var(--color-sheet);
+    }
+    .ms-shelf-plain {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 120px;
+      height: 160px;
+      box-sizing: border-box;
+      border: 1px solid var(--color-rule);
+      background: var(--color-sheet);
+      font-family: var(--font-display);
+      font-size: 34px;
+      color: var(--color-ink-2);
+    }
+    .ms-shelf-item a:hover svg,
+    .ms-shelf-item a:hover .ms-shelf-plain,
+    .ms-shelf-item a:focus-visible svg,
+    .ms-shelf-item a:focus-visible .ms-shelf-plain {
+      border-color: var(--color-rule-3);
+    }
+    .ms-shelf-item a[aria-current="page"] svg,
+    .ms-shelf-item a[aria-current="page"] .ms-shelf-plain {
+      border-color: var(--color-pine);
+    }
+    .ms-shelf-label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-ink-2);
+    }
+    .ms-shelf-count {
+      color: var(--color-ink);
+    }
+
+    /* ── Foot ─────────────────────────────────────────────────────────── */
+    .ms-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-5);
+      padding: var(--space-5) 0 var(--space-6);
+      border-top: 1px solid var(--color-rule);
+      font-size: 13px;
+      color: var(--color-ink-2);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="ms-shell">
+      <nav class="ms-top" aria-label="Back">
+        <a class="arrow-link meta back-link" href="stats.html">
+          <svg class="icon icon-12 icon-left" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
+          Statistics
+        </a>
+        <p class="meta" id="ms-today"></p>
+      </nav>
+
+      <section class="ms-head" aria-labelledby="ms-title">
+        <div>
+          <p class="meta meta-brass" id="ms-eyebrow">Kept days</p>
+          <h1 class="ms-title" id="ms-title" tabindex="-1"></h1>
+          <p class="ms-lede" id="ms-lede"></p>
+          <a class="link ms-read" id="ms-read" href="library.html#read-starting-again" hidden>Read: Starting again without starting over</a>
+        </div>
+        <div id="ms-record-wrap" hidden>
+          <dl class="ms-record">
+            <div><dt>Kept days</dt><dd id="ms-kept">0</dd></div>
+            <div><dt>Moments waited out</dt><dd id="ms-waited">0</dd></div>
+            <div><dt>Turned back at a gateway</dt><dd id="ms-stops">0</dd></div>
+            <div><dt>Days that weren’t kept</dt><dd id="ms-missed">0</dd></div>
+          </dl>
+          <p class="ms-record-note" id="ms-missed-note" hidden></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- The keepsake: shown at a milestone that has one (from thirty kept
+         days; from seven for a supporter). -->
+    <section class="ms-keepsake" id="ms-keepsake" aria-labelledby="ms-keepsake-head" hidden>
+      <div class="ms-shell ms-keepsake-inner">
+        <figure class="ms-figure">
+          <svg id="ms-art" viewBox="0 0 400 540" role="img" aria-label="">
+            <path class="ks-petal" id="ms-art-petal" d="" />
+            <path class="ks-seed" id="ms-art-seed" d="" />
+            <path class="ks-brass" id="ms-art-brass" d="" />
+          </svg>
+        </figure>
+        <div>
+          <p class="meta">Your keepsake</p>
+          <h2 class="ms-h2" id="ms-keepsake-head"></h2>
+          <p class="ms-text" id="ms-keepsake-text"></p>
+
+          <!-- Asked once per milestone, of anyone without Supporter. -->
+          <div class="ms-ask" id="ms-ask" hidden>
+            <p class="ms-ask-lead">This one is yours. Supporters can save it for their phone, their desktop or to print, and get a new one at every milestone.</p>
+            <div class="ms-actions">
+              <a class="btn btn-primary" id="ms-ask-go" href="options.html?from=keepsake#supporter">Keep it with Supporter</a>
+              <button type="button" class="btn-text" id="ms-ask-later">Not now</button>
+            </div>
+            <p class="meta ms-price" id="ms-price"></p>
+            <p class="ms-small">Not now keeps this quiet until your next milestone. The note and the card below stay yours either way.</p>
+          </div>
+
+          <!-- A supporter's ways to keep it: extras/keepsake.js fills this. -->
+          <div class="ms-save" id="ms-save" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ms-shell">
+      <section class="ms-card-row" id="ms-card-row" aria-labelledby="ms-card-head" hidden>
+        <div>
+          <p class="meta meta-pine">Free, always</p>
+          <h2 class="ms-h2" id="ms-card-head">Your card</h2>
+          <p class="ms-text">The milestone in plain type, to keep, or to send to someone you trust. It says nothing about what the days were for.</p>
+          <button type="button" class="btn btn-ghost" id="ms-card-save">Save the card</button>
+          <p class="ms-card-status" id="ms-card-status" role="status"></p>
+        </div>
+        <figure class="ms-card" aria-label="Your card">
+          <p class="meta meta-brass">Kept days</p>
+          <div>
+            <p class="ms-card-count" id="ms-card-count"></p>
+            <p class="meta ms-card-dates" id="ms-card-dates"></p>
+          </div>
+        </figure>
+      </section>
+
+      <section class="ms-shelf" id="ms-shelf" aria-labelledby="ms-shelf-head" hidden>
+        <h2 class="meta" id="ms-shelf-head">Every milestone so far</h2>
+        <ol class="ms-shelf-list" id="ms-shelf-list"></ol>
+      </section>
+
+      <footer class="ms-foot">
+        <p>Made on this computer from your own record. Nothing is sent anywhere.</p>
+        <p>Milestones can be turned off in <a class="link" href="options.html#milestones-group">Settings</a>.</p>
+      </footer>
+    </div>
+  </main>
+
+  <script src="shared/supporter.js"></script>
+  <script src="shared/moments.js"></script>
+  <script src="shared/gateways.js"></script>
+  <script src="shared/ledger.js"></script>
+  <script src="shared/milestones.js"></script>
+  <script src="shared/keepsake-art.js"></script>
+  <script src="extras/extras.js"></script>
+  <script src="extras/keepsake.js"></script>
+  <script src="milestone.js"></script>
+</body>
+</html>

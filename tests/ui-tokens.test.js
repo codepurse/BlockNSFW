@@ -214,6 +214,7 @@ const PAGES = [
   'audit.html',
   'community.html',
   'library.html',
+  'milestone.html',
   'changelog.html'
 ];
 

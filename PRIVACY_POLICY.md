@@ -100,6 +100,10 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   kept, how many times you turned back at a gateway, waited a moment out or
   slipped, how many pages were held, and the hours the hard moments came.
   It holds counts and hours only, never a site or a page
+- A running count of your kept days, so it can outlive the 400-day record:
+  the number of kept days, the counts behind them, and the date each
+  milestone was reached. Also whether milestone notes are on, and which
+  milestone you last opened. Counts and dates only, never a site or a page
 - A photo you choose for the hard moment, if you choose one, shrunk on your
   device
 - A message you record in your own voice for the hard moment, if you record

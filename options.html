@@ -5031,6 +5031,30 @@
           </div>
         </div>
 
+        <!-- Kept days that add up (shared/milestones.js, milestone.html). -->
+        <div class="group group-split" id="milestones-group">
+          <div class="group-aside">
+          <h3 class="group-title">Milestones</h3>
+          <p class="group-desc">Every kept day adds up, and none are taken back.</p>
+          </div>
+          <div class="group-body">
+          <div class="rows rows-closed" id="milestones-field">
+            <div class="row">
+              <div class="row-text">
+                <label class="row-label" for="milestones-on">A note at each milestone</label>
+                <p class="row-desc" id="milestones-desc">The morning after 7, 30, 100 kept days and on, the toolbar popup has a short note, with a small drawing of your days from thirty on. Never on a blocked page, during Storm Mode or in your risk hours. Off, the count still adds up.</p>
+                <a class="arrow-link small" href="milestone.html">See your kept days</a>
+              </div>
+              <label class="switch">
+                <input type="checkbox" class="switch-input" role="switch" id="milestones-on" aria-describedby="milestones-desc" />
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-state" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+          </div>
+        </div>
+
         <div class="group group-split">
           <div class="group-aside">
           <h3 class="group-title">Blocked search results</h3>
@@ -6020,6 +6044,7 @@ title/Example Domain/"></textarea>
   <script src="shared/moments.js"></script>
   <script src="shared/gateways.js"></script>
   <script src="shared/ledger.js"></script>
+  <script src="shared/milestones.js"></script>
   <script src="shared/path.js"></script>
   <script src="shared/progress.js"></script>
   <script src="shared/sound-store.js"></script>

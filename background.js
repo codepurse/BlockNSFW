@@ -25,6 +25,7 @@ try {
     self.importScripts('shared/moments.js');
     self.importScripts('shared/gateways.js');
     self.importScripts('shared/ledger.js');
+    self.importScripts('shared/milestones.js');
     self.importScripts('shared/proxied-url.js');
     self.importScripts('shared/unsafe-search.js');
   }
@@ -5061,6 +5062,20 @@ async function ledgerRollup() {
   const stored = await browserAPI.storage.local.get(Ledger.KEY);
   const { ledger, changed } = Ledger.rollup(stored[Ledger.KEY], sources, now);
   if (changed) await browserAPI.storage.local.set({ [Ledger.KEY]: ledger });
+  await keptTallyFreeze(ledger, sources, now);
+}
+
+// Kept days that add up (shared/milestones.js): the record keeps 400 days, so
+// the days older than 300 are written down as a running tally, and the count
+// of kept days outlives the record. Plain counts, nothing about sites.
+async function keptTallyFreeze(ledger, sources, now) {
+  const { Milestones, Ledger } = self;
+  if (!Milestones || !Ledger) return;
+  const store = await browserAPI.storage.local.get([Milestones.TALLY_KEY, STREAK_START_KEY]);
+  const daysOf = (from, to) => Ledger.days(ledger, sources, now, from, to);
+  const { tally, changed } = Milestones.freeze(store[Milestones.TALLY_KEY], daysOf, sources.firstSeen,
+    Number(store[STREAK_START_KEY]) || 0, now);
+  if (changed) await browserAPI.storage.local.set({ [Milestones.TALLY_KEY]: tally });
 }
 
 async function ensureLedgerAlarm() {

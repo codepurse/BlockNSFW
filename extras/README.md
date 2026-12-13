@@ -18,6 +18,7 @@ extras**:
 | `storm.js` | Storm warning: on an evening that looks like a hard one, the popup offers Storm Mode through your hard hours; its switch in Settings |
 | `face.js` | Popup face: what the toolbar popup leads with (your words, days kept, your photo, or today on the path); At the top and the live preview in Settings › Your popup |
 | `sections.js` | Popup sections: which sections the popup shows and in what order; Below the band in Settings › Your popup |
+| `keepsake.js` | Keeping the keepsake: the sunflower drawn from your kept days at a milestone, saved for your phone, your desktop or to print (everyone sees it on the milestone page) |
 | `extras.js` | Which extras a build carries (here: none) |
 
 The extras themselves are not open source. They live in a separate, private

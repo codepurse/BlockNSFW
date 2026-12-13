@@ -579,6 +579,53 @@ async function renderMonthRow() {
   link.hidden = !show;
 }
 
+// Kept days that add up (shared/milestones.js): the morning after a
+// milestone, a quiet line with the way to its note, and the keepsake small
+// beside it once there is one. Not during Storm Mode or risk hours, not once
+// the note is opened, and not when milestones are turned off in Settings.
+async function renderMilestoneLine() {
+  const line = $('milestone-line');
+  const M = self.Milestones;
+  if (!line || !M || !Ledger || !self.Moments || !self.Gateways) return;
+  try {
+    const now = Date.now();
+    const data = await M.read((keys) => browserAPI.storage.local.get(keys), Ledger, self.Moments, self.Gateways, now);
+    const state = Boost ? await Boost.readState(browserAPI.storage.local) : null;
+    const pic = M.picture(data.tally, data.daysOf, data.firstSeen, data.runStart, now);
+    const m = M.shouldShow(pic, data.prefs, !!state);
+    if (!m) {
+      line.hidden = true;
+      return;
+    }
+    const r = pic.reached[String(m)];
+    const drawing = M.hasDrawing(m, isSupporter) && !!self.KeepsakeArt;
+    $('milestone-when').textContent = r.day === M.dayKey(M.lastDay(now)) ? 'Since yesterday' : 'Kept days';
+    $('milestone-lead').textContent = M.title(m);
+    $('milestone-desc').textContent = (r.x > 0 ? 'Not in a row. ' : '') +
+      (drawing ? 'A note and a small drawing of your days are ready for you.' : 'A short note is ready for you.');
+    const art = $('milestone-art');
+    if (drawing) {
+      const p = self.KeepsakeArt.paths({ seeds: M.seeds(pic, m), width: 228, height: 306, pad: 18, salt: `${pic.first}:${data.firstSeen}` });
+      const parts = art.querySelectorAll('path');
+      parts[0].setAttribute('d', p.petal);
+      parts[0].setAttribute('stroke-width', String(self.KeepsakeArt.petalWidth(228, 306) * 1.6));
+      parts[1].setAttribute('d', p.seed);
+      parts[2].setAttribute('d', p.brass);
+    }
+    art.hidden = !drawing;
+    line.hidden = false;
+    if (!line.dataset.wired) {
+      line.dataset.wired = '1';
+      line.addEventListener('click', (e) => {
+        e.preventDefault();
+        openPage('milestone.html');
+      });
+    }
+  } catch (_) {
+    line.hidden = true;
+  }
+}
+
 // --- The path and the evening check-in ------------------------------------------
 
 function openPage(file) {
@@ -2132,6 +2179,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   tidySections();
   renderMonthRow();
   renderStormWarning();
+  renderMilestoneLine();
   renderFace();
   renderSections();
 

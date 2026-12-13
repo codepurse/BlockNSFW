@@ -22,6 +22,32 @@ All notable project changes should be documented here going forward.
   or fetches), shown beside it in the list, under its title and on the
   band at the top, which also names the read's topic, one thing to try
   and the read after it.
+- **Kept days that add up, with a note at each milestone.** Every kept day
+  (protection on all day, no slip) now counts toward one total that never
+  resets: a day that wasn't kept costs that one day, never the ones before
+  it. The morning after 7, 30, 100, 200, 365, 500 and 1,000 kept days (then
+  every 500), the popup has one quiet line that opens a new page
+  (`milestone.html`). It shows the milestone in words, the person's own
+  numbers (moments waited out, gateways turned back at, days that weren't
+  kept, each costing one day), a link to the Library's "Starting again
+  without starting over" when the days weren't in a row, and a plain card
+  that anyone can save as a picture. From thirty kept days the note comes
+  with a keepsake: a sunflower drawn from the days themselves
+  (`shared/keepsake-art.js`), one seed for each kept day on the golden
+  angle, the first in the middle, brass where a moment was waited out. The
+  turn and the petals' shape come from the person's own dates. Everyone
+  sees it. Saving it for a phone, a desktop or A5 print is a Supporter
+  extra (`extras/keepsake.js`, a new stand-in), and anyone without
+  Supporter is asked once per milestone; *Not now* keeps it quiet until
+  the next. The line never shows during Storm Mode or risk hours, goes
+  once the note is opened, and can be turned off in Settings ›
+  Customization › Milestones. Statistics links to the page. The count
+  comes from the long record (`shared/milestones.js`). The background
+  writes days older than 300 down as a running tally
+  (`pblocker_kept_tally`), so the count outlives the record's 400 days.
+  Days from before the long record began count only inside the current
+  run of protection. Nothing about sites or pages is in it, and nothing is
+  sent anywhere.
 - **The popup and Settings say while an older model is checking
   pictures.** Wingman N017, the default image model, downloads (about
   39 MB) the first time the AI image blocker checks a picture. Until it

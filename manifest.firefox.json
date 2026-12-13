@@ -44,6 +44,7 @@
       "shared/moments.js",
       "shared/gateways.js",
       "shared/ledger.js",
+      "shared/milestones.js",
       "shared/proxied-url.js",
       "shared/unsafe-search.js",
       "background.js"

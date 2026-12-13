@@ -102,6 +102,8 @@ $RuntimeFiles   = @(
     "community.js",
     "library.html",
     "library.js",
+    "milestone.html",
+    "milestone.js",
     "appwrite-client.js",
     "blocklist.json",
     "text-model.json",

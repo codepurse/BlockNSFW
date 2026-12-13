@@ -4290,8 +4290,33 @@ function initHolidayWish() {
   });
 }
 
+// Milestones (shared/milestones.js): the popup's note the morning after a
+// milestone, on unless turned off. Off, the count still adds up.
+function initMilestonesSwitch() {
+  const M = self.Milestones;
+  const toggle = $('milestones-on');
+  if (!M || !toggle) return;
+  let prefs = M.normalizePrefs(null);
+  browserAPI.storage.local.get(M.PREFS_KEY).then((store) => {
+    prefs = M.normalizePrefs(store[M.PREFS_KEY]);
+    toggle.checked = !prefs.off;
+  }, () => { toggle.checked = true; });
+  toggle.checked = true;
+  toggle.addEventListener('change', async () => {
+    try {
+      const store = await browserAPI.storage.local.get(M.PREFS_KEY);
+      const next = Object.assign({}, M.normalizePrefs(store[M.PREFS_KEY]), { off: !toggle.checked });
+      await browserAPI.storage.local.set({ [M.PREFS_KEY]: next });
+      prefs = next;
+    } catch (_) {
+      toggle.checked = !prefs.off;
+    }
+  });
+}
+
 async function init() {
   setupColorSchemePicker();
+  initMilestonesSwitch();
   setupChristmasSwitch();
   // Before the first render, so the boxes never show an unmigrated list.
   await migrateCommentSyntaxOnce();

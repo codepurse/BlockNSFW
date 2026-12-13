@@ -292,6 +292,77 @@
       height: 14px;
     }
 
+    /* Kept days (shared/milestones.js): the morning after a milestone. Set
+       like the storm warning, full width on sheet with a brass rule on top,
+       the keepsake small at the right. */
+    .milestone-line {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-4);
+      align-items: center;
+      margin: 0 calc(-1 * var(--space-4));
+      padding: 18px var(--space-4);
+      border-top: 2px solid var(--color-brass);
+      background: var(--color-sheet);
+      color: inherit;
+      text-decoration: none;
+    }
+    .milestone-line[hidden] {
+      display: none;
+    }
+    .milestone-line:focus-visible {
+      outline: 2px solid var(--color-pine);
+      outline-offset: -4px;
+    }
+    .milestone-words {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+    }
+    .milestone-lead {
+      margin-top: var(--space-2);
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.3;
+      letter-spacing: -0.005em;
+      color: var(--color-ink);
+    }
+    .milestone-desc {
+      margin-top: 6px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .milestone-open {
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .milestone-line:hover .milestone-open {
+      text-decoration: underline;
+    }
+    .milestone-art {
+      display: block;
+      width: 76px;
+      height: 102px;
+      border: 1px solid var(--color-rule);
+      background: var(--color-paper);
+    }
+    .milestone-art .ks-petal {
+      fill: none;
+      stroke: var(--color-pine);
+      stroke-opacity: 0.55;
+      stroke-linejoin: round;
+    }
+    .milestone-art .ks-seed {
+      fill: var(--color-pine);
+    }
+    .milestone-art .ks-brass {
+      fill: var(--color-brass);
+    }
+
     /* Storm warning (extras/storm.js): on an evening that looks hard, one
        quiet line, tonight drawn as a line, and the offer. Full width like
        the band, on sheet, with a brass rule on top because it is a signal. */
@@ -592,6 +663,27 @@
       <button type="button" class="btn-text" id="storm-warn-skip">Not tonight</button>
     </div>
   </section>
+
+  <!-- Kept days that add up (shared/milestones.js): the morning after a
+       milestone, one quiet line and the way to its note, with the keepsake
+       small beside it once there is one. Hidden otherwise, during Storm
+       Mode and risk hours, and once the note is opened. -->
+  <a class="milestone-line" id="milestone-line" href="milestone.html" hidden>
+    <span class="milestone-words">
+      <span class="meta meta-brass" id="milestone-when">Since yesterday</span>
+      <span class="milestone-lead" id="milestone-lead"></span>
+      <span class="milestone-desc" id="milestone-desc"></span>
+      <span class="arrow-link milestone-open">
+        Open
+        <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
+      </span>
+    </span>
+    <svg class="milestone-art" id="milestone-art" viewBox="0 0 228 306" aria-hidden="true" focusable="false" hidden>
+      <path class="ks-petal" d="" />
+      <path class="ks-seed" d="" />
+      <path class="ks-brass" d="" />
+    </svg>
+  </a>
 
   <!-- Shown when the background reports a newer version. -->
   <div class="update hidden" id="update-banner">
@@ -963,6 +1055,8 @@
   <script src="shared/moments.js"></script>
   <script src="shared/gateways.js"></script>
   <script src="shared/progress.js"></script>
+  <script src="shared/milestones.js"></script>
+  <script src="shared/keepsake-art.js"></script>
   <script src="extras/extras.js"></script>
   <script src="extras/sync.js"></script>
   <script src="extras/storm.js"></script>
