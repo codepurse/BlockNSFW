@@ -197,23 +197,15 @@
   var LIST_NEEDS = ['lonely', 'bored', 'stressed', 'tired', 'low'];
   // { ask, lists: { lonely: [{ text, link }], … } }: whether the held page
   // asks (on unless turned off in Settings), and each need's list, written
-  // in Settings › What helps.
+  // in Settings › What helps. The page parts that ask and write them, the
+  // ideas and the count shown back are a Supporter extra (extras/helps.js);
+  // the lists and the record are kept here, and backed up, either way.
   var HELPS_KEY = 'pblocker_helps';
   var HELPS_MAX = 5;
   var HELP_TEXT_MAX = 80;
   var HELP_LINK_MAX = 300;
   // How it went, said after the wait: it helped, a little, not this time.
   var HELPED = ['yes', 'little', 'no'];
-  // Offered, never filled in: tapped in Settings to add one, or used once on
-  // the held page while a list is still empty.
-  var IDEAS = {
-    lonely: ['Text a friend you miss', 'Call someone, even for five minutes', 'Sit somewhere with people'],
-    bored: ['Go for a walk', 'Cook something', 'Read a chapter'],
-    stressed: ['Walk around the block', 'Write the worry down', 'Stretch for five minutes'],
-    tired: ['Close the laptop and go to bed', 'Lights off, no screen'],
-    low: ['Text someone: rough night', 'Five minutes outside', 'Shower and change clothes']
-  };
-
   function needOf(id) {
     for (var i = 0; i < NEEDS.length; i++) if (NEEDS[i].id === id) return NEEDS[i];
     return null;
@@ -422,20 +414,6 @@
     return normalizeWaits(Object.keys(byAt).map(function (k) { return byAt[k]; }));
   }
 
-  // { helped, told }: of the waits for this need where they did this and
-  // said how it went, how many helped ("it helped" or "a little").
-  function helpedStats(raw, need, action) {
-    var key = helpKey(action);
-    var out = { helped: 0, told: 0 };
-    if (!key) return out;
-    normalizeWaits(raw).forEach(function (w) {
-      if (w.need !== need || !w.helped || helpKey(w.action) !== key) return;
-      out.told++;
-      if (w.helped !== 'no') out.helped++;
-    });
-    return out;
-  }
-
   // --- Proof it passes ---------------------------------------------------------
 
   // { on, ended, at }: whether the blocked page draws the dial. The switch is
@@ -623,14 +601,12 @@
     rateWait: rateWait,
     helpWait: helpWait,
     mergeWaits: mergeWaits,
-    helpedStats: helpedStats,
     NEEDS: NEEDS,
     LIST_NEEDS: LIST_NEEDS,
     HELPS_KEY: HELPS_KEY,
     HELPS_MAX: HELPS_MAX,
     HELP_TEXT_MAX: HELP_TEXT_MAX,
     HELPED: HELPED,
-    IDEAS: IDEAS,
     needOf: needOf,
     helpKey: helpKey,
     helpLink: helpLink,

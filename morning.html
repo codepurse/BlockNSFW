@@ -81,7 +81,7 @@
       color: var(--color-ink-2);
     }
     /* What helps, for next time: one line for the person's own list, asked
-       about what they said was going on (morning.js renderNextHelp). */
+       about what they said was going on (extras/helps.js mountSlip). */
     .next-help {
       margin-top: var(--space-5);
       padding-top: var(--space-4);
@@ -200,8 +200,8 @@
         <span class="kept-figure" id="kept-figure"></span>
         <span class="kept-words" id="kept-words"></span>
       </p>
-      <!-- What helps, for next time: comes with Supporter, like the lists it
-           adds to, and only asked while a plan is held here (morning.js). -->
+      <!-- What helps, for next time: filled by extras/helps.js (a Supporter
+           extra), and only asked while a plan is held here. -->
       <section class="next-help" id="next-help" aria-labelledby="next-help-ask" hidden>
         <h3 class="step-title" id="next-help-ask"></h3>
         <p class="step-desc" id="next-help-desc"></p>
@@ -229,6 +229,7 @@
   <script src="shared/progress.js"></script>
   <script src="shared/supporter.js"></script>
   <script src="extras/extras.js"></script>
+  <script src="extras/helps.js"></script>
   <script src="morning.js"></script>
 </body>
 </html>

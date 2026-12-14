@@ -35,16 +35,20 @@ All notable project changes should be documented here going forward.
   the dial's "And now?". It comes with Supporter, and the question can be
   switched off: the held page asks only while a plan is held on this
   browser (`blocked.js` `planHeld`, checked on the device), and without one
-  Settings shows the group with a Supporter tag and the lists read-only
-  (`options.js` `helpsLocked`); the open-source build leaves it open. The
-  lists are kept in `pblocker_helps` and carried by the backup, so a plan
-  that ends loses none of them; each wait in `pblocker_waits` gains `need`,
-  `action` and `helped` when known (`shared/moments.js`). The page after a
-  slip fills the lists too: once it's recorded, it asks "Next time you're
-  lonely, what could help?" about the first of those words you picked (the
-  others a tap away), with the list so far and a few ideas, and adds what
-  you write to that word's list (`morning.js` `renderNextHelp`). Same
-  Supporter check, and not asked while the held page's question is off.
+  Settings shows the group with a Supporter tag and the lists read-only.
+  The lists are kept in `pblocker_helps` and carried by the backup, so a
+  plan that ends loses none of them; each wait in `pblocker_waits` gains
+  `need`, `action` and `helped` when known (`shared/moments.js`). The page
+  after a slip fills the lists too: once it's recorded, it asks "Next time
+  you're lonely, what could help?" about the first of those words you
+  picked (the others a tap away), with the list so far and a few ideas, and
+  adds what you write to that word's list. Same Supporter check, and not
+  asked while the held page's question is off. The page parts, the ideas
+  and the count shown back are a Supporter extra (`extras/helps.js`, from
+  the private extras like Proof it passes): `blocked.js` mounts it with the
+  wait timer (`mountHelps`, `whenDone`), `morning.js` asks through it
+  (`askNextHelp`), and it shows the Settings group itself, which stays
+  hidden in a build without it. The open-source build has no What helps.
 - **Wait it out for 5 minutes, or a length of your own.** The held page's
   wait now offers 5, 10 or 20 minutes, and "Other" opens a box for any
   whole number of minutes from 1 to 20, the longest a wait is kept and one

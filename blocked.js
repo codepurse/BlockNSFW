@@ -845,113 +845,34 @@ async function renderMoment() {
   const proof = await mountProof(Moments, store[Moments.PROOF_KEY]);
   if (proof) section.classList.add('has-proof');
   const timer = wireWaitTimer(Moments, proof);
-  // A fault in What helps costs the question, never the wait. It comes with
-  // Supporter, so it asks only while the plan is held here (planHeld);
-  // otherwise the wait is the plain line, as it always was.
-  try {
-    if (timer && Moments.HELPS_KEY && (await planHeld())) {
-      wireNeeds(Moments, store[Moments.HELPS_KEY], store[Moments.WAITS_KEY], timer);
-    }
-  } catch (error) {
-    console.warn('BlockNSFW: could not ask what’s going on', error);
-  }
+  await mountHelps(Moments, store, timer);
   section.hidden = false;
 }
 
 // --- What helps -----------------------------------------------------------------
 //
-// "What's going on right now?" in the slip page's own words. Picking one
-// shows the short list the person wrote for it (Settings › What helps), each
-// with how often it has helped; while a list is empty, a few ideas stand in
-// for tonight. Picking from it starts the wait with that thing to do, or
-// changes it while the wait runs. "Just the urge" is the plain wait. All of it
-// can be skipped: the wait line under it works as it always has. A Supporter
-// feature: renderMoment asks planHeld first, and without a plan the lists
-// stay saved but the page doesn't ask.
-function wireNeeds(Moments, helpsRaw, waitsRaw, timer) {
-  const $ = (id) => document.getElementById(id);
-  const box = $('moment-need');
-  const grid = $('moment-need-grid');
-  const helpsBox = $('moment-helps');
-  const list = $('moment-helps-list');
-  const title = $('moment-helps-title');
-  const empty = $('moment-helps-empty');
-  const change = $('moment-helps-change');
-  const edit = $('moment-helps-edit');
-  const lead = $('moment-wait-lead');
-  const helps = Moments.normalizeHelps(helpsRaw);
-  if (!helps.ask || !box || !grid || !helpsBox || !list || !title) return;
-  const waits = Moments.normalizeWaits(waitsRaw);
-  if (edit) edit.href = browserAPI.runtime.getURL('options.html#helps-group');
-
-  const press = (container, chosen) => {
-    container.querySelectorAll('[aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', String(b === chosen)));
-  };
-
-  const showList = (need) => {
-    const items = helps.lists[need.id] || [];
-    // Ideas stand in for tonight only while the list is empty.
-    const shown = items.length ? items : (Moments.IDEAS[need.id] || []).map((text) => ({ text, link: '' }));
-    title.textContent = `${need.label} · ${items.length ? 'what you said helps' : 'ideas for tonight'}`;
-    if (empty) {
-      empty.hidden = !!items.length;
-      empty.textContent = items.length ? '' : `Nothing on your ${need.word} list yet. One of these, for tonight:`;
-    }
-    if (edit) edit.textContent = items.length ? 'Change this list' : 'Write your list';
-    list.textContent = '';
-    shown.forEach((item) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'moment-help';
-      button.setAttribute('aria-pressed', 'false');
-      const label = document.createElement('span');
-      label.textContent = item.text;
-      button.appendChild(label);
-      const stats = Moments.helpedStats(waits, need.id, item.text);
-      if (stats.told) {
-        const count = document.createElement('span');
-        count.className = 'moment-help-count tnum';
-        count.textContent = `helped ${stats.helped} of ${stats.told}`;
-        button.appendChild(count);
-      }
-      button.addEventListener('click', () => {
-        press(list, button);
-        timer.choose({ need: need.id, word: need.word, action: item.text, link: item.link });
-      });
-      list.appendChild(button);
+// "What's going on right now?", and the person's own list for it, with how
+// often each has helped (extras/helps.js, a Supporter extra). It asks only
+// while the plan is held here (planHeld); without the extra or a plan the
+// wait is the plain line, as it always was. The lists themselves are kept in
+// shared/moments.js, and backed up, either way.
+async function mountHelps(Moments, store, timer) {
+  const extra = globalThis.WhatHelps;
+  if (!extra || !timer || !Moments.HELPS_KEY) return;
+  // A fault in the extra costs the question, never the wait.
+  try {
+    if (!(await planHeld())) return;
+    extra.mountHeld({
+      doc: document,
+      Moments,
+      api: browserAPI,
+      helps: store[Moments.HELPS_KEY],
+      waits: store[Moments.WAITS_KEY],
+      timer
     });
-    box.hidden = true;
-    helpsBox.hidden = false;
-    const first = list.querySelector('button');
-    if (first) first.focus();
-  };
-
-  grid.textContent = '';
-  Moments.NEEDS.forEach((need) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'moment-choice';
-    button.textContent = need.label;
-    button.addEventListener('click', () => {
-      if (need.id === 'urge') {
-        box.hidden = true;
-        timer.choose({ need: 'urge', word: '', action: '', link: '' });
-        return;
-      }
-      showList(need);
-    });
-    grid.appendChild(button);
-  });
-  if (change) {
-    change.addEventListener('click', () => {
-      helpsBox.hidden = true;
-      box.hidden = false;
-      const first = grid.querySelector('button');
-      if (first) first.focus();
-    });
+  } catch (error) {
+    console.warn('BlockNSFW: could not ask what’s going on', error);
   }
-  if (lead) lead.textContent = 'Or just wait it out:';
-  box.hidden = false;
 }
 
 // The dial's controller, or null for the plain timer. A fault in the extra
@@ -984,7 +905,8 @@ function tellProof(proof, step, arg) {
   }
 }
 
-// Returns { choose } for What helps, or null when the page has no timer.
+// Returns { choose, whenDone } for What helps (extras/helps.js), or null when
+// the page has no timer.
 function wireWaitTimer(Moments, proof) {
   const idle = document.getElementById('moment-wait-idle');
   const running = document.getElementById('moment-wait-running');
@@ -1002,6 +924,8 @@ function wireWaitTimer(Moments, proof) {
   let endsAt = 0;
   // What they picked in What helps, if anything: { need, word, action, link }.
   let choice = null;
+  // What helps' word once the wait is over: true when it asked something.
+  let onDone = null;
   // With the dial, the time is in its middle, so the line just encourages.
   const waitingText = proof ? 'Most urges pass if you wait them out.' : 'left. Most urges pass if you wait them out.';
   // "left. Message Sam. I’ll keep the time here." Their words, as typed,
@@ -1096,11 +1020,6 @@ function wireWaitTimer(Moments, proof) {
     clearInterval(timer);
     timer = null;
     running.hidden = true;
-    // The choices are done with once the wait is.
-    ['moment-need', 'moment-helps'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.hidden = true;
-    });
     const now = Date.now();
     // How long it took: never past the wait itself, so a tab left open
     // until morning still says ten minutes.
@@ -1119,11 +1038,15 @@ function wireWaitTimer(Moments, proof) {
       count = kept.count;
       await browserAPI.storage.local.set({ [Moments.KEPT_KEY]: kept, [Moments.WAITS_KEY]: waits });
     } catch (_) {}
-    // Something they did: one question, did it help. With the dial, it takes
-    // the place of the dial's "And now?", so a supporter is asked once.
-    const asked = choice && choice.action && Moments.helpWait
-      ? askHelped(Moments, { at: startedAt, need: choice.need, word: choice.word, action: choice.action })
-      : false;
+    // What helps puts its choices away, and may ask whether what they did
+    // helped; that takes the place of the dial's "And now?". A fault there
+    // costs the question, never the count.
+    let asked = false;
+    if (onDone) {
+      try {
+        asked = onDone({ at: startedAt, ms, choice }) === true;
+      } catch (_) {}
+    }
     // The dial says it its own way; otherwise, one line.
     if (tellProof(proof, 'passed', { at: startedAt, ms, kept: count, waits }) === true) {
       if (asked) {
@@ -1146,49 +1069,12 @@ function wireWaitTimer(Moments, proof) {
       choice = next;
       if (startedAt) showChoice();
       else begin(ownLength() || 10);
+    },
+    // What helps' word once the wait is over.
+    whenDone(fn) {
+      onDone = typeof fn === 'function' ? fn : null;
     }
   };
-}
-
-// "Did “Message Sam” help?", once the wait is over. The answer is kept on
-// the wait (Moments.helpWait) and can be changed; the line under it says
-// how often it has helped, from every time they've said. True when shown.
-function askHelped(Moments, wait) {
-  const box = document.getElementById('moment-helped');
-  const ask = document.getElementById('moment-helped-ask');
-  const said = document.getElementById('moment-helped-said');
-  if (!box || !ask || !said) return false;
-  ask.textContent = `Did “${wait.action}” help?`;
-  const buttons = Array.from(box.querySelectorAll('[data-helped]'));
-  let answer = null;
-  buttons.forEach((button) => {
-    button.setAttribute('aria-pressed', 'false');
-    button.addEventListener('click', async () => {
-      answer = answer === button.dataset.helped ? null : button.dataset.helped;
-      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.helped === answer)));
-      let waits = [];
-      try {
-        const store = await browserAPI.storage.local.get(Moments.WAITS_KEY);
-        waits = Moments.helpWait(store[Moments.WAITS_KEY], wait.at, answer);
-        await browserAPI.storage.local.set({ [Moments.WAITS_KEY]: waits });
-      } catch (_) {}
-      said.textContent = '';
-      said.hidden = !answer;
-      if (!answer) return;
-      const stats = Moments.helpedStats(waits, wait.need, wait.action);
-      if (stats.told < 2) {
-        said.textContent = `Saved. Next time you’re ${wait.word}, it shows how often this has helped.`;
-        return;
-      }
-      said.append(`Saved. When you’re ${wait.word}, “${wait.action}” has helped `);
-      const figure = document.createElement('span');
-      figure.className = 'tnum';
-      figure.textContent = `${stats.helped} of ${stats.told}`;
-      said.append(figure, ' times.');
-    });
-  });
-  box.hidden = false;
-  return true;
 }
 
 // --- Telling the popup which site this is -----------------------------------

@@ -938,11 +938,13 @@ test('nothing that blocks reads the supporter state; the blocked page and the pa
     const asks = [...src.matchAll(/Supporter\.([A-Za-z]+)/g)].map((m) => m[1]);
     assert.ok(asks.length && asks.every((name) => name === 'proof' || name === 'keepsake'), `${file}: only proof and keepsake, got ${asks}`);
   }
-  // Its extras: the list of what this build carries, and the dial.
+  // Its extras: the list of what this build carries, the dial, and What helps.
   const page = fs.readFileSync(path.join(root, 'blocked.html'), 'utf8');
-  assert.deepEqual([...page.matchAll(/"(extras\/[^"]+)"/g)].map((m) => m[1]), ['extras/extras.js', 'extras/proof.js'], 'blocked.html loads no other extra');
-  const stub = fs.readFileSync(path.join(root, 'extras', 'proof.js'), 'utf8');
-  assert.doesNotMatch(stub, /pblocker_supporter|Supporter\./);
+  assert.deepEqual([...page.matchAll(/"(extras\/[^"]+)"/g)].map((m) => m[1]), ['extras/extras.js', 'extras/proof.js', 'extras/helps.js'], 'blocked.html loads no other extra');
+  for (const name of ['proof.js', 'helps.js']) {
+    const stub = fs.readFileSync(path.join(root, 'extras', name), 'utf8');
+    assert.doesNotMatch(stub, /pblocker_supporter|Supporter\./, name);
+  }
 });
 
 test('nothing listens for the old supporter-status event, which any Console could send', () => {
