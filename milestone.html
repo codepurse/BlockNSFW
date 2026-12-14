@@ -87,6 +87,47 @@
       margin-top: var(--space-4);
       font-size: 15px;
     }
+    /* Your person (extras/person.js): "Tell Sam?" under the note. */
+    .ms-person {
+      display: grid;
+      gap: var(--space-2);
+      max-width: 34rem;
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+    }
+    .ms-person-head {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .ms-person-label {
+      margin-top: var(--space-1);
+    }
+    textarea.ms-person-words {
+      min-height: 4.25rem;
+      font-size: 15px;
+      resize: vertical;
+    }
+    .ms-person-do {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-4);
+      margin-top: var(--space-1);
+    }
+    .ms-person-hint,
+    .ms-person-said {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-ink-3);
+    }
+    .ms-person-said {
+      font-size: 14px;
+      color: var(--color-ink-2);
+    }
     .ms-record {
       margin: 0;
       border-top: 1px solid var(--color-rule);
@@ -473,6 +514,23 @@
           <h1 class="ms-title" id="ms-title" tabindex="-1"></h1>
           <p class="ms-lede" id="ms-lede"></p>
           <a class="link ms-read" id="ms-read" href="library.html#read-starting-again" hidden>Read: Starting again without starting over</a>
+          <!-- Your person: at a milestone they picked, "Tell Sam?" with the
+               good news ready to send. Filled by extras/person.js (a
+               Supporter extra) while a plan is held here. -->
+          <section class="ms-person" id="ms-person" aria-labelledby="ms-person-head" hidden>
+            <p class="meta meta-brass">Your person</p>
+            <h2 class="ms-person-head" id="ms-person-head"></h2>
+            <label class="field-label ms-person-label" for="ms-person-words">Your words, as you wrote them in Settings. Change anything.</label>
+            <textarea class="input ms-person-words" id="ms-person-words" rows="2" maxlength="300"></textarea>
+            <p class="ms-person-do">
+              <a class="btn btn-primary" id="ms-person-send" hidden></a>
+              <button type="button" class="btn btn-primary" id="ms-person-copy" hidden>Copy the words</button>
+              <a class="btn btn-ghost" id="ms-person-call" hidden></a>
+              <button type="button" class="btn-text" id="ms-person-later">Not this time</button>
+            </p>
+            <p class="ms-person-hint" id="ms-person-hint"></p>
+            <p class="ms-person-said" id="ms-person-said" role="status" hidden></p>
+          </section>
         </div>
         <div id="ms-record-wrap" hidden>
           <dl class="ms-record">
@@ -617,6 +675,7 @@
   <script src="extras/extras.js"></script>
   <script src="extras/keepsake.js"></script>
   <script src="extras/rewards.js"></script>
+  <script src="extras/person.js"></script>
   <script src="milestone.js"></script>
 </body>
 </html>

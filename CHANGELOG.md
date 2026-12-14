@@ -2,6 +2,34 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Added
+
+- **Your person, for supporters: someone in your corner, one tap away.**
+  The someone to reach in Your own words gets a place of their own. On the
+  blocked page, under your own words: "Sam is in your corner.", your words
+  for a rough night ("Rough night. Can you talk?") and Send, which opens
+  WhatsApp, your email or your messages with the words already in; you press
+  send. Anywhere else (Discord, Signal, Instagram) it copies them, and "Call
+  only" offers a call with no words. Sending starts the wait with "Sam may
+  not answer straight away, and that's all right. Reaching out was the hard
+  part. I'll keep the time here.", and afterwards it says how many times
+  you've reached out this month. At the milestones you pick (30, 90 and 365
+  kept days to start) the milestone page asks "Tell Sam?" with your good
+  news ready to change and send, once each; and after a slip the page that
+  records it asks "Talk to Sam about it?", only if you want to, in place of
+  the plain offer to call. Settings › Customization › Your person holds how
+  you reach them, the words for each, the milestones, and a message asking
+  them first. BlockNSFW sends nothing and needs no server: every message
+  goes from your own app, and Sam hears nothing unless you send it. It comes
+  with Supporter (`extras/person.js`), checked on the device as What helps
+  is; without a plan the blocked page keeps the plain "Call Sam" line, which
+  stays free, and Settings shows the group with a Supporter tag. Kept in
+  `pblocker_person` (how, the words, which milestones were told, and when
+  you reached out, the last 100) and carried by the backup; the name and
+  number stay in Your own words.
+
 ## [2.0.13] - 2026-12-12
 
 ### Added

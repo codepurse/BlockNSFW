@@ -444,6 +444,48 @@
       font-size: 15px;
       color: var(--color-ink);
     }
+    /* Your person (extras/person.js): their name, the words ready to send in
+       one hairline box, and a way to send them. */
+    .moment-reach {
+      display: grid;
+      gap: var(--space-2);
+      margin-bottom: var(--space-4);
+    }
+    .moment-reach-head {
+      font-size: 17px;
+      line-height: 1.4;
+      color: var(--color-ink);
+    }
+    .moment-reach-words {
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-rule-2);
+      border-radius: var(--radius-xs);
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--color-ink);
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    .moment-reach-do {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-4);
+      margin-top: var(--space-1);
+    }
+    .moment-reach-hint,
+    .moment-reach-said {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-ink-3);
+    }
+    .moment-reach-hint .btn-text {
+      font-size: 13px;
+    }
+    .moment-reach-said {
+      font-size: 14px;
+      color: var(--color-ink-2);
+    }
     .moment-boost {
       margin-bottom: var(--space-3);
       font-size: 14px;
@@ -784,6 +826,22 @@
           <p class="moment-note" id="moment-note" hidden></p>
           <p class="moment-person" id="moment-person" hidden></p>
         </div>
+        <!-- Your person: someone to reach, with the words for a rough night
+             ready to send in their own app, or copied. Filled by
+             extras/person.js (a Supporter extra) while a plan is held here;
+             without it, the plain "Call Sam" line above stays. -->
+        <div class="moment-reach" id="moment-reach" hidden>
+          <p class="meta meta-brass moment-label">Your person</p>
+          <p class="moment-reach-head" id="moment-reach-head"></p>
+          <p class="moment-reach-words" id="moment-reach-words"></p>
+          <p class="moment-reach-do">
+            <a class="btn btn-ghost" id="moment-reach-send" hidden></a>
+            <button type="button" class="btn-text" id="moment-reach-copy" hidden>Copy the words</button>
+            <a class="link" id="moment-reach-call" hidden></a>
+          </p>
+          <p class="moment-reach-hint" id="moment-reach-hint" hidden></p>
+          <p class="moment-reach-said" id="moment-reach-said" role="status" hidden></p>
+        </div>
         <p class="moment-boost" id="moment-boost" hidden></p>
         <!-- Proof it passes: a frame that extras/proof.js (a Supporter extra)
              draws in and shows while its switch is on. Without it, the wait
@@ -913,6 +971,7 @@
   <script src="extras/extras.js"></script>
   <script src="extras/proof.js"></script>
   <script src="extras/helps.js"></script>
+  <script src="extras/person.js"></script>
   <script src="shared/browser-key.js"></script>
   <script src="appwrite-client.js"></script>
   <script src="blocked.js"></script>

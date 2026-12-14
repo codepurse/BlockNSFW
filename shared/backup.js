@@ -73,7 +73,7 @@
     var Path = mod('Path', deps);
     var out = SETTINGS_KEYS.concat(Progress.snapshotKeys(deps), [
       Progress.ELSEWHERE_KEY, Path.KEY, CHECKINS_KEY, Moments.WORDS_KEY, Moments.PHOTO_KEY,
-      Moments.VOICE_KEY, Moments.WAITS_KEY, Moments.HELPS_KEY, RUN_KEY, LONGEST_KEY
+      Moments.VOICE_KEY, Moments.WAITS_KEY, Moments.HELPS_KEY, Moments.PERSON_KEY, RUN_KEY, LONGEST_KEY
     ]);
     return out.filter(function (k, i) { return out.indexOf(k) === i; });
   }
@@ -108,6 +108,7 @@
         voice: voice ? withPaid({ src: voice, at: num(s[Moments.VOICE_KEY].at), ms: Moments.voiceMs(s[Moments.VOICE_KEY]), auto: Moments.voiceAuto(s[Moments.VOICE_KEY]) }, s[Moments.VOICE_KEY]) : null,
         waits: Moments.normalizeWaits(s[Moments.WAITS_KEY]),
         helps: Moments.normalizeHelps(s[Moments.HELPS_KEY]),
+        person: s[Moments.PERSON_KEY] ? Moments.normalizePerson(s[Moments.PERSON_KEY]) : null,
         run: { start: num(s[RUN_KEY]), longest: Math.floor(num(s[LONGEST_KEY])) }
       }
     };
@@ -207,6 +208,9 @@
       var any = Moments.LIST_NEEDS.some(function (id) { return helps.lists[id].length; });
       if (any || l[Moments.HELPS_KEY] !== undefined) put(Moments.HELPS_KEY, helps);
     }
+    // Your person: this computer's choices, and what the backup adds. Only
+    // when the backup has one, so an untouched computer gains no key.
+    if (p.person && typeof p.person === 'object') put(Moments.PERSON_KEY, Moments.mergePerson(l[Moments.PERSON_KEY], p.person));
     if (!Moments.photoSrc(l[Moments.PHOTO_KEY]) && Moments.photoSrc(p.photo)) {
       writes[Moments.PHOTO_KEY] = withPaid({ src: p.photo.src, at: num(p.photo.at) || opts.now }, p.photo);
     }

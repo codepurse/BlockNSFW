@@ -179,10 +179,11 @@ test('the held page: the frames the extra fills, mounted only with a plan, a fau
   const timer = js.slice(js.indexOf('function wireWaitTimer'), js.indexOf('// --- Telling the popup'));
   assert.ok(/helpLink\(choice\.link\)/.test(timer), 'the link is checked again before it is used');
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(timer), 'no HTML from the person’s words');
-  assert.ok(/if \(onDone\) \{\s*try \{\s*asked = onDone\(\{ at: startedAt, ms, choice \}\) === true;\s*\} catch \(_\) \{\}/.test(timer),
+  assert.ok(/onDone\.forEach\(\(fn\) => \{\s*try \{\s*if \(fn\(\{ at: startedAt, ms, choice \}\) === true\) asked = true;\s*\} catch \(_\) \{\}/.test(timer),
     'a fault after the wait costs the question, never the count');
-  assert.ok(timer.indexOf('Moments.addKept(') < timer.indexOf('asked = onDone('), 'the moment is counted first');
-  assert.ok(/whenDone\(fn\) \{\s*onDone = typeof fn === 'function' \? fn : null;/.test(timer));
+  assert.ok(timer.indexOf('Moments.addKept(') < timer.indexOf('onDone.forEach('), 'the moment is counted first');
+  // What helps and Your person each hear when the wait is over.
+  assert.ok(/whenDone\(fn\) \{\s*if \(typeof fn === 'function'\) onDone\.push\(fn\);/.test(timer));
 });
 
 test('Settings: the group under Customization, hidden until the extra shows it', () => {
@@ -220,7 +221,7 @@ test('after a slip: the frame the extra fills, asked through it, a fault costing
   assert.ok(/if \(!extra \|\| typeof extra\.mountSlip !== 'function'\) return;/.test(ask), 'no extra, no question');
   assert.ok(/await extra\.mountSlip\(\{ doc: document, Moments, api: browserAPI, tags \}\);/.test(ask));
   assert.ok(/try \{\s*await askNextHelp\(slip\.tags\);\s*\} catch/.test(js), 'a fault costs the question, never the offers');
-  assert.ok(js.indexOf('await askNextHelp(') < js.indexOf('await renderOffers(slip)'), 'asked before the offers');
+  assert.ok(js.indexOf('await askNextHelp(') < js.indexOf('await renderOffers(slip'), 'asked before the offers');
 
   // The slip page's words that have a list are exactly the held page's.
   const listed = Moments.SLIP_TAGS.map((t) => t.id).filter((id) => Moments.LIST_NEEDS.includes(id));

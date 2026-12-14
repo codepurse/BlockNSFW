@@ -90,7 +90,7 @@
     $('offers').appendChild(row);
   }
 
-  async function renderOffers(slip) {
+  async function renderOffers(slip, personAsked) {
     const store = await browserAPI.storage.local.get([Boost.RISK_KEY, Moments.WORDS_KEY, 'pblocker_settings']);
     const risk = Boost.normalizeRisk(store[Boost.RISK_KEY]);
     const words = Moments.normalizeWords(store[Moments.WORDS_KEY]);
@@ -158,8 +158,8 @@
       });
     }
 
-    // Someone to talk to.
-    if (slip.helped.includes('person') || slip.tags.includes('lonely')) {
+    // Someone to talk to, unless Your person has just asked.
+    if (!personAsked && (slip.helped.includes('person') || slip.tags.includes('lonely'))) {
       const href = Moments.telHref(words.person.phone);
       if (words.person.name && href) {
         offer(`${words.person.name} is the person you chose to reach.`, { label: `Call ${words.person.name}`, href });
@@ -192,6 +192,18 @@
     const extra = globalThis.WhatHelps;
     if (!extra || typeof extra.mountSlip !== 'function') return;
     await extra.mountSlip({ doc: document, Moments, api: browserAPI, tags });
+  }
+
+  // --- Your person ----------------------------------------------------------
+  //
+  // "Talk to Sam about it?", only if they want to, with their words for
+  // after a slip ready to send (extras/person.js, a Supporter extra). The
+  // extra checks the plan on the device; without it (the open-source build)
+  // nothing asks. True when it asks: the plain "Call Sam" offer steps aside.
+  async function askPerson() {
+    const extra = globalThis.YourPerson;
+    if (!extra || typeof extra.mountSlip !== 'function') return false;
+    return (await extra.mountSlip({ doc: document, Moments, api: browserAPI })) === true;
   }
 
   async function renderKept() {
@@ -246,7 +258,13 @@
     } catch (error) {
       console.warn('BlockNSFW: could not ask what could help', error);
     }
-    await renderOffers(slip);
+    let personAsked = false;
+    try {
+      personAsked = await askPerson();
+    } catch (error) {
+      console.warn('BlockNSFW: could not ask about your person', error);
+    }
+    await renderOffers(slip, personAsked);
     $('result').hidden = false;
     $('result-head').focus();
   }

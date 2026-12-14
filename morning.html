@@ -114,6 +114,29 @@
     .next-help-said:empty {
       display: none;
     }
+    /* Your person, after a slip (extras/person.js mountSlip): the words in
+       a box to change, and Send. */
+    .next-person {
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+    }
+    .next-person-field {
+      max-width: 30rem;
+      margin-top: var(--space-3);
+    }
+    textarea.next-person-words {
+      min-height: 4.25rem;
+      margin-top: var(--space-1);
+      resize: vertical;
+    }
+    .next-person-do {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-4);
+      margin-top: var(--space-3);
+    }
     .offers {
       margin-top: var(--space-5);
     }
@@ -215,6 +238,23 @@
         <p class="next-help-other" id="next-help-other" hidden></p>
         <p class="next-help-said" id="next-help-said" role="status"></p>
       </section>
+      <!-- Your person, only if they want to: filled by extras/person.js (a
+           Supporter extra), and only asked while a plan is held here. It
+           takes the place of the plain "Call Sam" offer. -->
+      <section class="next-person" id="next-person" aria-labelledby="next-person-ask" hidden>
+        <h3 class="step-title" id="next-person-ask"></h3>
+        <p class="step-desc" id="next-person-desc"></p>
+        <div class="next-person-field">
+          <label class="field-label" for="next-person-words">Ready to send</label>
+          <textarea class="input next-person-words" id="next-person-words" rows="2" maxlength="300"></textarea>
+        </div>
+        <p class="next-person-do">
+          <a class="btn btn-ghost" id="next-person-send" hidden></a>
+          <button type="button" class="btn btn-ghost" id="next-person-copy" hidden>Copy the words</button>
+          <a class="link" id="next-person-call" hidden></a>
+        </p>
+        <p class="next-help-said" id="next-person-said" role="status" hidden></p>
+      </section>
       <div class="offers" id="offers"></div>
     </section>
 
@@ -230,6 +270,7 @@
   <script src="shared/supporter.js"></script>
   <script src="extras/extras.js"></script>
   <script src="extras/helps.js"></script>
+  <script src="extras/person.js"></script>
   <script src="morning.js"></script>
 </body>
 </html>

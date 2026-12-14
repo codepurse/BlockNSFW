@@ -4077,6 +4077,45 @@
       margin-top: 0;
     }
 
+    /* Your person: the fields one under another, as in Your own words. */
+    .person-fields {
+      display: grid;
+      gap: var(--space-4);
+      max-width: 40rem;
+    }
+    .person-who {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--color-ink);
+    }
+    .person-choices {
+      margin-top: var(--space-1);
+    }
+    /* A line or two, not the 7rem a long note gets. */
+    textarea.person-text {
+      min-height: 4.25rem;
+      resize: vertical;
+    }
+    textarea#person-ask-text {
+      min-height: 5.5rem;
+    }
+    .person-ask-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin-top: var(--space-2);
+    }
+    .person-good-row {
+      margin-top: 0;
+    }
+    /* Without a plan the choices show but don't change. */
+    #person-group .segment-input:disabled {
+      cursor: not-allowed;
+    }
+    #person-group .segment-input:disabled + .segment-label {
+      opacity: 0.5;
+    }
+
     /* What helps: a short list for each word on the held page, written on a
        calm day. Hairline rows, an add field, and ideas to tap. */
     .helps-ask {
@@ -5346,6 +5385,89 @@
           </div>
         </div>
 
+        <!-- Your person (extras/person.js, a Supporter extra): how to reach
+             the someone to reach in Your own words, above; words ready to
+             send on a rough night and after a slip; a message asking them
+             first; and good news at the milestones picked. Kept in
+             shared/moments.js and saved as each changes. The extra shows
+             this group: without a plan, with its tag and a way to
+             Supporter, and nothing can be changed. A build without the
+             extra keeps it hidden. -->
+        <div class="group group-split" id="person-group" hidden>
+          <div class="group-aside">
+          <h3 class="group-title">Your person <span class="meta meta-brass row-tag" id="person-tag" hidden>Supporter</span></h3>
+          <p class="group-desc">One person in your corner: your someone to reach, above. On a hard night they’re one tap away on the blocked page, with your words ready to send, and at the milestones you pick you can tell them the good news. BlockNSFW sends nothing: your own app opens with your words, and you press send. They never hear what was held, or about a slip, unless you tell them.</p>
+          <a class="arrow-link small" href="#supporter" data-door="person" id="person-upsell" hidden>See Supporter</a>
+          </div>
+          <div class="group-body">
+          <div class="person-fields">
+            <p class="person-who" id="person-who"></p>
+            <div class="field">
+              <span class="field-label" id="person-via-label">How you reach them</span>
+              <div class="segmented person-choices" role="radiogroup" aria-labelledby="person-via-label" aria-describedby="person-via-hint">
+                <label class="segment"><input type="radio" class="segment-input" name="person-via" value="whatsapp" /><span class="segment-label">WhatsApp</span></label>
+                <label class="segment"><input type="radio" class="segment-input" name="person-via" value="email" /><span class="segment-label">Email</span></label>
+                <label class="segment"><input type="radio" class="segment-input" name="person-via" value="sms" /><span class="segment-label">Text message</span></label>
+                <label class="segment"><input type="radio" class="segment-input" name="person-via" value="call" /><span class="segment-label">Call only</span></label>
+                <label class="segment"><input type="radio" class="segment-input" name="person-via" value="copy" /><span class="segment-label">Anywhere else: copy it</span></label>
+              </div>
+              <p class="field-hint" id="person-via-hint"></p>
+            </div>
+            <div class="field" id="person-email-field" hidden>
+              <label class="field-label" for="person-email">Their email</label>
+              <input type="email" class="input" id="person-email" maxlength="120" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="person-rough">Your words for a rough night</label>
+              <textarea class="input person-text" id="person-rough" rows="2" maxlength="300" aria-describedby="person-rough-hint"></textarea>
+              <p class="field-hint" id="person-rough-hint">Shown on the blocked page, ready to send. Say as much or as little as you like: they don’t need to know why.</p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="person-slip">Your words after a slip</label>
+              <textarea class="input person-text" id="person-slip" rows="2" maxlength="300" aria-describedby="person-slip-hint"></textarea>
+              <p class="field-hint" id="person-slip-hint">Offered on the page after a slip, only if you want it.</p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="person-ask-text">Ask them first</label>
+              <p class="field-hint" id="person-ask-hint">Before you lean on it, let them know they might get your message. Change anything before it goes.</p>
+              <textarea class="input person-text" id="person-ask-text" rows="3" maxlength="600" aria-describedby="person-ask-hint"></textarea>
+              <div class="person-ask-row">
+                <a class="btn btn-ghost" id="person-ask-send" hidden></a>
+                <button type="button" class="btn btn-ghost" id="person-ask-copy" hidden>Copy the words</button>
+              </div>
+            </div>
+            <div>
+              <div class="own-voice-auto person-good-row">
+                <label class="own-voice-auto-label" for="person-good-on">Offer to tell them the good news at milestones</label>
+                <label class="switch">
+                  <input type="checkbox" class="switch-input" role="switch" id="person-good-on" aria-describedby="person-good-hint" />
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                  <span class="switch-state" aria-hidden="true"></span>
+                </label>
+              </div>
+              <p class="field-hint" id="person-good-hint">The milestone page asks, with your words ready. You decide each time.</p>
+            </div>
+            <div class="field">
+              <span class="field-label" id="person-days-label">At these kept days</span>
+              <div class="segmented person-choices" role="group" aria-labelledby="person-days-label">
+                <label class="segment"><input type="checkbox" class="segment-input" name="person-day" value="7" /><span class="segment-label tnum">7</span></label>
+                <label class="segment"><input type="checkbox" class="segment-input" name="person-day" value="14" /><span class="segment-label tnum">14</span></label>
+                <label class="segment"><input type="checkbox" class="segment-input" name="person-day" value="30" /><span class="segment-label tnum">30</span></label>
+                <label class="segment"><input type="checkbox" class="segment-input" name="person-day" value="60" /><span class="segment-label tnum">60</span></label>
+                <label class="segment"><input type="checkbox" class="segment-input" name="person-day" value="90" /><span class="segment-label tnum">90</span></label>
+                <label class="segment"><input type="checkbox" class="segment-input" name="person-day" value="180" /><span class="segment-label tnum">180</span></label>
+                <label class="segment"><input type="checkbox" class="segment-input" name="person-day" value="365" /><span class="segment-label tnum">365</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="person-good">Your words for good news</label>
+              <textarea class="input person-text" id="person-good" rows="2" maxlength="300" aria-describedby="person-good-words-hint"></textarea>
+              <p class="field-hint" id="person-good-words-hint">[days] becomes the number of days. You can change it before it goes.</p>
+            </div>
+          </div>
+          </div>
+        </div>
+
         <!-- What helps (extras/helps.js, a Supporter extra): a short list for
              each of the held page's words, kept in shared/moments.js. Saved
              as it changes. The extra shows this group: without a plan, with
@@ -6167,6 +6289,7 @@ title/Example Domain/"></textarea>
                 <tr class="compare-extra"><th scope="row"><a href="#own-voice">A message in your own voice</a><span class="compare-desc">Recorded on a good day, or a sound you choose; it plays on the blocked page.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-proof">Proof it passes</a><span class="compare-desc">The wait becomes a dial of every urge you’ve waited out, at the minute it passed.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#helps-group">What helps</a><span class="compare-desc">The blocked page asks what’s going on and shows your own list for it, with how often each has helped. After a slip, it asks what could help next time.</span></th><td data-no></td><td data-yes></td></tr>
+                <tr class="compare-extra"><th scope="row"><a href="#person-group">Your person</a><span class="compare-desc">Someone in your corner, one tap away on the blocked page with your words ready to send. Good news at the milestones you pick, and a word after a slip if you want one.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#storm-group">Storm warning</a><span class="compare-desc">On an evening that looks like a hard one, the popup offers Storm Mode through your hard hours.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#data-group">Your progress on every computer</a><span class="compare-desc">Days kept, the path and check-ins, through the browser&rsquo;s own sync.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#look-accent-row">Supporter looks</a><span class="compare-desc">True black for dark, and an accent colour for every page.</span></th><td data-no></td><td data-yes></td></tr>
@@ -6410,6 +6533,7 @@ title/Example Domain/"></textarea>
   <script src="extras/voice.js"></script>
   <script src="extras/proof.js"></script>
   <script src="extras/helps.js"></script>
+  <script src="extras/person.js"></script>
   <script src="extras/storm.js"></script>
   <script src="extras/face.js"></script>
   <script src="extras/sections.js"></script>

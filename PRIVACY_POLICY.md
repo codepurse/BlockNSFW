@@ -134,6 +134,12 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
 - What helps: the short list you write for each of those words (up to five
   things each, with a web address if you add one), and whether the blocked
   page asks the question at all
+- Your person, if you use it: how you reach the someone to reach in your own
+  words (WhatsApp, email, a text, a call, or copying), their email address if
+  you choose email, your words for a rough night, after a slip and for good
+  news, which milestones to offer good news at and whether you told them at
+  each, and when you reached out from the blocked page or after a slip (the
+  last 100). Nothing is sent from BlockNSFW: see section 15
 - For Storm warning, if you use it: whether it is switched on, the evening
   you last said "Not tonight", and when you last started Storm Mode from it.
   The warning itself is worked out on your device each time the popup
@@ -371,8 +377,9 @@ sees your payment details.
 
 The Supporter extras themselves (days 8 to 30 of the path, the evening
 check-in, Your good days, When it's hardest, Your month and Your year, the
-photo and the voice message for the hard moment, Proof it passes, Storm
-warning, your progress on every computer, and Supporter looks) are not open
+photo and the voice message for the hard moment, Proof it passes, What helps,
+Your person, Storm warning, your progress on every computer, and Supporter
+looks) are not open
 source, unlike the rest of
 BlockNSFW. They ship inside the extension like everything else, never decide
 what is blocked, make no network requests of their own, and keep what they
@@ -406,8 +413,8 @@ A backup is a file you save yourself, from Settings › About › Your data. It
 goes wherever you put it; BlockNSFW sends it nowhere. It holds your settings
 and lists, your history (counts and hours per day, and the last five weeks
 of when you turned back, waited a moment out or slipped), the path,
-check-ins, your own words, your photo and voice message, how long the urges
-you waited out took to pass, and your current run. It never holds the PIN, the Pact or its witness, an access code, your
+check-ins, your own words, Your person, your photo and voice message, how long
+the urges you waited out took to pass, and your current run. It never holds the PIN, the Pact or its witness, an access code, your
 Supporter code, the log of blocked addresses or which sites were blocked
 most. Because it holds your history, words, photo and voice, keep the file
 somewhere private.
@@ -453,6 +460,24 @@ the extension is gone.
 - Who sees it: the developer, to find out what to fix
 - Don't write anything in a note that identifies you. If you want a reply,
   write to the address under Contact instead
+
+### 15. Sending Your Words to Your Person
+
+Your person (a Supporter extra) never sends anything itself. Its Send button
+is a link to your own app with your words already in, and only you press
+send there.
+
+- WhatsApp: Send opens `wa.me`, WhatsApp's own address, in a new tab, only
+  when you click it. That address carries the words in the box and, if their
+  number in your own words starts with its country code, that number. It
+  then opens WhatsApp, which handles it under WhatsApp's privacy policy
+- Email and a text message: Send hands a `mailto:` or `sms:` link to your
+  computer, which opens your own email or messages app with the words in.
+  Nothing passes through the internet until you send it from there
+- Copy and Call only: the words go to your clipboard, or a `tel:` link
+  offers a call. Nothing is sent
+- They never hear what was held, about a slip, or anything else from
+  BlockNSFW: only what you send them yourself
 
 ## How We Use Data
 

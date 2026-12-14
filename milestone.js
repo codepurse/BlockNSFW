@@ -397,6 +397,20 @@
     $('ms-missed-note').hidden = r.x === 0;
     $('ms-record-wrap').hidden = false;
 
+    // Your person (extras/person.js, a Supporter extra): at a milestone they
+    // picked, the newest and reached in the last two weeks, "Tell Sam?". A
+    // fault there costs the question, never the page.
+    const person = self.YourPerson;
+    if (person && typeof person.mountMilestone === 'function') {
+      const at = M.parseKey(r.day);
+      const fresh = m === newest && at !== null && now - at <= 14 * 24 * 60 * 60 * 1000;
+      try {
+        await person.mountMilestone({ doc: document, Moments: self.Moments, api, m, fresh });
+      } catch (error) {
+        console.warn('BlockNSFW: could not offer to tell your person', error);
+      }
+    }
+
     const salt = `${pic.first}:${data.firstSeen}`;
     if (M.hasDrawing(m, supporter) && Art) {
       const seeds = M.seeds(pic, m);

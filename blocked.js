@@ -781,6 +781,7 @@ async function renderMoment() {
   if (!Moments || !section) return;
   const keys = [Moments.WORDS_KEY, Moments.PHOTO_KEY, Moments.VOICE_KEY, Moments.PROOF_KEY];
   if (Moments.HELPS_KEY) keys.push(Moments.HELPS_KEY, Moments.WAITS_KEY);
+  if (Moments.PERSON_KEY) keys.push(Moments.PERSON_KEY);
   if (Boost) keys.push(Boost.STATE_KEY);
   const store = await browserAPI.storage.local.get(keys);
   const words = Moments.normalizeWords(store[Moments.WORDS_KEY]);
@@ -846,6 +847,7 @@ async function renderMoment() {
   if (proof) section.classList.add('has-proof');
   const timer = wireWaitTimer(Moments, proof);
   await mountHelps(Moments, store, timer);
+  await mountPerson(Moments, store, timer);
   section.hidden = false;
 }
 
@@ -872,6 +874,32 @@ async function mountHelps(Moments, store, timer) {
     });
   } catch (error) {
     console.warn('BlockNSFW: could not ask what’s going on', error);
+  }
+}
+
+// --- Your person ----------------------------------------------------------------
+//
+// Someone to reach, with the person's words for a rough night ready to send
+// in their own app, or copied (extras/person.js, a Supporter extra). Sending
+// starts the wait. Shown only while the plan is held here (planHeld);
+// without the extra or a plan, the plain "Call Sam" line in their words
+// stays, as it always was.
+async function mountPerson(Moments, store, timer) {
+  const extra = globalThis.YourPerson;
+  if (!extra || !timer || !Moments.PERSON_KEY) return;
+  // A fault in the extra costs the words to send, never the call or the wait.
+  try {
+    if (!(await planHeld())) return;
+    extra.mountHeld({
+      doc: document,
+      Moments,
+      api: browserAPI,
+      words: store[Moments.WORDS_KEY],
+      person: store[Moments.PERSON_KEY],
+      timer
+    });
+  } catch (error) {
+    console.warn('BlockNSFW: could not show your person', error);
   }
 }
 
@@ -905,8 +933,8 @@ function tellProof(proof, step, arg) {
   }
 }
 
-// Returns { choose, whenDone } for What helps (extras/helps.js), or null when
-// the page has no timer.
+// Returns { choose, whenDone } for What helps (extras/helps.js) and Your
+// person (extras/person.js), or null when the page has no timer.
 function wireWaitTimer(Moments, proof) {
   const idle = document.getElementById('moment-wait-idle');
   const running = document.getElementById('moment-wait-running');
@@ -922,15 +950,18 @@ function wireWaitTimer(Moments, proof) {
   let timer = null;
   let startedAt = 0;
   let endsAt = 0;
-  // What they picked in What helps, if anything: { need, word, action, link }.
+  // What they picked in What helps, if anything: { need, word, action, link };
+  // or Your person's, once they've sent their words: { person, line }.
   let choice = null;
-  // What helps' word once the wait is over: true when it asked something.
-  let onDone = null;
+  // What the extras do once the wait is over: true when one asked something.
+  const onDone = [];
   // With the dial, the time is in its middle, so the line just encourages.
   const waitingText = proof ? 'Most urges pass if you wait them out.' : 'left. Most urges pass if you wait them out.';
   // "left. Message Sam. I’ll keep the time here." Their words, as typed,
   // with one full stop whatever they ended them with.
   const lineText = () => {
+    // Your person says its own line ("Sam may not answer straight away…").
+    if (choice && choice.line) return proof ? choice.line : `left. ${choice.line}`;
     if (!choice || !choice.action) return waitingText;
     const doing = `${choice.action.replace(/[\s.!?…]+$/u, '')}. I’ll keep the time here.`;
     return proof ? doing : `left. ${doing}`;
@@ -1042,11 +1073,11 @@ function wireWaitTimer(Moments, proof) {
     // helped; that takes the place of the dial's "And now?". A fault there
     // costs the question, never the count.
     let asked = false;
-    if (onDone) {
+    onDone.forEach((fn) => {
       try {
-        asked = onDone({ at: startedAt, ms, choice }) === true;
+        if (fn({ at: startedAt, ms, choice }) === true) asked = true;
       } catch (_) {}
-    }
+    });
     // The dial says it its own way; otherwise, one line.
     if (tellProof(proof, 'passed', { at: startedAt, ms, kept: count, waits }) === true) {
       if (asked) {
@@ -1062,17 +1093,17 @@ function wireWaitTimer(Moments, proof) {
   });
 
   return {
-    // What helps picked something: the wait starts with it, or, if it's
-    // already running, carries on with the new thing to do.
+    // What helps picked something, or Your person's words were sent: the
+    // wait starts with it, or, if it's already running, carries on with it.
     choose(next) {
       if (answered) return;
       choice = next;
       if (startedAt) showChoice();
       else begin(ownLength() || 10);
     },
-    // What helps' word once the wait is over.
+    // What an extra does once the wait is over.
     whenDone(fn) {
-      onDone = typeof fn === 'function' ? fn : null;
+      if (typeof fn === 'function') onDone.push(fn);
     }
   };
 }

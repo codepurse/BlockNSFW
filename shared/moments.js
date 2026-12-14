@@ -22,6 +22,11 @@
 //   An urge usually has a job (company, rest, relief), and this is how
 //   someone finds out what does that job better.
 //
+//   Your person: Someone to reach, with words ready to send on a rough
+//   night, after a slip, and at the milestones they pick (a Supporter extra,
+//   extras/person.js). Nothing is sent from here: their own app opens with
+//   the words in, and they press send.
+//
 //   Slips, and Days Kept: a slip is recorded as one day with what was going
 //   on, never as a reset. "Days kept" counts the days in the last 30 with no
 //   slip and protection on all day, so one bad night costs one day, not
@@ -303,6 +308,147 @@
     LIST_NEEDS.forEach(function (id) {
       other.lists[id].forEach(function (item) { out = addHelp(out, id, item).helps; });
     });
+    return out;
+  }
+
+  // --- Your person ---------------------------------------------------------------
+  //
+  // Someone to reach (Own Words: a name and a number) is free, and the held
+  // page links to call them. With Supporter, Your person (extras/person.js)
+  // adds how to reach them, words ready to send on a rough night and after a
+  // slip, a message asking them first, and good news at the milestones the
+  // person picks. Nothing is ever sent from here: each message opens in the
+  // person's own app (WhatsApp, their email, their messages) with the words
+  // filled in, and they press send. The link is made here (personHref), so
+  // the extra names no address of its own. Kept, and backed up, either way.
+  //
+  //   { via, email, rough, slip, good: { on, days, text },
+  //     told: { '30': 'sent' | 'later' }, reached: [ms] }
+  //
+  // via is how: 'whatsapp', 'email', 'sms', 'call' or 'copy' (anywhere else:
+  // the words are copied to paste). told is what they did at each milestone
+  // they picked, so each is asked once; reached is when they reached out
+  // from the held page, for "this month you've reached out 3 times".
+  var PERSON_KEY = 'pblocker_person';
+  var PERSON_VIA = ['whatsapp', 'email', 'sms', 'call', 'copy'];
+  var PERSON_TEXT_MAX = 300;
+  var PERSON_EMAIL_MAX = 120;
+  var PERSON_GOOD_DAYS = [7, 14, 30, 60, 90, 180, 365];
+  var PERSON_GOOD_PICKED = [30, 90, 365];
+  var PERSON_REACHED_MAX = 100;
+  var PERSON_WORDS = {
+    rough: 'Rough night. Can you talk?',
+    slip: 'Rough one last night. Can we talk today?',
+    good: 'I’ve kept [days] days. Thanks for being in my corner.'
+  };
+
+  // Their words, or the starting words when they've left a box empty.
+  function personText(value, fallback) {
+    return text(value, PERSON_TEXT_MAX) || fallback;
+  }
+
+  function normalizeReached(list) {
+    var seen = {};
+    return (Array.isArray(list) ? list : []).map(function (v) { return Math.floor(Number(v)); })
+      .filter(function (v) {
+        if (!(v > 0) || seen[v]) return false;
+        seen[v] = true;
+        return true;
+      })
+      .sort(function (a, b) { return a - b; })
+      .slice(-PERSON_REACHED_MAX);
+  }
+
+  function normalizePerson(raw) {
+    var p = raw && typeof raw === 'object' ? raw : {};
+    var g = p.good && typeof p.good === 'object' ? p.good : {};
+    var t = p.told && typeof p.told === 'object' ? p.told : {};
+    var picked = Array.isArray(g.days) ? g.days.map(Number) : PERSON_GOOD_PICKED;
+    var told = {};
+    PERSON_GOOD_DAYS.forEach(function (d) {
+      if (t[d] === 'sent' || t[d] === 'later') told[d] = t[d];
+    });
+    return {
+      via: PERSON_VIA.indexOf(p.via) !== -1 ? p.via : 'whatsapp',
+      email: oneLine(p.email, PERSON_EMAIL_MAX),
+      rough: personText(p.rough, PERSON_WORDS.rough),
+      slip: personText(p.slip, PERSON_WORDS.slip),
+      good: {
+        on: g.on !== false,
+        days: PERSON_GOOD_DAYS.filter(function (d) { return picked.indexOf(d) !== -1; }),
+        text: personText(g.text, PERSON_WORDS.good)
+      },
+      told: told,
+      reached: normalizeReached(p.reached)
+    };
+  }
+
+  // An email address that can go in a mailto: link, or ''.
+  function personEmail(value) {
+    var raw = oneLine(value, PERSON_EMAIL_MAX);
+    return /^[^\s@<>()\[\]",;:?&=#%\/\\]+@[^\s@<>()\[\]",;:?&=#%\/\\]+\.[^\s@<>()\[\]",;:?&=#%\/\\]+$/.test(raw) ? raw : '';
+  }
+
+  // The number for a WhatsApp link: digits with the country code, from a
+  // number written with one (+44 …, or 0044 …), else ''. Without one,
+  // WhatsApp asks who to send to, rather than opening a stranger's chat.
+  function personWhatsApp(phone) {
+    var tel = telHref(phone);
+    if (!tel) return '';
+    var digits = tel.slice(4);
+    if (digits.charAt(0) === '+') return digits.slice(1);
+    return digits.indexOf('00') === 0 && digits.length > 9 ? digits.slice(2) : '';
+  }
+
+  // Where tapping Send goes: WhatsApp with the words in (their chat when the
+  // number has a country code), their email, a text, or a call. '' when
+  // there is nowhere to send it from here (copy, or a text with no number):
+  // then the page copies the words instead.
+  function personHref(via, phone, email, words) {
+    var body = encodeURIComponent(String(words == null ? '' : words).trim());
+    var tel = telHref(phone);
+    if (via === 'whatsapp') return 'https://wa.me/' + personWhatsApp(phone) + (body ? '?text=' + body : '');
+    if (via === 'email') return 'mailto:' + personEmail(email) + (body ? '?body=' + body : '');
+    if (via === 'sms') return tel ? 'sms:' + tel.slice(4) + (body ? '?body=' + body : '') : '';
+    if (via === 'call') return tel;
+    return '';
+  }
+
+  // "I’ve kept [days] days." with the number in.
+  function fillDays(words, days) {
+    return String(words == null ? '' : words).replace(/\[days\]/g, Number(days).toLocaleString('en-GB'));
+  }
+
+  // Reached out from the held page, at `at`.
+  function addReach(raw, at) {
+    var person = normalizePerson(raw);
+    person.reached = normalizeReached(person.reached.concat([at]));
+    return person;
+  }
+
+  // How many times since `since` (ms).
+  function reachedSince(raw, since) {
+    return normalizePerson(raw).reached.filter(function (at) { return at >= since; }).length;
+  }
+
+  // What they did at milestone `m`: 'sent' or 'later'.
+  function tellPerson(raw, m, what) {
+    var person = normalizePerson(raw);
+    if (PERSON_GOOD_DAYS.indexOf(Number(m)) !== -1 && (what === 'sent' || what === 'later')) person.told[Number(m)] = what;
+    return person;
+  }
+
+  // Two of them as one (a backup restored here): this computer's choices
+  // and words; what was told at each milestone and when they reached out,
+  // from both. A computer that never had any takes the backup's.
+  function mergePerson(a, b) {
+    if (!a || typeof a !== 'object') return normalizePerson(b);
+    var out = normalizePerson(a);
+    var other = normalizePerson(b);
+    Object.keys(other.told).forEach(function (d) {
+      if (!out.told[d]) out.told[d] = other.told[d];
+    });
+    out.reached = normalizeReached(out.reached.concat(other.reached));
     return out;
   }
 
@@ -616,6 +762,21 @@
     addHelp: addHelp,
     removeHelp: removeHelp,
     mergeHelps: mergeHelps,
+    PERSON_KEY: PERSON_KEY,
+    PERSON_VIA: PERSON_VIA,
+    PERSON_TEXT_MAX: PERSON_TEXT_MAX,
+    PERSON_EMAIL_MAX: PERSON_EMAIL_MAX,
+    PERSON_GOOD_DAYS: PERSON_GOOD_DAYS,
+    PERSON_WORDS: PERSON_WORDS,
+    normalizePerson: normalizePerson,
+    personEmail: personEmail,
+    personWhatsApp: personWhatsApp,
+    personHref: personHref,
+    fillDays: fillDays,
+    addReach: addReach,
+    reachedSince: reachedSince,
+    tellPerson: tellPerson,
+    mergePerson: mergePerson,
     PROOF_KEY: PROOF_KEY,
     proofOn: proofOn,
     proofForPlan: proofForPlan,

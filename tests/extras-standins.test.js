@@ -13,7 +13,7 @@ const DIR = path.join(ROOT, 'extras');
 const STANDINS = fs.readdirSync(DIR).filter((f) => !f.endsWith('.md')).sort();
 
 test('the stand-ins are the extras and the list of them', () => {
-  assert.deepEqual(STANDINS, ['checkin.js', 'extras.js', 'face.js', 'gooddays.js', 'hardest.js', 'helps.js', 'keepsake.js', 'looks.js', 'month.js', 'path-days.js', 'photo.js', 'proof.js', 'rewards.js', 'sections.js', 'storm.js', 'sync.js', 'voice.js']);
+  assert.deepEqual(STANDINS, ['checkin.js', 'extras.js', 'face.js', 'gooddays.js', 'hardest.js', 'helps.js', 'keepsake.js', 'looks.js', 'month.js', 'path-days.js', 'person.js', 'photo.js', 'proof.js', 'rewards.js', 'sections.js', 'storm.js', 'sync.js', 'voice.js']);
   const readme = fs.readFileSync(path.join(DIR, 'README.md'), 'utf8');
   for (const f of STANDINS) assert.ok(readme.includes('`' + f + '`'), `extras/README.md names ${f}`);
 });
@@ -46,14 +46,14 @@ test('the pages load the extras they use, and nothing of the extras is left outs
     'path.html': ['extras/path-days.js'],
     'gooddays.html': ['extras/checkin.js', 'extras/gooddays.js'],
     'month.html': ['extras/month.js'],
-    'milestone.html': ['extras/extras.js', 'extras/keepsake.js', 'extras/rewards.js'],
+    'milestone.html': ['extras/extras.js', 'extras/keepsake.js', 'extras/rewards.js', 'extras/person.js'],
     'focus.html': ['extras/extras.js', 'extras/rewards.js'],
     'capsule.html': ['extras/extras.js', 'extras/rewards.js'],
     'hardest.html': ['extras/hardest.js'],
-    'options.html': ['extras/extras.js', 'extras/looks.js', 'extras/photo.js', 'extras/proof.js', 'extras/helps.js', 'extras/storm.js', 'extras/face.js', 'extras/sections.js'],
-    'blocked.html': ['extras/extras.js', 'extras/proof.js', 'extras/helps.js'],
+    'options.html': ['extras/extras.js', 'extras/looks.js', 'extras/photo.js', 'extras/proof.js', 'extras/helps.js', 'extras/person.js', 'extras/storm.js', 'extras/face.js', 'extras/sections.js'],
+    'blocked.html': ['extras/extras.js', 'extras/proof.js', 'extras/helps.js', 'extras/person.js'],
     'gateway.html': ['extras/extras.js'],
-    'morning.html': ['extras/extras.js', 'extras/helps.js']
+    'morning.html': ['extras/extras.js', 'extras/helps.js', 'extras/person.js']
   };
   for (const [page, files] of Object.entries(uses)) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
@@ -62,13 +62,14 @@ test('the pages load the extras they use, and nothing of the extras is left outs
   for (const gone of ['shared/checkin.js', 'tools/supporter-codes.mjs']) {
     assert.ok(!fs.existsSync(path.join(ROOT, gone)), `${gone} belongs to the extras now`);
   }
-  // The blocked page loads two extras, Proof it passes and What helps, and
-  // the list of what the build carries (whether its designs are sold). The
-  // page works without any of them.
+  // The blocked page loads three extras, Proof it passes, What helps and Your
+  // person, and the list of what the build carries (whether its designs are
+  // sold). The page works without any of them.
   const blocked = fs.readFileSync(path.join(ROOT, 'blocked.html'), 'utf8');
-  assert.deepEqual([...blocked.matchAll(/"(extras\/[^"]+)"/g)].map((m) => m[1]), ['extras/extras.js', 'extras/proof.js', 'extras/helps.js']);
+  assert.deepEqual([...blocked.matchAll(/"(extras\/[^"]+)"/g)].map((m) => m[1]), ['extras/extras.js', 'extras/proof.js', 'extras/helps.js', 'extras/person.js']);
   assert.ok(blocked.indexOf('"extras/proof.js"') < blocked.indexOf('"blocked.js"'), 'the extra loads before the page uses it');
   assert.ok(blocked.indexOf('"extras/helps.js"') < blocked.indexOf('"blocked.js"'), 'the extra loads before the page uses it');
+  assert.ok(blocked.indexOf('"extras/person.js"') < blocked.indexOf('"blocked.js"'), 'the extra loads before the page uses it');
   const page = fs.readFileSync(path.join(ROOT, 'blocked.js'), 'utf8');
   const mount = page.slice(page.indexOf('async function mountProof('), page.indexOf('function wireWaitTimer('));
   assert.match(mount, /if \(!extra \|\| !Moments\.proofOn\(raw\) \|\| !\(await planHeld\(\)\)\) return null;/, 'no extra, the switch off, or no plan here: the plain timer');
