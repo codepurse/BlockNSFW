@@ -778,6 +778,7 @@ async function renderMoment() {
   const section = document.getElementById('moment');
   if (!Moments || !section) return;
   const keys = [Moments.WORDS_KEY, Moments.PHOTO_KEY, Moments.VOICE_KEY, Moments.PROOF_KEY];
+  if (Moments.HELPS_KEY) keys.push(Moments.HELPS_KEY, Moments.WAITS_KEY);
   if (Boost) keys.push(Boost.STATE_KEY);
   const store = await browserAPI.storage.local.get(keys);
   const words = Moments.normalizeWords(store[Moments.WORDS_KEY]);
@@ -841,8 +842,108 @@ async function renderMoment() {
 
   const proof = await mountProof(Moments, store[Moments.PROOF_KEY]);
   if (proof) section.classList.add('has-proof');
-  wireWaitTimer(Moments, proof);
+  const timer = wireWaitTimer(Moments, proof);
+  // A fault in What helps costs the question, never the wait.
+  try {
+    if (timer && Moments.HELPS_KEY) wireNeeds(Moments, store[Moments.HELPS_KEY], store[Moments.WAITS_KEY], timer);
+  } catch (error) {
+    console.warn('BlockNSFW: could not ask what’s going on', error);
+  }
   section.hidden = false;
+}
+
+// --- What helps -----------------------------------------------------------------
+//
+// "What's going on right now?" in the slip page's own words. Picking one
+// shows the short list the person wrote for it (Settings › What helps), each
+// with how often it has helped; while a list is empty, a few ideas stand in
+// for tonight. Picking from it starts the wait with that thing to do, or
+// changes it while the wait runs. "Just the urge" is the plain wait. All of it
+// can be skipped: the wait line under it works as it always has.
+function wireNeeds(Moments, helpsRaw, waitsRaw, timer) {
+  const $ = (id) => document.getElementById(id);
+  const box = $('moment-need');
+  const grid = $('moment-need-grid');
+  const helpsBox = $('moment-helps');
+  const list = $('moment-helps-list');
+  const title = $('moment-helps-title');
+  const empty = $('moment-helps-empty');
+  const change = $('moment-helps-change');
+  const edit = $('moment-helps-edit');
+  const lead = $('moment-wait-lead');
+  const helps = Moments.normalizeHelps(helpsRaw);
+  if (!helps.ask || !box || !grid || !helpsBox || !list || !title) return;
+  const waits = Moments.normalizeWaits(waitsRaw);
+  if (edit) edit.href = browserAPI.runtime.getURL('options.html#helps-group');
+
+  const press = (container, chosen) => {
+    container.querySelectorAll('[aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', String(b === chosen)));
+  };
+
+  const showList = (need) => {
+    const items = helps.lists[need.id] || [];
+    // Ideas stand in for tonight only while the list is empty.
+    const shown = items.length ? items : (Moments.IDEAS[need.id] || []).map((text) => ({ text, link: '' }));
+    title.textContent = `${need.label} · ${items.length ? 'what you said helps' : 'ideas for tonight'}`;
+    if (empty) {
+      empty.hidden = !!items.length;
+      empty.textContent = items.length ? '' : `Nothing on your ${need.word} list yet. One of these, for tonight:`;
+    }
+    if (edit) edit.textContent = items.length ? 'Change this list' : 'Write your list';
+    list.textContent = '';
+    shown.forEach((item) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'moment-help';
+      button.setAttribute('aria-pressed', 'false');
+      const label = document.createElement('span');
+      label.textContent = item.text;
+      button.appendChild(label);
+      const stats = Moments.helpedStats(waits, need.id, item.text);
+      if (stats.told) {
+        const count = document.createElement('span');
+        count.className = 'moment-help-count tnum';
+        count.textContent = `helped ${stats.helped} of ${stats.told}`;
+        button.appendChild(count);
+      }
+      button.addEventListener('click', () => {
+        press(list, button);
+        timer.choose({ need: need.id, word: need.word, action: item.text, link: item.link });
+      });
+      list.appendChild(button);
+    });
+    box.hidden = true;
+    helpsBox.hidden = false;
+    const first = list.querySelector('button');
+    if (first) first.focus();
+  };
+
+  grid.textContent = '';
+  Moments.NEEDS.forEach((need) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'moment-choice';
+    button.textContent = need.label;
+    button.addEventListener('click', () => {
+      if (need.id === 'urge') {
+        box.hidden = true;
+        timer.choose({ need: 'urge', word: '', action: '', link: '' });
+        return;
+      }
+      showList(need);
+    });
+    grid.appendChild(button);
+  });
+  if (change) {
+    change.addEventListener('click', () => {
+      helpsBox.hidden = true;
+      box.hidden = false;
+      const first = grid.querySelector('button');
+      if (first) first.focus();
+    });
+  }
+  if (lead) lead.textContent = 'Or just wait it out:';
+  box.hidden = false;
 }
 
 // The dial's controller, or null for the plain timer. A fault in the extra
@@ -875,6 +976,7 @@ function tellProof(proof, step, arg) {
   }
 }
 
+// Returns { choose } for What helps, or null when the page has no timer.
 function wireWaitTimer(Moments, proof) {
   const idle = document.getElementById('moment-wait-idle');
   const running = document.getElementById('moment-wait-running');
@@ -882,12 +984,35 @@ function wireWaitTimer(Moments, proof) {
   const time = document.getElementById('moment-wait-time');
   const text = document.getElementById('moment-wait-text');
   const ok = document.getElementById('moment-ok');
-  if (!idle || !running || !done || !time || !ok) return;
+  const link = document.getElementById('moment-wait-link');
+  if (!idle || !running || !done || !time || !ok) return null;
   let timer = null;
   let startedAt = 0;
   let endsAt = 0;
+  // What they picked in What helps, if anything: { need, word, action, link }.
+  let choice = null;
   // With the dial, the time is in its middle, so the line just encourages.
   const waitingText = proof ? 'Most urges pass if you wait them out.' : 'left. Most urges pass if you wait them out.';
+  // "left. Message Sam. I’ll keep the time here." Their words, as typed,
+  // with one full stop whatever they ended them with.
+  const lineText = () => {
+    if (!choice || !choice.action) return waitingText;
+    const doing = `${choice.action.replace(/[\s.!?…]+$/u, '')}. I’ll keep the time here.`;
+    return proof ? doing : `left. ${doing}`;
+  };
+  const showChoice = () => {
+    if (text) text.textContent = lineText();
+    if (!link) return;
+    const href = choice && choice.link ? Moments.helpLink(choice.link) : '';
+    link.hidden = !href;
+    if (href) {
+      link.href = href;
+      link.textContent = `Open ${Moments.linkHost(href)} ↗`;
+    } else {
+      link.removeAttribute('href');
+      link.textContent = '';
+    }
+  };
 
   const format = (ms) => {
     const total = Math.max(0, Math.ceil(ms / 1000));
@@ -905,19 +1030,21 @@ function wireWaitTimer(Moments, proof) {
     if (text) text.textContent = 'The time is up. If the urge has passed, that’s one kept.';
   };
 
+  const begin = (minutes) => {
+    startedAt = Date.now();
+    endsAt = startedAt + minutes * 60 * 1000;
+    idle.hidden = true;
+    running.hidden = false;
+    showChoice();
+    tellProof(proof, 'start', { startedAt, endsAt });
+    tick();
+    clearInterval(timer);
+    timer = setInterval(tick, 1000);
+    ok.focus();
+  };
+
   idle.querySelectorAll('[data-wait]').forEach((button) => {
-    button.addEventListener('click', () => {
-      startedAt = Date.now();
-      endsAt = startedAt + Number(button.dataset.wait) * 60 * 1000;
-      idle.hidden = true;
-      running.hidden = false;
-      if (text) text.textContent = waitingText;
-      tellProof(proof, 'start', { startedAt, endsAt });
-      tick();
-      clearInterval(timer);
-      timer = setInterval(tick, 1000);
-      ok.focus();
-    });
+    button.addEventListener('click', () => begin(Number(button.dataset.wait)));
   });
 
   let answered = false;
@@ -927,26 +1054,99 @@ function wireWaitTimer(Moments, proof) {
     clearInterval(timer);
     timer = null;
     running.hidden = true;
+    // The choices are done with once the wait is.
+    ['moment-need', 'moment-helps'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
     const now = Date.now();
     // How long it took: never past the wait itself, so a tab left open
     // until morning still says ten minutes.
     const ms = Math.max(0, Math.min(now, endsAt) - startedAt);
     let count = 0;
     let waits = [];
+    const wait = { at: startedAt, ms, before: tellProof(proof, 'before') || null };
+    if (choice) {
+      wait.need = choice.need;
+      if (choice.action) wait.action = choice.action;
+    }
     try {
       const store = await browserAPI.storage.local.get([Moments.KEPT_KEY, Moments.WAITS_KEY]);
       const kept = Moments.addKept(store[Moments.KEPT_KEY], now);
-      waits = Moments.addWait(store[Moments.WAITS_KEY], { at: startedAt, ms, before: tellProof(proof, 'before') || null });
+      waits = Moments.addWait(store[Moments.WAITS_KEY], wait);
       count = kept.count;
       await browserAPI.storage.local.set({ [Moments.KEPT_KEY]: kept, [Moments.WAITS_KEY]: waits });
     } catch (_) {}
+    // Something they did: one question, did it help. With the dial, it takes
+    // the place of the dial's "And now?", so a supporter is asked once.
+    const asked = choice && choice.action && Moments.helpWait
+      ? askHelped(Moments, { at: startedAt, need: choice.need, word: choice.word, action: choice.action })
+      : false;
     // The dial says it its own way; otherwise, one line.
-    if (tellProof(proof, 'passed', { at: startedAt, ms, kept: count, waits }) === true) return;
+    if (tellProof(proof, 'passed', { at: startedAt, ms, kept: count, waits }) === true) {
+      if (asked) {
+        const rate = document.getElementById('proof-rate');
+        if (rate) rate.hidden = true;
+      }
+      return;
+    }
     done.hidden = false;
     done.textContent = count > 1
       ? `That’s ${count} moments you’ve waited out. You can go back now.`
       : 'That’s one moment waited out. You can go back now.';
   });
+
+  return {
+    // What helps picked something: the wait starts with it, or, if it's
+    // already running, carries on with the new thing to do.
+    choose(next) {
+      if (answered) return;
+      choice = next;
+      if (startedAt) showChoice();
+      else begin(10);
+    }
+  };
+}
+
+// "Did “Message Sam” help?", once the wait is over. The answer is kept on
+// the wait (Moments.helpWait) and can be changed; the line under it says
+// how often it has helped, from every time they've said. True when shown.
+function askHelped(Moments, wait) {
+  const box = document.getElementById('moment-helped');
+  const ask = document.getElementById('moment-helped-ask');
+  const said = document.getElementById('moment-helped-said');
+  if (!box || !ask || !said) return false;
+  ask.textContent = `Did “${wait.action}” help?`;
+  const buttons = Array.from(box.querySelectorAll('[data-helped]'));
+  let answer = null;
+  buttons.forEach((button) => {
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', async () => {
+      answer = answer === button.dataset.helped ? null : button.dataset.helped;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.helped === answer)));
+      let waits = [];
+      try {
+        const store = await browserAPI.storage.local.get(Moments.WAITS_KEY);
+        waits = Moments.helpWait(store[Moments.WAITS_KEY], wait.at, answer);
+        await browserAPI.storage.local.set({ [Moments.WAITS_KEY]: waits });
+      } catch (_) {}
+      said.textContent = '';
+      said.hidden = !answer;
+      if (!answer) return;
+      const stats = Moments.helpedStats(waits, wait.need, wait.action);
+      if (stats.told < 2) {
+        said.textContent = `Saved. Next time you’re ${wait.word}, it shows how often this has helped.`;
+        return;
+      }
+      said.append(`Saved. When you’re ${wait.word}, “${wait.action}” has helped `);
+      const figure = document.createElement('span');
+      figure.className = 'tnum';
+      figure.textContent = `${stats.helped} of ${stats.told}`;
+      said.append(figure, ' times.');
+    });
+  });
+  box.hidden = false;
+  return true;
 }
 
 // --- Telling the popup which site this is -----------------------------------

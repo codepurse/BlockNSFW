@@ -73,7 +73,7 @@
     var Path = mod('Path', deps);
     var out = SETTINGS_KEYS.concat(Progress.snapshotKeys(deps), [
       Progress.ELSEWHERE_KEY, Path.KEY, CHECKINS_KEY, Moments.WORDS_KEY, Moments.PHOTO_KEY,
-      Moments.VOICE_KEY, Moments.WAITS_KEY, RUN_KEY, LONGEST_KEY
+      Moments.VOICE_KEY, Moments.WAITS_KEY, Moments.HELPS_KEY, RUN_KEY, LONGEST_KEY
     ]);
     return out.filter(function (k, i) { return out.indexOf(k) === i; });
   }
@@ -107,6 +107,7 @@
         photo: photo ? withPaid({ src: photo, at: num(s[Moments.PHOTO_KEY].at) }, s[Moments.PHOTO_KEY]) : null,
         voice: voice ? withPaid({ src: voice, at: num(s[Moments.VOICE_KEY].at), ms: Moments.voiceMs(s[Moments.VOICE_KEY]), auto: Moments.voiceAuto(s[Moments.VOICE_KEY]) }, s[Moments.VOICE_KEY]) : null,
         waits: Moments.normalizeWaits(s[Moments.WAITS_KEY]),
+        helps: Moments.normalizeHelps(s[Moments.HELPS_KEY]),
         run: { start: num(s[RUN_KEY]), longest: Math.floor(num(s[LONGEST_KEY])) }
       }
     };
@@ -198,6 +199,14 @@
     if (Array.isArray(p.checkins) && p.checkins.length) put(CHECKINS_KEY, Progress.mergeCheckins(l[CHECKINS_KEY], p.checkins));
     if (p.words) put(Moments.WORDS_KEY, Progress.mergeWords(l[Moments.WORDS_KEY], p.words, deps));
     if (Array.isArray(p.waits) && p.waits.length) put(Moments.WAITS_KEY, Moments.mergeWaits(l[Moments.WAITS_KEY], p.waits));
+    // What helps: this computer's lists, and what the backup adds to them.
+    // Nothing is written when the backup has none, so an untouched computer
+    // keeps no key it never had.
+    if (p.helps && typeof p.helps === 'object') {
+      var helps = Moments.mergeHelps(l[Moments.HELPS_KEY], p.helps);
+      var any = Moments.LIST_NEEDS.some(function (id) { return helps.lists[id].length; });
+      if (any || l[Moments.HELPS_KEY] !== undefined) put(Moments.HELPS_KEY, helps);
+    }
     if (!Moments.photoSrc(l[Moments.PHOTO_KEY]) && Moments.photoSrc(p.photo)) {
       writes[Moments.PHOTO_KEY] = withPaid({ src: p.photo.src, at: num(p.photo.at) || opts.now }, p.photo);
     }

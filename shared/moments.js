@@ -14,6 +14,14 @@
 //   (a Supporter extra, extras/proof.js) draws them as a dial: urges pass,
 //   and this is how long yours take.
 //
+//   What helps: the held page can ask what's going on (lonely, bored,
+//   stressed, tired, low, or just the urge) and show the short list the
+//   person wrote for it on a calm day. A wait started from one keeps what
+//   was going on and what they did; after it, they can say whether it
+//   helped, and the next time that's counted back to them ("helped 6 of 7").
+//   An urge usually has a job (company, rest, relief), and this is how
+//   someone finds out what does that job better.
+//
 //   Slips, and Days Kept: a slip is recorded as one day with what was going
 //   on, never as a reset. "Days kept" counts the days in the last 30 with no
 //   slip and protection on all day, so one bad night costs one day, not
@@ -173,12 +181,148 @@
     return { count: k.count + 1, last: now, times: times };
   }
 
+  // --- What helps ----------------------------------------------------------------
+
+  // What's going on, as the held page asks it. The first five are the slip
+  // page's own words (SLIP_TAGS' ids), so the moment and the morning after
+  // speak one language; "Just the urge" is the plain wait, with no list.
+  var NEEDS = [
+    { id: 'lonely', label: 'Lonely', word: 'lonely' },
+    { id: 'bored', label: 'Bored', word: 'bored' },
+    { id: 'stressed', label: 'Stressed', word: 'stressed' },
+    { id: 'tired', label: 'Tired', word: 'tired' },
+    { id: 'low', label: 'Low', word: 'low' },
+    { id: 'urge', label: 'Just the urge', word: '' }
+  ];
+  var LIST_NEEDS = ['lonely', 'bored', 'stressed', 'tired', 'low'];
+  // { ask, lists: { lonely: [{ text, link }], … } }: whether the held page
+  // asks (on unless turned off in Settings), and each need's list, written
+  // in Settings › What helps.
+  var HELPS_KEY = 'pblocker_helps';
+  var HELPS_MAX = 5;
+  var HELP_TEXT_MAX = 80;
+  var HELP_LINK_MAX = 300;
+  // How it went, said after the wait: it helped, a little, not this time.
+  var HELPED = ['yes', 'little', 'no'];
+  // Offered, never filled in: tapped in Settings to add one, or used once on
+  // the held page while a list is still empty.
+  var IDEAS = {
+    lonely: ['Text a friend you miss', 'Call someone, even for five minutes', 'Sit somewhere with people'],
+    bored: ['Go for a walk', 'Cook something', 'Read a chapter'],
+    stressed: ['Walk around the block', 'Write the worry down', 'Stretch for five minutes'],
+    tired: ['Close the laptop and go to bed', 'Lights off, no screen'],
+    low: ['Text someone: rough night', 'Five minutes outside', 'Shower and change clothes']
+  };
+
+  function needOf(id) {
+    for (var i = 0; i < NEEDS.length; i++) if (NEEDS[i].id === id) return NEEDS[i];
+    return null;
+  }
+
+  // One line of the person's own words, as typed.
+  function oneLine(value, limit) {
+    return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, limit);
+  }
+
+  // The same item however it's spaced or capitalised, so "Message Sam" and
+  // "message sam " count as one.
+  function helpKey(value) {
+    return oneLine(value, HELP_TEXT_MAX).toLowerCase();
+  }
+
+  // A web address the held page may open: http or https only, nothing else.
+  function helpLink(value) {
+    var raw = String(value == null ? '' : value).trim();
+    if (!raw || raw.length > HELP_LINK_MAX || !/^https?:\/\//i.test(raw)) return '';
+    try {
+      var url = new URL(raw);
+      return (url.protocol === 'https:' || url.protocol === 'http:') && url.hostname ? url.href : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  // "web.whatsapp.com", for "Open web.whatsapp.com".
+  function linkHost(link) {
+    try {
+      return new URL(link).hostname.replace(/^www\./, '');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  // What someone typed into a list: the words, and an address after them if
+  // they put one there ("Message Sam https://web.whatsapp.com").
+  function parseHelp(input) {
+    var raw = String(input == null ? '' : input).trim();
+    var m = /^(.*?)\s*(https?:\/\/\S+)$/i.exec(raw);
+    var words = m ? m[1] : raw;
+    var link = m ? helpLink(m[2]) : '';
+    return { text: oneLine(words, HELP_TEXT_MAX), link: link };
+  }
+
+  function normalizeHelpItem(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var item = { text: oneLine(raw.text, HELP_TEXT_MAX), link: helpLink(raw.link) };
+    return item.text ? item : null;
+  }
+
+  function normalizeHelps(raw) {
+    var h = raw && typeof raw === 'object' ? raw : {};
+    var lists = h.lists && typeof h.lists === 'object' ? h.lists : {};
+    var out = { ask: h.ask !== false, lists: {} };
+    LIST_NEEDS.forEach(function (id) {
+      var seen = {};
+      out.lists[id] = (Array.isArray(lists[id]) ? lists[id] : []).map(normalizeHelpItem).filter(function (item) {
+        if (!item || seen[helpKey(item.text)]) return false;
+        seen[helpKey(item.text)] = true;
+        return true;
+      }).slice(0, HELPS_MAX);
+    });
+    return out;
+  }
+
+  // { helps, added, reason }: the list with one more on it, or why not
+  // ('need', 'empty', 'full' or 'same').
+  function addHelp(raw, need, input) {
+    var helps = normalizeHelps(raw);
+    if (LIST_NEEDS.indexOf(need) === -1) return { helps: helps, added: false, reason: 'need' };
+    var item = typeof input === 'string' ? parseHelp(input) : normalizeHelpItem(input);
+    if (!item || !item.text) return { helps: helps, added: false, reason: 'empty' };
+    var list = helps.lists[need];
+    if (list.some(function (i) { return helpKey(i.text) === helpKey(item.text); })) return { helps: helps, added: false, reason: 'same' };
+    if (list.length >= HELPS_MAX) return { helps: helps, added: false, reason: 'full' };
+    list.push(item);
+    return { helps: helps, added: true, reason: '' };
+  }
+
+  function removeHelp(raw, need, index) {
+    var helps = normalizeHelps(raw);
+    if (helps.lists[need]) helps.lists[need].splice(index, 1);
+    return helps;
+  }
+
+  // Two of them as one (a backup restored here): this computer's lists
+  // first, then anything the other had that this one doesn't, up to the cap.
+  // Whether to ask stays as it is here.
+  function mergeHelps(a, b) {
+    var out = normalizeHelps(a);
+    var other = normalizeHelps(b);
+    LIST_NEEDS.forEach(function (id) {
+      other.lists[id].forEach(function (item) { out = addHelp(out, id, item).helps; });
+    });
+    return out;
+  }
+
   // --- Waits -------------------------------------------------------------------
 
-  // [{ at, ms, before, after }]: when the wait started, how long until "I'm OK
-  // now" (never past the wait's own length, so a tab left open overnight
-  // still says ten minutes), and how strong it was from 1 (barely) to 5
-  // (overwhelming), or null when not said. The last WAITS_MAX are kept.
+  // [{ at, ms, before, after, need?, action?, helped? }]: when the wait
+  // started, how long until "I'm OK now" (never past the wait's own length,
+  // so a tab left open overnight still says ten minutes), and how strong it
+  // was from 1 (barely) to 5 (overwhelming), or null when not said. A wait
+  // started from What helps also keeps what was going on, what they did, and
+  // whether it helped; those keys are there only when known. The last
+  // WAITS_MAX are kept.
   var WAITS_KEY = 'pblocker_waits';
   var WAITS_MAX = 200;
   var WAIT_MS_MAX = 20 * 60 * 1000;
@@ -189,14 +333,25 @@
     return n >= 1 && n <= STRENGTHS.length && Math.floor(n) === n ? n : null;
   }
 
+  function normalizeWait(w) {
+    if (!w || typeof w !== 'object') return null;
+    var at = Math.floor(Number(w.at));
+    var ms = Math.floor(Number(w.ms));
+    if (!(at > 0) || !(ms >= 0)) return null;
+    var out = { at: at, ms: Math.min(ms, WAIT_MS_MAX), before: strength(w.before), after: strength(w.after) };
+    var need = needOf(w.need) ? w.need : '';
+    var action = need && need !== 'urge' ? oneLine(w.action, HELP_TEXT_MAX) : '';
+    if (need) out.need = need;
+    if (action) out.action = action;
+    if (action && HELPED.indexOf(w.helped) !== -1) out.helped = w.helped;
+    return out;
+  }
+
   function normalizeWaits(raw) {
     var byAt = {};
     (Array.isArray(raw) ? raw : []).forEach(function (w) {
-      if (!w || typeof w !== 'object') return;
-      var at = Math.floor(Number(w.at));
-      var ms = Math.floor(Number(w.ms));
-      if (!(at > 0) || !(ms >= 0)) return;
-      byAt[at] = { at: at, ms: Math.min(ms, WAIT_MS_MAX), before: strength(w.before), after: strength(w.after) };
+      var wait = normalizeWait(w);
+      if (wait) byAt[wait.at] = wait;
     });
     return Object.keys(byAt).map(function (k) { return byAt[k]; })
       .sort(function (a, b) { return a.at - b.at; })
@@ -211,23 +366,61 @@
   // How strong it was after, said once the wait was over.
   function rateWait(raw, at, after) {
     return normalizeWaits(raw).map(function (w) {
-      return w.at === at ? { at: w.at, ms: w.ms, before: w.before, after: strength(after) } : w;
+      if (w.at !== at) return w;
+      var rated = {};
+      Object.keys(w).forEach(function (k) { rated[k] = w[k]; });
+      rated.after = strength(after);
+      return rated;
     });
   }
 
+  // Whether what they did helped, said once the wait was over: 'yes',
+  // 'little' or 'no', or anything else to take it back.
+  function helpWait(raw, at, helped) {
+    return normalizeWaits(normalizeWaits(raw).map(function (w) {
+      if (w.at !== at || !w.action) return w;
+      var told = {};
+      Object.keys(w).forEach(function (k) { if (k !== 'helped') told[k] = w[k]; });
+      if (HELPED.indexOf(helped) !== -1) told.helped = helped;
+      return told;
+    }));
+  }
+
   // Two records of waits as one (a backup restored here): every wait once,
-  // and what either knows about how strong it was.
+  // and what either knows about how strong it was and what helped.
   function mergeWaits(a, b) {
     var mine = normalizeWaits(a);
     var byAt = {};
     mine.forEach(function (w) { byAt[w.at] = w; });
     normalizeWaits(b).forEach(function (w) {
       var here = byAt[w.at];
-      byAt[w.at] = here
-        ? { at: here.at, ms: here.ms, before: here.before || w.before, after: here.after || w.after }
-        : w;
+      if (!here) {
+        byAt[w.at] = w;
+        return;
+      }
+      var both = { at: here.at, ms: here.ms, before: here.before || w.before, after: here.after || w.after };
+      var from = here.action ? here : (w.action ? w : here);
+      if (here.need || w.need) both.need = from.need || here.need || w.need;
+      if (from.action) both.action = from.action;
+      var helped = from.helped || (w.action && helpKey(w.action) === helpKey(from.action) ? w.helped : null);
+      if (helped) both.helped = helped;
+      byAt[w.at] = both;
     });
     return normalizeWaits(Object.keys(byAt).map(function (k) { return byAt[k]; }));
+  }
+
+  // { helped, told }: of the waits for this need where they did this and
+  // said how it went, how many helped ("it helped" or "a little").
+  function helpedStats(raw, need, action) {
+    var key = helpKey(action);
+    var out = { helped: 0, told: 0 };
+    if (!key) return out;
+    normalizeWaits(raw).forEach(function (w) {
+      if (w.need !== need || !w.helped || helpKey(w.action) !== key) return;
+      out.told++;
+      if (w.helped !== 'no') out.helped++;
+    });
+    return out;
   }
 
   // --- Proof it passes ---------------------------------------------------------
@@ -413,7 +606,25 @@
     normalizeWaits: normalizeWaits,
     addWait: addWait,
     rateWait: rateWait,
+    helpWait: helpWait,
     mergeWaits: mergeWaits,
+    helpedStats: helpedStats,
+    NEEDS: NEEDS,
+    LIST_NEEDS: LIST_NEEDS,
+    HELPS_KEY: HELPS_KEY,
+    HELPS_MAX: HELPS_MAX,
+    HELP_TEXT_MAX: HELP_TEXT_MAX,
+    HELPED: HELPED,
+    IDEAS: IDEAS,
+    needOf: needOf,
+    helpKey: helpKey,
+    helpLink: helpLink,
+    linkHost: linkHost,
+    parseHelp: parseHelp,
+    normalizeHelps: normalizeHelps,
+    addHelp: addHelp,
+    removeHelp: removeHelp,
+    mergeHelps: mergeHelps,
     PROOF_KEY: PROOF_KEY,
     proofOn: proofOn,
     proofForPlan: proofForPlan,

@@ -127,7 +127,13 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   wait started, how long it took until you pressed "I'm OK now" (never more
   than the wait itself), and how strong it was before and after, from 1 to
   5, if you said. Proof it passes, if it is switched on, draws these as a
-  dial on the blocked page; whether it is switched on is kept too
+  dial on the blocked page; whether it is switched on is kept too. A wait
+  you start from "What's going on right now?" also keeps the word you
+  picked (such as lonely or tired), the thing from your list you did, and
+  whether you said it helped
+- What helps: the short list you write for each of those words (up to five
+  things each, with a web address if you add one), and whether the blocked
+  page asks the question at all
 - For Storm warning, if you use it: whether it is switched on, the evening
   you last said "Not tonight", and when you last started Storm Mode from it.
   The warning itself is worked out on your device each time the popup

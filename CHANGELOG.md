@@ -22,6 +22,20 @@ All notable project changes should be documented here going forward.
   or fetches), shown beside it in the list, under its title and on the
   band at the top, which also names the read's topic, one thing to try
   and the read after it.
+- **What helps: the held page asks what's going on.** Under your own
+  words, the blocked page asks "What's going on right now?" in the slip
+  page's own words (Lonely, Bored, Stressed, Tired, Low, or Just the urge).
+  Picking one shows the short list you wrote for it in Settings ›
+  Customization › What helps, each item with how often it has helped
+  ("helped 6 of 7"); while a list is empty, a few ideas stand in for
+  tonight. Picking from it starts the 10-minute wait with that thing to do
+  ("left. Message Sam. I'll keep the time here."), with a link to open if
+  you put a web address after the words. After "I'm OK now" it asks once
+  whether it helped; with Proof it passes, that question takes the place of
+  the dial's "And now?". Free for everyone, and the question can be
+  switched off. The lists are kept in `pblocker_helps` and carried by the
+  backup; each wait in `pblocker_waits` gains `need`, `action` and
+  `helped` when known (`shared/moments.js`).
 - **Nine achievements, each with a reward you use.** Every kept day
   (protection on all day, no slip) now counts toward one total that never
   resets: a day that wasn't kept costs that one day, never the ones before

@@ -468,6 +468,113 @@
       font-size: 14px;
     }
 
+    /* What's going on, and what helps: plain choices the height of a
+       finger, set like the strength buttons, a pressed one in ink. */
+    .moment-need,
+    .moment-helps,
+    .moment-helped {
+      display: grid;
+      gap: var(--space-3);
+      margin-bottom: var(--space-4);
+    }
+    .moment-helped {
+      margin-top: var(--space-3);
+      margin-bottom: 0;
+    }
+    .moment-ask {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .moment-need-grid,
+    .moment-helped-seg {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+      gap: var(--space-2);
+    }
+    .moment-choice {
+      min-height: 44px;
+      padding: 6px var(--space-3);
+      border: 1px solid var(--color-rule-3);
+      border-radius: var(--radius-xs);
+      background: var(--color-sheet);
+      color: var(--color-ink);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .moment-choice:hover {
+      border-color: var(--color-ink);
+    }
+    .moment-choice[aria-pressed="true"] {
+      border-color: var(--color-ink);
+      background: var(--color-ink);
+      color: var(--color-paper);
+    }
+    .moment-helps-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-4);
+    }
+    .moment-helps-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--color-rule);
+    }
+    .moment-help {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      min-height: 48px;
+      padding: 6px var(--space-3);
+      border: 0;
+      border-bottom: 1px solid var(--color-rule);
+      background: transparent;
+      color: var(--color-ink);
+      font: inherit;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .moment-help:hover {
+      background: var(--color-sheet);
+    }
+    .moment-help[aria-pressed="true"] {
+      background: var(--color-ink);
+      color: var(--color-paper);
+    }
+    .moment-help-count {
+      flex: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--color-pine);
+    }
+    .moment-help[aria-pressed="true"] .moment-help-count {
+      color: inherit;
+      opacity: 0.8;
+    }
+    .moment-helps-empty {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .moment-helps-edit {
+      justify-self: start;
+      font-size: 13px;
+    }
+    .moment-helped-said {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .moment-helped-said .tnum {
+      color: var(--color-brass);
+    }
+
     /* Proof it passes (extras/proof.js): a 20-minute dial with a dot for each
        urge waited out, at the minute it passed, and the usual minute in
        brass outside the ring. When the wait starts it is the timer, so the
@@ -683,18 +790,46 @@
             </div>
           </div>
         </div>
+        <!-- What's going on: the slip page's own words. Picking one shows the
+             list the person wrote for it in Settings › What helps; picking
+             from that starts the wait with it. Built by blocked.js, hidden
+             when they've turned the question off. -->
+        <div class="moment-need" id="moment-need" hidden>
+          <p class="moment-ask" id="moment-need-ask">What’s going on right now?</p>
+          <div class="moment-need-grid" id="moment-need-grid" role="group" aria-labelledby="moment-need-ask"></div>
+        </div>
+        <div class="moment-helps" id="moment-helps" hidden>
+          <div class="moment-helps-head">
+            <p class="meta meta-brass" id="moment-helps-title"></p>
+            <button type="button" class="btn-text" id="moment-helps-change">Change</button>
+          </div>
+          <p class="moment-helps-empty" id="moment-helps-empty" hidden></p>
+          <div class="moment-helps-list" id="moment-helps-list" role="group" aria-labelledby="moment-helps-title"></div>
+          <a class="link moment-helps-edit" id="moment-helps-edit" href="#">Write your list</a>
+        </div>
         <div class="moment-wait" id="moment-wait">
           <p class="moment-line" id="moment-wait-idle">
-            <span>Wait it out:</span>
+            <span id="moment-wait-lead">Wait it out:</span>
             <button type="button" class="btn-text" data-wait="10">10 minutes</button>
             <button type="button" class="btn-text" data-wait="20">20 minutes</button>
           </p>
           <p class="moment-line" id="moment-wait-running" hidden>
             <span class="moment-time tnum" id="moment-wait-time" aria-live="off">10:00</span>
             <span id="moment-wait-text">left. Most urges pass if you wait them out.</span>
+            <a class="link" id="moment-wait-link" target="_blank" rel="noopener noreferrer" hidden></a>
             <button type="button" class="btn-text" id="moment-ok">I’m OK now</button>
           </p>
           <p class="moment-line" id="moment-wait-done" role="status" hidden></p>
+        </div>
+        <!-- After a wait started from What helps: did it help? -->
+        <div class="moment-helped" id="moment-helped" hidden>
+          <p class="moment-ask" id="moment-helped-ask"></p>
+          <div class="moment-helped-seg" role="group" aria-labelledby="moment-helped-ask">
+            <button type="button" class="moment-choice" data-helped="yes" aria-pressed="false">It helped</button>
+            <button type="button" class="moment-choice" data-helped="little" aria-pressed="false">A little</button>
+            <button type="button" class="moment-choice" data-helped="no" aria-pressed="false">Not this time</button>
+          </div>
+          <p class="moment-helped-said" id="moment-helped-said" role="status" hidden></p>
         </div>
         <div class="proof-rate" id="proof-rate" hidden>
           <p class="proof-ask" id="proof-ask"></p>

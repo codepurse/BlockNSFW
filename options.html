@@ -4077,6 +4077,75 @@
       margin-top: 0;
     }
 
+    /* What helps: a short list for each word on the held page, written on a
+       calm day. Hairline rows, an add field, and ideas to tap. */
+    .helps-ask {
+      margin-top: 0;
+    }
+    .helps-needs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+      gap: var(--space-6) var(--space-5);
+      margin-top: var(--space-5);
+    }
+    .helps-need {
+      display: grid;
+      align-content: start;
+      gap: var(--space-2);
+    }
+    .helps-need-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.25;
+    }
+    .helps-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--color-rule);
+    }
+    .helps-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      min-height: 44px;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--color-rule);
+      font-size: 15px;
+    }
+    .helps-item-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .helps-item-link {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-ink-3);
+    }
+    .helps-none {
+      padding: var(--space-2) 0;
+      border-bottom: 1px solid var(--color-rule);
+      font-size: 14px;
+      color: var(--color-ink-3);
+    }
+    .helps-ideas {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--color-ink-3);
+    }
+    .helps-ideas .btn-text {
+      font-size: 13px;
+    }
+    .helps-idea {
+      white-space: nowrap;
+    }
+    .helps-link-hint {
+      margin-top: var(--space-5);
+    }
+
     @media (max-width: 520px) {
       .row {
         flex-wrap: wrap;
@@ -5265,6 +5334,28 @@
           <div class="btn-row">
             <button type="button" class="btn btn-ghost" id="own-words-save">Save your words</button>
           </div>
+          </div>
+        </div>
+
+        <!-- What helps (shared/moments.js): a short list for each of the
+             held page's words, built by options.js. Saved as it changes. -->
+        <div class="group group-split" id="helps-group">
+          <div class="group-aside">
+          <h3 class="group-title">What helps</h3>
+          <p class="group-desc">Write these on a calm day. When a page is held, you can say what’s going on, and your list for it shows first, with how often each one has helped. Keep each one small enough to start in a minute. They stay on this device.</p>
+          </div>
+          <div class="group-body">
+            <div class="own-voice-auto helps-ask">
+              <label class="own-voice-auto-label" for="helps-ask">Ask what’s going on, on the held page</label>
+              <label class="switch">
+                <input type="checkbox" class="switch-input" role="switch" id="helps-ask" aria-describedby="helps-ask-hint" />
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-state" aria-hidden="true"></span>
+              </label>
+            </div>
+            <p class="field-hint" id="helps-ask-hint">Off, the held page shows only the plain wait, as before.</p>
+            <div class="helps-needs" id="helps-needs"></div>
+            <p class="field-hint helps-link-hint">To open a page from the held page, put its address after the words, like “Message Sam https://web.whatsapp.com”.</p>
           </div>
         </div>
 
