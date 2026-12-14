@@ -62,7 +62,7 @@
         'An urge feels as if it will keep growing until you give in. It won’t. Urges rise, peak and fall, like a wave, and most of them pass if nothing feeds them, often sooner than you’d think.',
         'What feeds them is arguing, bargaining, or a quick look “just to check”. Fighting hard can feed them too, because you’re still giving them all of your attention.',
         'The other way is to watch it. Notice where you feel it: your chest, your stomach, a restless heat in your hands. Give it a number from one to ten. Breathe out slowly, longer than you breathe in. Then check the number again a few minutes later. It’s rarely where it was.',
-        'Each time you ride one out, you learn something your body didn’t believe before: it ends, and you’re still here. When a page is held, the blocked page offers to wait it out with you for ten or twenty minutes.'
+        'Each time you ride one out, you learn something your body didn’t believe before: it ends, and you’re still here. When a page is held, the blocked page offers to wait it out with you, for anything from five to twenty minutes.'
       ],
       story: 'A few lines from your own story: an urge you rode out, and what it was like when it passed.',
       one: { kind: 'do', text: 'Next time the pull comes, give it a number from one to ten. Wait ten minutes, then check the number again.' }

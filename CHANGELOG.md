@@ -45,6 +45,12 @@ All notable project changes should be documented here going forward.
   others a tap away), with the list so far and a few ideas, and adds what
   you write to that word's list (`morning.js` `renderNextHelp`). Same
   Supporter check, and not asked while the held page's question is off.
+- **Wait it out for 5 minutes, or a length of your own.** The held page's
+  wait now offers 5, 10 or 20 minutes, and "Other" opens a box for any
+  whole number of minutes from 1 to 20, the longest a wait is kept and one
+  turn of Proof it passes' dial (`Moments.WAIT_LENGTHS`,
+  `Moments.waitMinutes`). Picking from What helps still starts 10 minutes;
+  start another length first and pick after, and the wait keeps its length.
 - **Nine achievements, each with a reward you use.** Every kept day
   (protection on all day, no slip) now counts toward one total that never
   resets: a day that wasn't kept costs that one day, never the ones before

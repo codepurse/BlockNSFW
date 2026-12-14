@@ -993,6 +993,9 @@ function wireWaitTimer(Moments, proof) {
   const text = document.getElementById('moment-wait-text');
   const ok = document.getElementById('moment-ok');
   const link = document.getElementById('moment-wait-link');
+  const own = document.getElementById('moment-wait-own');
+  const ownOpen = document.getElementById('moment-wait-own-open');
+  const ownMinutes = document.getElementById('moment-wait-own-min');
   if (!idle || !running || !done || !time || !ok) return null;
   let timer = null;
   let startedAt = 0;
@@ -1042,6 +1045,8 @@ function wireWaitTimer(Moments, proof) {
     startedAt = Date.now();
     endsAt = startedAt + minutes * 60 * 1000;
     idle.hidden = true;
+    if (own) own.hidden = true;
+    if (ownOpen) ownOpen.setAttribute('aria-expanded', 'false');
     running.hidden = false;
     showChoice();
     tellProof(proof, 'start', { startedAt, endsAt });
@@ -1054,6 +1059,32 @@ function wireWaitTimer(Moments, proof) {
   idle.querySelectorAll('[data-wait]').forEach((button) => {
     button.addEventListener('click', () => begin(Number(button.dataset.wait)));
   });
+
+  // "Other": a length of their own, whole minutes from 1 to 20, the longest
+  // a wait is kept (and one turn of the dial).
+  if (own && ownOpen && ownMinutes) {
+    ownOpen.addEventListener('click', () => {
+      const open = own.hidden;
+      own.hidden = !open;
+      ownOpen.setAttribute('aria-expanded', String(open));
+      if (open) {
+        ownMinutes.focus();
+        ownMinutes.select();
+      } else {
+        ownOpen.focus();
+      }
+    });
+    own.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const minutes = Moments.waitMinutes ? Moments.waitMinutes(ownMinutes.value) : 0;
+      if (!minutes) {
+        ownMinutes.focus();
+        return;
+      }
+      ownMinutes.value = String(minutes);
+      begin(minutes);
+    });
+  }
 
   let answered = false;
   ok.addEventListener('click', async () => {

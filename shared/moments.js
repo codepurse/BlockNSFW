@@ -326,7 +326,20 @@
   var WAITS_KEY = 'pblocker_waits';
   var WAITS_MAX = 200;
   var WAIT_MS_MAX = 20 * 60 * 1000;
+  // The lengths the held page offers at a tap. A length of the person's own
+  // is any whole number of minutes from 1 to the longest wait (WAIT_MS_MAX,
+  // one turn of Proof it passes' dial).
+  var WAIT_LENGTHS = [5, 10, 20];
   var STRENGTHS = ['Barely', 'Some', 'Strong', 'Very strong', 'Overwhelming'];
+
+  // A typed length in whole minutes, kept from 1 to 20; 0 when there's no
+  // number in it.
+  function waitMinutes(value) {
+    var typed = String(value == null ? '' : value).trim().replace(',', '.');
+    var n = Math.round(Number(typed));
+    if (!typed || !isFinite(n)) return 0;
+    return Math.min(Math.max(n, 1), WAIT_MS_MAX / 60000);
+  }
 
   function strength(value) {
     var n = Number(value);
@@ -601,6 +614,8 @@
     WAITS_KEY: WAITS_KEY,
     WAITS_MAX: WAITS_MAX,
     WAIT_MS_MAX: WAIT_MS_MAX,
+    WAIT_LENGTHS: WAIT_LENGTHS,
+    waitMinutes: waitMinutes,
     STRENGTHS: STRENGTHS,
     strength: strength,
     normalizeWaits: normalizeWaits,

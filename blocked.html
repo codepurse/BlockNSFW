@@ -462,6 +462,15 @@
       font-size: 15px;
       color: var(--color-ink);
     }
+    .moment-wait-own {
+      align-items: center;
+      margin-top: var(--space-2);
+    }
+    .moment-wait-own-min {
+      width: 5rem;
+      min-height: 36px;
+      padding-block: 4px;
+    }
     .moment-add {
       display: inline-block;
       margin-top: var(--space-3);
@@ -810,9 +819,17 @@
         <div class="moment-wait" id="moment-wait">
           <p class="moment-line" id="moment-wait-idle">
             <span id="moment-wait-lead">Wait it out:</span>
+            <button type="button" class="btn-text" data-wait="5">5 minutes</button>
             <button type="button" class="btn-text" data-wait="10">10 minutes</button>
             <button type="button" class="btn-text" data-wait="20">20 minutes</button>
+            <button type="button" class="btn-text" id="moment-wait-own-open" aria-expanded="false" aria-controls="moment-wait-own">Other</button>
           </p>
+          <!-- A length of their own: whole minutes, 1 to 20 (Moments.waitMinutes). -->
+          <form class="moment-line moment-wait-own" id="moment-wait-own" hidden novalidate>
+            <label for="moment-wait-own-min">Minutes, 1 to 20</label>
+            <input type="number" class="input moment-wait-own-min tnum" id="moment-wait-own-min" min="1" max="20" step="1" inputmode="numeric" value="15" />
+            <button type="submit" class="btn-text">Start</button>
+          </form>
           <p class="moment-line" id="moment-wait-running" hidden>
             <span class="moment-time tnum" id="moment-wait-time" aria-live="off">10:00</span>
             <span id="moment-wait-text">left. Most urges pass if you wait them out.</span>
