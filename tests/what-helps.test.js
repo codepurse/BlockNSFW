@@ -215,3 +215,36 @@ test('a Supporter feature: Settings shows the tag and a way to Supporter, and ch
   assert.ok(/Supporter\.onStatus\(\(s\) => \{\s*helpsSupporter = s\.supporter === true;\s*renderHelps\(\)/.test(part),
     'the plan’s answer opens or closes the lists');
 });
+
+test('after a slip: asks what could help next time, adds it to that list, only with Supporter', () => {
+  const html = read('morning.html');
+  for (const id of ['next-help', 'next-help-ask', 'next-help-desc', 'next-help-list', 'next-help-form', 'next-help-input',
+    'next-help-ideas', 'next-help-full', 'next-help-other', 'next-help-said']) {
+    assert.ok(html.includes(`id="${id}"`), `#${id}`);
+  }
+  assert.ok(/id="next-help"[^>]*hidden/.test(html), 'hidden until morning.js shows it');
+  assert.ok(/id="next-help-said" role="status"/.test(html), 'what was saved is said');
+  assert.ok(html.indexOf('id="kept-figure"') < html.indexOf('id="next-help"') && html.indexOf('id="next-help"') < html.indexOf('id="offers"'),
+    'after days kept, before the offers');
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(scripts.indexOf('shared/supporter.js') >= 0 && scripts.indexOf('extras/extras.js') >= 0, 'the plan can be checked');
+  assert.ok(scripts.indexOf('extras/extras.js') < scripts.indexOf('morning.js'), 'before the page uses it');
+
+  const js = read('morning.js');
+  assert.ok(/function planHeld\(\) \{\s*if \(!globalThis\.SupporterExtras\) return Promise\.resolve\(true\);\s*if \(!globalThis\.Supporter\) return Promise\.resolve\(false\);\s*return Supporter\.proof\(/.test(js),
+    'held here, on the device; the open-source build always asks');
+  const part = js.slice(js.indexOf('async function renderNextHelp'), js.indexOf('async function renderKept'));
+  assert.ok(part.length > 1000, 'found the slip page’s What helps code');
+  assert.ok(/if \(!needs\.length \|\| !\(await planHeld\(\)\)\) return;\s*if \(!\(await readHelps\(\)\)\.ask\) return;/.test(part),
+    'asked only about a word with a list, with a plan, and while the held page asks');
+  assert.ok(part.indexOf('box.hidden = false') > part.indexOf('await planHeld()'), 'shown only after the plan is checked');
+  assert.ok(/Moments\.addHelp\(/.test(part) && /Moments\.normalizeHelps\(result\.helps\)/.test(part), 'added the same way as in Settings');
+  assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(part), 'the person’s words only as text');
+  assert.ok(/try \{\s*await renderNextHelp\(slip\.tags\);\s*\} catch/.test(js), 'a fault costs the question, never the offers');
+  assert.ok(js.indexOf('await renderNextHelp(') < js.indexOf('await renderOffers(slip)'), 'asked before the offers');
+
+  // The slip page's words that have a list are exactly the held page's.
+  const listed = Moments.SLIP_TAGS.map((t) => t.id).filter((id) => Moments.LIST_NEEDS.includes(id));
+  assert.deepEqual([...listed].sort(), [...Moments.LIST_NEEDS].sort());
+  for (const id of listed) assert.ok(Moments.needOf(id).word, `${id} has a word for the question`);
+});

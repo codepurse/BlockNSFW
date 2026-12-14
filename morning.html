@@ -80,6 +80,40 @@
       font-size: 15px;
       color: var(--color-ink-2);
     }
+    /* What helps, for next time: one line for the person's own list, asked
+       about what they said was going on (morning.js renderNextHelp). */
+    .next-help {
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+    }
+    .next-help-list,
+    .next-help-ideas,
+    .next-help-other,
+    .next-help-full {
+      max-width: var(--measure);
+      margin-top: var(--space-2);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--color-ink-3);
+    }
+    .next-help-row {
+      max-width: 30rem;
+      margin-top: var(--space-3);
+    }
+    .next-help-piece {
+      white-space: nowrap;
+    }
+    .next-help-said {
+      max-width: var(--measure);
+      margin-top: var(--space-2);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .next-help-said:empty {
+      display: none;
+    }
     .offers {
       margin-top: var(--space-5);
     }
@@ -166,6 +200,21 @@
         <span class="kept-figure" id="kept-figure"></span>
         <span class="kept-words" id="kept-words"></span>
       </p>
+      <!-- What helps, for next time: comes with Supporter, like the lists it
+           adds to, and only asked while a plan is held here (morning.js). -->
+      <section class="next-help" id="next-help" aria-labelledby="next-help-ask" hidden>
+        <h3 class="step-title" id="next-help-ask"></h3>
+        <p class="step-desc" id="next-help-desc"></p>
+        <p class="next-help-list" id="next-help-list" hidden></p>
+        <form class="input-row next-help-row" id="next-help-form" novalidate>
+          <input type="text" class="input" id="next-help-input" autocomplete="off" maxlength="380" aria-labelledby="next-help-ask" aria-describedby="next-help-desc" />
+          <button type="submit" class="btn btn-ghost" id="next-help-add">Add</button>
+        </form>
+        <p class="next-help-ideas" id="next-help-ideas" hidden></p>
+        <p class="next-help-full" id="next-help-full" hidden></p>
+        <p class="next-help-other" id="next-help-other" hidden></p>
+        <p class="next-help-said" id="next-help-said" role="status"></p>
+      </section>
       <div class="offers" id="offers"></div>
     </section>
 
@@ -178,6 +227,8 @@
   <script src="shared/gateways.js"></script>
   <script src="shared/ledger.js"></script>
   <script src="shared/progress.js"></script>
+  <script src="shared/supporter.js"></script>
+  <script src="extras/extras.js"></script>
   <script src="morning.js"></script>
 </body>
 </html>

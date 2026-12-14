@@ -39,7 +39,12 @@ All notable project changes should be documented here going forward.
   (`options.js` `helpsLocked`); the open-source build leaves it open. The
   lists are kept in `pblocker_helps` and carried by the backup, so a plan
   that ends loses none of them; each wait in `pblocker_waits` gains `need`,
-  `action` and `helped` when known (`shared/moments.js`).
+  `action` and `helped` when known (`shared/moments.js`). The page after a
+  slip fills the lists too: once it's recorded, it asks "Next time you're
+  lonely, what could help?" about the first of those words you picked (the
+  others a tap away), with the list so far and a few ideas, and adds what
+  you write to that word's list (`morning.js` `renderNextHelp`). Same
+  Supporter check, and not asked while the held page's question is off.
 - **Nine achievements, each with a reward you use.** Every kept day
   (protection on all day, no slip) now counts toward one total that never
   resets: a day that wasn't kept costs that one day, never the ones before

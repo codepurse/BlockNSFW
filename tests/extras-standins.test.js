@@ -52,7 +52,8 @@ test('the pages load the extras they use, and nothing of the extras is left outs
     'hardest.html': ['extras/hardest.js'],
     'options.html': ['extras/extras.js', 'extras/looks.js', 'extras/photo.js', 'extras/proof.js', 'extras/storm.js', 'extras/face.js', 'extras/sections.js'],
     'blocked.html': ['extras/extras.js', 'extras/proof.js'],
-    'gateway.html': ['extras/extras.js']
+    'gateway.html': ['extras/extras.js'],
+    'morning.html': ['extras/extras.js']
   };
   for (const [page, files] of Object.entries(uses)) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
