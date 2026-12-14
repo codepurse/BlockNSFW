@@ -272,10 +272,12 @@ test('loading the shipped model succeeds cleanly and runs the scan that was wait
     TextClassifier: TC,
     textModel: null, textModelReady: false, textModelLoading: false, textModelFailed: false,
     textScanPending: true,
+    textDoorWaiting: null,
     browserAPI: { runtime: { getURL: p => 'chrome-extension://test/' + p } },
     fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(modelJson) }),
     log: (...args) => logs.push(args.map(String).join(' ')),
     runDeferredTextScan: () => { deferredRuns++; },
+    runWaitingTextDoorHold: () => { throw new Error('no page-text hold was waiting'); },
   };
   vm.createContext(sandbox);
   vm.runInContext(`${contentFunctionSource('ensureTextModelLoaded')}\nensureTextModelLoaded();`, sandbox);
@@ -284,6 +286,32 @@ test('loading the shipped model succeeds cleanly and runs the scan that was wait
   assert.equal(sandbox.textModelFailed, false);
   assert.ok(!logs.some(l => l.includes('load failed')), `unexpected: ${logs.join(' | ')}`);
   assert.equal(deferredRuns, 1, 'the scan requested before the model loaded must run once it has');
+});
+
+test('a page-text hold waiting for its second opinion gets one when the model loads, or fails', async () => {
+  // The page-text door (5th) asks the model before it holds (holdAtTextDoor).
+  // A hold that asked while the model was loading must not be forgotten:
+  // loaded, it is judged; failed, it holds as it did before.
+  for (const ok of [true, false]) {
+    const modelJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'text-model.json'), 'utf8'));
+    let waitingRuns = 0;
+    const sandbox = {
+      TextClassifier: TC,
+      textModel: null, textModelReady: false, textModelLoading: false, textModelFailed: false,
+      textScanPending: false,
+      textDoorWaiting: { reason: 'metadata_scan', detail: { matched: ['porn'] }, auditReason: 'x' },
+      browserAPI: { runtime: { getURL: p => 'chrome-extension://test/' + p } },
+      fetch: () => (ok ? Promise.resolve({ ok: true, json: () => Promise.resolve(modelJson) }) : Promise.reject(new Error('gone'))),
+      log: () => {},
+      runDeferredTextScan: () => {},
+      runWaitingTextDoorHold: () => { waitingRuns++; },
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(`${contentFunctionSource('ensureTextModelLoaded')}\nensureTextModelLoaded();`, sandbox);
+    for (let i = 0; i < 20 && sandbox.textModelLoading; i++) await new Promise(r => setImmediate(r));
+    assert.equal(sandbox.textModelFailed, !ok);
+    assert.equal(waitingRuns, 1, ok ? 'judged once the model is ready' : 'held once the model has failed');
+  }
 });
 
 test('without a model the scan does nothing and the constants remain as a fallback', () => {

@@ -505,6 +505,10 @@ let textModelReady = false;
 let textModelLoading = false;
 let textModelFailed = false; // give up after one failed load; never retry-hammer
 let textScanPending = false; // a scan wanted to run before the model finished loading
+// The page-text door's second opinion (holdAtTextDoor): a hold waiting for the
+// model to load, and the page text the model last read as not adult.
+let textDoorWaiting = null;
+let textDoorCleared = null;
 const FACEBOOK_REELS_STYLE_ID = 'pblocker-facebook-reels-style';
 const INSTAGRAM_REELS_STYLE_ID = 'pblocker-instagram-reels-style';
 
@@ -2640,8 +2644,7 @@ function checkPageMetadata() {
     // Name the keyword that fired. Without it this block was undiagnosable:
     // the page says only "its title or metadata matched", and unlike the body
     // scan below it passed nothing for the blocked page to show.
-    redirectToBlockedPage('metadata_scan', { matched: analysis.matchedKeywords.slice(0, 5) }, reason);
-    return true;
+    return holdAtTextDoor('metadata_scan', { matched: analysis.matchedKeywords.slice(0, 5) }, reason);
   }
   
   return false;
@@ -2781,8 +2784,7 @@ function checkPageBodyText() {
         : 'Page body contained repeated explicit content signals';
 
       log(reason);
-      redirectToBlockedPage('page_text_scan', { matched: keywordSummary }, reason);
-      return true;
+      return holdAtTextDoor('page_text_scan', { matched: keywordSummary }, reason);
     }
   }
 
@@ -2826,6 +2828,9 @@ function ensureTextModelLoaded() {
       textModelLoading = false;
       if (!loaded) textModelFailed = true; // fail open; do not retry every scan
       else if (textScanPending) runDeferredTextScan();
+      // A page-text hold waiting for a second opinion gets one now, or, if the
+      // model failed, holds as it did before there was one.
+      if (textDoorWaiting) runWaitingTextDoorHold();
     });
 }
 
@@ -2927,6 +2932,95 @@ function checkPageTextWithModel() {
     return true;
   }
   return false;
+}
+
+// The page-text door's last word. Its words say hold; before it does, the
+// on-device text model (the sixth door's, asked here whether or not that door
+// is switched on) reads the whole page and says whether it reads as adult at
+// all. Words alone can't tell a page about porn from a page of it: recovery
+// articles, news, research and a bank's masked numbers all say the words. On
+// 3,758 labelled pages (tools/text_corpus) this second opinion let 21 of the 30
+// ordinary pages the door held open, and kept 827 of its 828 adult holds; on
+// the pages the model never trained on, it lost none.
+//
+// Not asked: the user's own blocked words, which callers hold on directly.
+// Held as before: a page with too little text for the model to judge
+// (MIN_TEXT_TOKENS_FOR_BLOCK), and every page if the model can't load. The
+// model is fetched once, on the first page that needs it; until it is ready
+// the hold waits (textDoorWaiting) and the other checks carry on.
+const TEXT_DOOR_CONFIRM = 0.15;
+
+// { verdict: 'hold' | 'clear' | 'wait', prob } for the page as it reads now.
+function textDoorSecondOpinion() {
+  if (typeof TextClassifier === 'undefined' || textModelFailed) return { verdict: 'hold', prob: -1 };
+  if (!textModelReady || !textModel) {
+    ensureTextModelLoaded();
+    return textModelFailed ? { verdict: 'hold', prob: -1 } : { verdict: 'wait', prob: -1 };
+  }
+
+  // The model reads the page as the door's words do: a masked number
+  // ("XXX-XXX-1234") is not the word "xxx". Read raw, a bank's code page
+  // scored 0.995.
+  const gathered = gatherTextForModel();
+  const spaced = isSignInPage();
+  const parts = {
+    head: withoutMaskedNumbers(String(gathered.head || '').toLowerCase(), spaced),
+    body: withoutMaskedNumbers(String(gathered.body || '').toLowerCase(), spaced)
+  };
+  const key = pageTextSignature([parts.head, parts.body]);
+  if (textDoorCleared && textDoorCleared.key === key) return { verdict: 'clear', prob: textDoorCleared.prob };
+
+  const norm = TextClassifier.normalizeForClassifier(parts.head + ' ' + parts.body);
+  const tokens = norm ? norm.split(' ').length : 0;
+  // A title read while the body is still arriving: judge it once the page
+  // has text (DOMContentLoaded), not on its title alone.
+  if (tokens < MIN_TEXT_TOKENS_FOR_BLOCK && document.readyState === 'loading') return { verdict: 'wait', prob: -1 };
+  if (tokens < MIN_TEXT_TOKENS_FOR_BLOCK) return { verdict: 'hold', prob: -1 };
+
+  let prob = -1;
+  try {
+    const result = TextClassifier.scorePage(parts, textModel);
+    if (result && typeof result.prob === 'number') prob = result.prob;
+  } catch (_) {
+    prob = -1;
+  }
+  if (prob < 0) return { verdict: 'hold', prob: -1 };
+  if (prob >= TEXT_DOOR_CONFIRM) return { verdict: 'hold', prob };
+  textDoorCleared = { key, prob };
+  return { verdict: 'clear', prob };
+}
+
+// Hold the page at the page-text door if the second opinion agrees. True when
+// the page is held; false when the model reads it as not adult, or while the
+// hold waits for the model to load.
+function holdAtTextDoor(reason, detail, auditReason) {
+  if (blockedTriggered) return true;
+  const opinion = textDoorSecondOpinion();
+  if (opinion.verdict === 'wait') {
+    if (!textDoorWaiting) {
+      textDoorWaiting = { reason, detail, auditReason };
+      // Waiting on the page rather than the model: ask again once it has text.
+      // (Waiting on the model, ensureTextModelLoaded asks again itself.)
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => setTimeout(runWaitingTextDoorHold, 150), { once: true });
+      }
+    }
+    return false;
+  }
+  if (opinion.verdict === 'clear') {
+    log(`Page-text door: the text model reads this page as not adult (${opinion.prob.toFixed(3)} < ${TEXT_DOOR_CONFIRM}), so it opens`);
+    return false;
+  }
+  const scoreNote = opinion.prob >= 0 ? ` (text model ${opinion.prob.toFixed(2)})` : '';
+  redirectToBlockedPage(reason, detail, auditReason ? auditReason + scoreNote : auditReason);
+  return true;
+}
+
+function runWaitingTextDoorHold() {
+  const waiting = textDoorWaiting;
+  textDoorWaiting = null;
+  if (!waiting || blockedTriggered || !isEnabled || !pageTextScanOn) return;
+  holdAtTextDoor(waiting.reason, waiting.detail, waiting.auditReason);
 }
 
 function escapeRegExp(value) {
@@ -6588,6 +6682,8 @@ function resetPerPageCaches() {
   resetSocialSiteCache();
   _cleanPageHostCache = null;
   lastPageTextSignature = '';
+  textDoorWaiting = null;
+  textDoorCleared = null;
 }
 
 function setupEventListeners() {

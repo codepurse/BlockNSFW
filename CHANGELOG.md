@@ -177,6 +177,27 @@ All notable project changes should be documented here going forward.
   four pages held at the fifth door before open now, and six adult pages
   are still held there. Not changed: one "porn" in a page's title still
   holds it, and that is most of what still holds recovery sites.
+- **The fifth door asks the on-device text model before it holds a page.**
+  Words alone can't tell a page about porn from a page of it: research,
+  recovery articles and news say the words too, and one "porn" in a title
+  was enough. Now, when the door's words say hold, the text model that
+  ships with the extension (the sixth door's, used here whether or not
+  that door is on) reads the whole page first. If the page doesn't read as
+  adult (score under 0.15), the page opens. The model is fetched only on a
+  page that needs it, takes a few milliseconds and sends nothing off the
+  computer. The model now sees a masked number as the words do: read raw,
+  a bank's code page scored 0.99. Held as before: the user's own blocked
+  words, pages with too little text to judge (under 12 words), and every
+  page if the model can't load. A title read while the page is still
+  loading waits for its body. On 3,758 labelled pages
+  (tools/text_corpus), ordinary pages held fell from 30 to 9 and adult
+  holds from 828 to 827. On the 1,359 pages the model never trained on,
+  no adult page was lost (290 of 368) and wrong holds fell from 10 to 7.
+  All 7 are on two recovery sites the downloaded allow list already opens
+  (fightthenewdrug.org, yourbrainonporn.com).
+  Checked in real Chrome with the pages answered locally: a research page
+  titled "Truth About Porn" opens, and seven adult pages are still held at
+  the fifth door.
 
 ## [2.0.12] - 2026-12-12
 

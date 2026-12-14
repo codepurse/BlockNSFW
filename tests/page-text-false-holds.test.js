@@ -40,8 +40,12 @@ function functionSource(name) {
 }
 
 // The door's two checks lifted out of content.js, with the page they read
-// (title + metas, and its lines) and the redirect stubbed.
-const page = { meta: '', lines: [], signIn: false };
+// (title + metas, and its lines) and the redirect stubbed. The text model is
+// the shipped one; the tests of the door's words set it as failed to load,
+// which leaves the words alone to decide, as they did before the model was
+// asked.
+const TC = require('../shared/text-classifier-core.js');
+const page = { meta: '', lines: [], signIn: false, loading: false };
 const held = [];
 const sandbox = {
   console, String, Array, Set, Math, Object, RegExp, URL, URLSearchParams,
@@ -55,12 +59,25 @@ const sandbox = {
   blockedTriggered: false,
   lastPageTextSignature: '',
   log: () => {},
+  isEnabled: true,
   pageMetadataText: () => page.meta,
   getPageTextLinesForScan: () => page.lines,
+  gatherTextForModel: () => ({ head: page.meta, body: page.lines.join(' ') }),
   redirectToBlockedPage: (reason) => { held.push(reason); },
+  TextClassifier: TC,
+  textModel: TC.loadModel(JSON.parse(fs.readFileSync(path.join(ROOT, 'text-model.json'), 'utf8'))),
+  textModelReady: true,
+  textModelFailed: true,
+  textDoorWaiting: null,
+  textDoorCleared: null,
+  modelAsked: 0,
+  ensureTextModelLoaded: () => { sandbox.modelAsked++; },
+  setTimeout: (run) => run(),
   // isSignInPage reads these: one password box, shown or hidden
   document: {
     body: {},
+    get readyState() { return page.loading ? 'loading' : 'complete'; },
+    addEventListener: (type, run) => { if (type === 'DOMContentLoaded') page.onReady = run; },
     querySelectorAll: () => (page.signIn ? [{ getClientRects: () => (page.signIn === 'hidden' ? [] : [{}]) }] : [])
   }
 };
@@ -69,13 +86,14 @@ const listsFrom = lines.findIndex(l => l.startsWith('const ADULT_CONTENT_KEYWORD
 const listsTo = lines.findIndex(l => l.startsWith('const CONTEXT_WINDOW ='));
 vm.runInContext(lines.slice(listsFrom, listsTo + 1).join('\n').replace(/^const /gm, 'var '), sandbox);
 for (const line of lines) {
-  if (/^const (WEAK_PAGE_WORDS|METADATA_BLOCK_THRESHOLD|PAGE_TEXT_SCAN_\w+) =/.test(line)) {
+  if (/^const (WEAK_PAGE_WORDS|METADATA_BLOCK_THRESHOLD|PAGE_TEXT_SCAN_\w+|MIN_TEXT_TOKENS_FOR_BLOCK|TEXT_DOOR_CONFIRM) =/.test(line)) {
     vm.runInContext(line.replace(/^const /, 'var '), sandbox);
   }
 }
 for (const name of ['indexOfSiteToken', 'matchingCustomKeyword', 'withoutMaskedNumbers', 'riskWordNear',
   'isSignInPage', 'analyzeTextForAdultContent', 'readsAsRecoveryText', 'readsAsPlainMentionText',
-  'pageTextSignature', 'checkPageMetadata', 'checkPageBodyText']) {
+  'pageTextSignature', 'textDoorSecondOpinion', 'holdAtTextDoor', 'runWaitingTextDoorHold',
+  'checkPageMetadata', 'checkPageBodyText']) {
   vm.runInContext(functionSource(name), sandbox);
 }
 
@@ -87,6 +105,8 @@ function door5(meta, pageLines, signIn = false) {
   page.signIn = signIn;
   held.length = 0;
   sandbox.lastPageTextSignature = '';
+  sandbox.textDoorWaiting = null;
+  sandbox.textDoorCleared = null;
   if (!sandbox.checkPageMetadata()) sandbox.checkPageBodyText();
   return held[0] || null;
 }
@@ -165,4 +185,116 @@ test('the door reads sign-in pages through isSignInPage', () => {
   const body = functionSource('checkPageBodyText');
   assert.match(body, /const scanOptions = \{ signInPage: isSignInPage\(\) \};/);
   assert.match(body, /analyzeTextForAdultContent\(line, scanOptions\)/);
+});
+
+// ---------------------------------------------------------------------------
+// The second opinion. Words alone can't tell a page about porn from a page of
+// it: research, recovery articles and news say the words too. Before the door
+// holds, the on-device text model reads the whole page (holdAtTextDoor), and
+// a page it reads as not adult opens.
+// ---------------------------------------------------------------------------
+const RESEARCH = ['Truth About Porn', [
+  'A summary of peer-reviewed research on how pornography affects relationships.',
+  'Researchers surveyed 2,000 couples over ten years for this longitudinal study.',
+  'Read the full study, the methods and the limitations the authors list.',
+  'Studies on porn use and depression in young adults, sorted by year.',
+  'Our team reads every paper and writes a plain summary for parents and teachers.',
+  'Subscribe to our newsletter for new research every month.'
+]];
+const ADULT = ['Free Porn Videos - HD Sex Tube', [
+  'Watch free porn videos and hot sex movies in HD, updated every day.',
+  'Amateur, milf, teen 18+ and lesbian xxx scenes from the best porn stars.',
+  'Hardcore fucking, blowjob and anal sex clips streaming free.',
+  'Top rated porn videos this week, most viewed hot xxx movies.',
+  'Join now for free and download full length sex videos.'
+]];
+
+function withModel(state, run) {
+  const saved = { ready: sandbox.textModelReady, failed: sandbox.textModelFailed };
+  sandbox.textModelReady = state !== 'loading';
+  sandbox.textModelFailed = state === 'failed';
+  sandbox.modelAsked = 0;
+  try { return run(); } finally {
+    sandbox.textModelReady = saved.ready;
+    sandbox.textModelFailed = saved.failed;
+    page.loading = false;
+    page.onReady = null;
+  }
+}
+
+test('a page about porn opens once the text model has read it', () => {
+  withModel('ready', () => assert.equal(door5(...RESEARCH), null));
+  // Without the model the words decide, as they did before.
+  withModel('failed', () => assert.equal(door5(...RESEARCH), 'metadata_scan'));
+});
+
+test('a page of it is still held', () => {
+  withModel('ready', () => {
+    assert.equal(door5(...ADULT), 'metadata_scan');
+    assert.equal(door5('Hot videos', ADULT[1]), 'page_text_scan');
+  });
+});
+
+test('a page with too little text for the model is held on its words, as before', () => {
+  withModel('ready', () => {
+    assert.equal(door5('Free Porn Videos', []), 'metadata_scan');
+    assert.equal(door5('Forum', ['Free porn videos every day', 'Watch the hottest porn videos']), 'page_text_scan');
+  });
+});
+
+test('while the model loads the hold waits for it, then the page is judged', () => {
+  for (const [pageAt, expected] of [[ADULT, 'metadata_scan'], [RESEARCH, null]]) {
+    withModel('loading', () => {
+      assert.equal(door5(...pageAt), null, 'not held before the model has read it');
+      assert.equal(sandbox.modelAsked > 0, true, 'the model is fetched for it');
+      assert.equal(sandbox.textDoorWaiting.reason, 'metadata_scan');
+      sandbox.textModelReady = true; // what ensureTextModelLoaded does, then:
+      sandbox.runWaitingTextDoorHold();
+      assert.equal(held[0] || null, expected);
+      assert.equal(sandbox.textDoorWaiting, null);
+    });
+  }
+});
+
+test('a title read before the body has arrived waits for the body', () => {
+  for (const [pageAt, expected] of [[ADULT, 'metadata_scan'], [RESEARCH, null]]) {
+    withModel('ready', () => {
+      page.loading = true;
+      assert.equal(door5(pageAt[0], []), null, 'a title alone is not judged while the page loads');
+      assert.equal(typeof page.onReady, 'function');
+      page.loading = false;
+      page.lines = pageAt[1];
+      page.onReady();
+      assert.equal(held[0] || null, expected);
+    });
+  }
+});
+
+test("the user's own blocked words hold without asking the model", () => {
+  assert.match(functionSource('checkPageMetadata'), /redirectToBlockedPage\('custom_keyword', \{ rule: analysis\.customRule \}\);/);
+  assert.match(functionSource('checkPageBodyText'), /redirectToBlockedPage\('custom_keyword', \{ rule: customRule \}\);/);
+  assert.match(functionSource('checkPageMetadata'), /return holdAtTextDoor\('metadata_scan',/);
+  assert.match(functionSource('checkPageBodyText'), /return holdAtTextDoor\('page_text_scan',/);
+});
+
+test('the model reads masked numbers as the words do, not as "xxx"', () => {
+  // Read raw, this bank page scored 0.987: the model too took XXX-XXX-1234
+  // for the word.
+  const bank = ['Online Banking | Verify your identity', [
+    'For your security, we need to verify your identity.',
+    'Send a code by text to XXX-XXX-1234',
+    'Send a code by voice call to XXX-XXX-1234',
+    'Phone number on file: (XXX) XXX-1234',
+    'Having trouble? Call us at 1-800-555-0100.'
+  ]];
+  const raw = sandbox.TextClassifier.scorePage({ head: bank[0], body: bank[1].join(' ') }, sandbox.textModel).prob;
+  assert.ok(raw > 0.9, `raw ${raw}`);
+  withModel('ready', () => {
+    page.meta = bank[0];
+    page.lines = bank[1];
+    sandbox.textDoorCleared = null;
+    const opinion = sandbox.textDoorSecondOpinion();
+    assert.equal(opinion.verdict, 'clear');
+    assert.ok(opinion.prob < 0.15, `masked ${opinion.prob}`);
+  });
 });

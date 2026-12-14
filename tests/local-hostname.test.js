@@ -269,7 +269,7 @@ test('the metadata block names the keyword that fired', () => {
   // second round to find.
   assert.match(
     contentFunctionSource('checkPageMetadata'),
-    /redirectToBlockedPage\('metadata_scan', \{ matched:/,
+    /holdAtTextDoor\('metadata_scan', \{ matched:/,
     'metadata_scan must report its matched keywords like page_text_scan does'
   );
 });
