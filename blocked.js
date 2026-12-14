@@ -1061,7 +1061,10 @@ function wireWaitTimer(Moments, proof) {
   });
 
   // "Other": a length of their own, whole minutes from 1 to 20, the longest
-  // a wait is kept (and one turn of the dial).
+  // a wait is kept (and one turn of the dial). One typed there and not
+  // started yet is the length a pick from What helps starts (choose).
+  const ownLength = () => (own && !own.hidden && ownMinutes && Moments.waitMinutes
+    ? Moments.waitMinutes(ownMinutes.value) : 0);
   if (own && ownOpen && ownMinutes) {
     ownOpen.addEventListener('click', () => {
       const open = own.hidden;
@@ -1142,7 +1145,7 @@ function wireWaitTimer(Moments, proof) {
       if (answered) return;
       choice = next;
       if (startedAt) showChoice();
-      else begin(10);
+      else begin(ownLength() || 10);
     }
   };
 }

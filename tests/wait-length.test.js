@@ -39,5 +39,10 @@ test('the held page offers them, and a length of one’s own starts the same wai
   assert.ok(/if \(!minutes\) \{\s*ownMinutes\.focus\(\);\s*return;\s*\}/.test(timer), 'no number, no wait');
   assert.ok(/ownMinutes\.value = String\(minutes\);\s*begin\(minutes\);/.test(timer), 'the length it starts is the one it shows');
   assert.ok(/idle\.hidden = true;\s*if \(own\) own\.hidden = true;/.test(timer), 'the box goes once the wait runs');
-  assert.ok(/else begin\(10\);/.test(timer), 'What helps still starts ten');
+  // A pick from What helps starts the length typed in an open "Other" box,
+  // else ten; one already running keeps its length.
+  assert.ok(/else begin\(ownLength\(\) \|\| 10\);/.test(timer), 'a typed length counts for a pick, else ten');
+  assert.ok(/const ownLength = \(\) => \(own && !own\.hidden && ownMinutes && Moments\.waitMinutes\s*\? Moments\.waitMinutes\(ownMinutes\.value\) : 0\);/.test(timer),
+    'only from an open box, read the same way as Start reads it');
+  assert.ok(/if \(startedAt\) showChoice\(\);/.test(timer), 'a running wait keeps its length');
 });

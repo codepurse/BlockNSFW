@@ -49,8 +49,9 @@ All notable project changes should be documented here going forward.
   wait now offers 5, 10 or 20 minutes, and "Other" opens a box for any
   whole number of minutes from 1 to 20, the longest a wait is kept and one
   turn of Proof it passes' dial (`Moments.WAIT_LENGTHS`,
-  `Moments.waitMinutes`). Picking from What helps still starts 10 minutes;
-  start another length first and pick after, and the wait keeps its length.
+  `Moments.waitMinutes`). Picking from What helps starts the length typed
+  in "Other" while that box is open, or 10 minutes; a wait already running
+  keeps its length when something is picked.
 - **Nine achievements, each with a reward you use.** Every kept day
   (protection on all day, no slip) now counts toward one total that never
   resets: a day that wasn't kept costs that one day, never the ones before
