@@ -134,9 +134,11 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
 - What helps: the short list you write for each of those words (up to five
   things each, with a web address if you add one), and whether the blocked
   page asks the question at all
-- Your person, if you use it: how you reach the someone to reach in your own
-  words (WhatsApp, email, a text, a call, or copying), their email address if
-  you choose email, your words for a rough night, after a slip and for good
+- Your own words, if you write them: your plan for the hard moment and a
+  note to yourself
+- Your person, if you add one: their name and number; and with Supporter,
+  how you reach them (WhatsApp, email, a text, a call, or copying), their
+  email address if you choose email, your words for a rough night, after a slip and for good
   news, which milestones to offer good news at and whether you told them at
   each, and when you reached out from the blocked page or after a slip (the
   last 100). Nothing is sent from BlockNSFW: see section 15
@@ -469,7 +471,7 @@ send there.
 
 - WhatsApp: Send opens `wa.me`, WhatsApp's own address, in a new tab, only
   when you click it. That address carries the words in the box and, if their
-  number in your own words starts with its country code, that number. It
+  number in Your person starts with its country code, that number. It
   then opens WhatsApp, which handles it under WhatsApp's privacy policy
 - Email and a text message: Send hands a `mailto:` or `sms:` link to your
   computer, which opens your own email or messages app with the words in.

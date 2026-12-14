@@ -4083,10 +4083,22 @@
       gap: var(--space-4);
       max-width: 40rem;
     }
+    /* The Supporter part, under the name and number. */
+    .person-more {
+      display: grid;
+      gap: var(--space-4);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-rule);
+    }
+    .person-more-head {
+      display: grid;
+      gap: var(--space-1);
+      justify-items: start;
+    }
     .person-who {
-      font-size: 15px;
+      font-size: 14px;
       line-height: 1.5;
-      color: var(--color-ink);
+      color: var(--color-ink-2);
     }
     .person-choices {
       margin-top: var(--space-1);
@@ -5295,7 +5307,7 @@
         <div class="group group-split" id="own-words-group">
           <div class="group-aside">
           <h3 class="group-title">Your own words</h3>
-          <p class="group-desc">Written now, in a calm moment, and shown first whenever a page is held: your plan, a note to yourself, and someone to reach. They stay on this device.</p>
+          <p class="group-desc">Written now, in a calm moment, and shown first whenever a page is held: your plan and a note to yourself. Someone to reach is in Your person, below. They stay on this device.</p>
           </div>
           <div class="group-body">
           <div class="words-fields">
@@ -5306,17 +5318,6 @@
             <div class="field">
               <label class="field-label" for="own-words-note">A note to yourself</label>
               <textarea class="textarea textarea-prose" id="own-words-note" maxlength="600" placeholder="Why this matters to you, in your own words."></textarea>
-            </div>
-            <div class="words-person">
-              <div class="field">
-                <label class="field-label" for="own-words-name">Someone to reach</label>
-                <input type="text" class="input" id="own-words-name" maxlength="60" autocomplete="off" placeholder="A name" />
-              </div>
-              <div class="field">
-                <label class="field-label" for="own-words-phone">Their number</label>
-                <input type="tel" class="input input-mono" id="own-words-phone" maxlength="32" autocomplete="off" aria-describedby="own-words-phone-hint" />
-                <p class="field-hint" id="own-words-phone-hint">Optional. Where calls are possible, the blocked page links to it.</p>
-              </div>
             </div>
             <!-- A photo for the hard moment: shown and run by extras/photo.js,
                  which the open-source build doesn't carry (extras/README.md). -->
@@ -5385,23 +5386,41 @@
           </div>
         </div>
 
-        <!-- Your person (extras/person.js, a Supporter extra): how to reach
-             the someone to reach in Your own words, above; words ready to
-             send on a rough night and after a slip; a message asking them
-             first; and good news at the milestones picked. Kept in
-             shared/moments.js and saved as each changes. The extra shows
-             this group: without a plan, with its tag and a way to
-             Supporter, and nothing can be changed. A build without the
-             extra keeps it hidden. -->
-        <div class="group group-split" id="person-group" hidden>
+        <!-- Your person: someone in your corner, in one place. Their name
+             and number are free, kept in Your own words' record
+             (shared/moments.js) and saved as they change (options.js); the
+             blocked page and the page after a slip offer to call them.
+             Under them, #person-more is the Supporter part
+             (extras/person.js): words ready to send on a rough night and
+             after a slip, a message asking them first, and good news at the
+             milestones picked. The extra shows it: without a plan, with its
+             tag and a way to Supporter, and nothing in it can be changed. A
+             build without the extra keeps it hidden. -->
+        <div class="group group-split" id="person-group">
           <div class="group-aside">
-          <h3 class="group-title">Your person <span class="meta meta-brass row-tag" id="person-tag" hidden>Supporter</span></h3>
-          <p class="group-desc">One person in your corner: your someone to reach, above. On a hard night they’re one tap away on the blocked page, with your words ready to send, and at the milestones you pick you can tell them the good news. BlockNSFW sends nothing: your own app opens with your words, and you press send. They never hear what was held, or about a slip, unless you tell them.</p>
-          <a class="arrow-link small" href="#supporter" data-door="person" id="person-upsell" hidden>See Supporter</a>
+          <h3 class="group-title">Your person</h3>
+          <p class="group-desc">Someone in your corner. When a page is held, the blocked page offers to call them, and so does the page after a slip. Their name and number stay on this device, and they never hear from BlockNSFW.</p>
           </div>
           <div class="group-body">
           <div class="person-fields">
-            <p class="person-who" id="person-who"></p>
+            <div class="words-person">
+              <div class="field">
+                <label class="field-label" for="own-words-name">Their name</label>
+                <input type="text" class="input" id="own-words-name" maxlength="60" autocomplete="off" placeholder="A name" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="own-words-phone">Their number</label>
+                <input type="tel" class="input input-mono" id="own-words-phone" maxlength="32" autocomplete="off" aria-describedby="own-words-phone-hint" />
+                <p class="field-hint" id="own-words-phone-hint">Optional. Where calls are possible, the blocked page links to it.</p>
+              </div>
+            </div>
+            <div class="person-more" id="person-more" hidden>
+            <div class="person-more-head">
+              <p class="field-label">Send them your words <span class="meta meta-brass row-tag" id="person-tag" hidden>Supporter</span></p>
+              <p class="field-hint">On a hard night the blocked page has your words ready to send on WhatsApp, by email or as a text: your own app opens with them, and you press send. At the milestones you pick, it offers to tell them the good news. They never hear what was held, or about a slip, unless you tell them.</p>
+              <a class="arrow-link small" href="#supporter" data-door="person" id="person-upsell" hidden>See Supporter</a>
+            </div>
+            <p class="person-who" id="person-who" hidden></p>
             <div class="field">
               <span class="field-label" id="person-via-label">How you reach them</span>
               <div class="segmented person-choices" role="radiogroup" aria-labelledby="person-via-label" aria-describedby="person-via-hint">
@@ -5463,6 +5482,7 @@
               <label class="field-label" for="person-good">Your words for good news</label>
               <textarea class="input person-text" id="person-good" rows="2" maxlength="300" aria-describedby="person-good-words-hint"></textarea>
               <p class="field-hint" id="person-good-words-hint">[days] becomes the number of days. You can change it before it goes.</p>
+            </div>
             </div>
           </div>
           </div>
@@ -6289,7 +6309,7 @@ title/Example Domain/"></textarea>
                 <tr class="compare-extra"><th scope="row"><a href="#own-voice">A message in your own voice</a><span class="compare-desc">Recorded on a good day, or a sound you choose; it plays on the blocked page.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-proof">Proof it passes</a><span class="compare-desc">The wait becomes a dial of every urge you’ve waited out, at the minute it passed.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#helps-group">What helps</a><span class="compare-desc">The blocked page asks what’s going on and shows your own list for it, with how often each has helped. After a slip, it asks what could help next time.</span></th><td data-no></td><td data-yes></td></tr>
-                <tr class="compare-extra"><th scope="row"><a href="#person-group">Your person</a><span class="compare-desc">Someone in your corner, one tap away on the blocked page with your words ready to send. Good news at the milestones you pick, and a word after a slip if you want one.</span></th><td data-no></td><td data-yes></td></tr>
+                <tr class="compare-extra"><th scope="row"><a href="#person-group">Your person, with your words ready</a><span class="compare-desc">Your words ready to send to them on WhatsApp, by email or as a text, from the blocked page. Good news at the milestones you pick, and a word after a slip if you want one. Their name and a call stay free.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#storm-group">Storm warning</a><span class="compare-desc">On an evening that looks like a hard one, the popup offers Storm Mode through your hard hours.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#data-group">Your progress on every computer</a><span class="compare-desc">Days kept, the path and check-ins, through the browser&rsquo;s own sync.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#look-accent-row">Supporter looks</a><span class="compare-desc">True black for dark, and an accent colour for every page.</span></th><td data-no></td><td data-yes></td></tr>

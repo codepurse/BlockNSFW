@@ -164,9 +164,9 @@
       if (words.person.name && href) {
         offer(`${words.person.name} is the person you chose to reach.`, { label: `Call ${words.person.name}`, href });
       } else if (!words.person.name) {
-        offer('Add someone to reach to your own words, so their name is the first thing on a held page.', {
+        offer('Add someone to reach in Settings › Your person, so a held page offers to call them.', {
           label: 'Open Settings',
-          href: 'options.html#own-words-group'
+          href: 'options.html#person-group'
         });
       }
     }

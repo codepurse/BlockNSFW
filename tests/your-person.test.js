@@ -1,7 +1,8 @@
-// Your person: the someone to reach in Your own words, one tap away on the
-// held page with the person's words ready to send in their own app; how to
-// reach them in Settings; good news at the milestones they pick; and a word
-// after a slip. The page parts are a Supporter extra (extras/person.js, not
+// Your person: their name and number (free, in Settings › Your person, kept
+// in Your own words' record), one tap away on the held page with the
+// person's words ready to send in their own app; how to reach them in
+// Settings; good news at the milestones they pick; and a word after a slip.
+// The Supporter part is an extra (extras/person.js, not
 // open source; its tests are there). These hold what stays here: the
 // record's shape and limits, the links (nothing is ever sent from
 // BlockNSFW: their own app opens with the words in), the backup, the frames
@@ -176,15 +177,24 @@ test('the held page: the frame the extra fills, mounted only with a plan, a faul
   assert.ok(/if \(choice && choice\.line\) return proof \? choice\.line : `left\. \$\{choice\.line\}`;/.test(timer));
 });
 
-test('Settings: after Your own words, hidden until the extra shows it, its own door to Supporter', () => {
+test('Settings: one group, their name and number first (free), the Supporter part under them', () => {
   const html = read('options.html');
   const at = html.indexOf('id="person-group"');
   assert.ok(at > html.indexOf('id="own-words-group"') && at < html.indexOf('id="helps-group"'));
-  assert.ok(/id="person-group" hidden>/.test(html), 'a build without the extra never shows it');
+  assert.ok(/id="person-group">/.test(html), 'shown in every build, for the name and number');
   const group = html.slice(at, html.indexOf('id="helps-group"'));
+  // The name and number are here, not in Your own words, and come first.
+  const more = group.indexOf('id="person-more"');
+  assert.ok(more > 0 && /id="person-more" hidden>/.test(group), 'the Supporter part waits for the extra');
+  for (const id of ['own-words-name', 'own-words-phone', 'own-words-phone-hint']) {
+    assert.ok(group.indexOf(`id="${id}"`) > 0 && group.indexOf(`id="${id}"`) < more, `#${id} first, free`);
+    assert.equal(html.split(`id="${id}"`).length, 2, `#${id} once`);
+  }
+  const words = html.slice(html.indexOf('id="own-words-group"'), at);
+  assert.ok(!words.includes('own-words-name') && /your plan and a note to yourself\. Someone to reach is in Your person, below\./.test(words));
   for (const id of ['person-who', 'person-via-hint', 'person-email', 'person-rough', 'person-slip', 'person-ask-text',
-    'person-ask-send', 'person-ask-copy', 'person-good-on', 'person-good']) {
-    assert.ok(group.includes(`id="${id}"`), `#${id}`);
+    'person-ask-send', 'person-ask-copy', 'person-good-on', 'person-good', 'person-tag', 'person-upsell']) {
+    assert.ok(group.indexOf(`id="${id}"`) > more, `#${id} in the Supporter part`);
   }
   const ways = [...group.matchAll(/name="person-via" value="([a-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ways, Moments.PERSON_VIA);
@@ -193,10 +203,23 @@ test('Settings: after Your own words, hidden until the extra shows it, its own d
   assert.ok(/id="person-tag" hidden>Supporter</.test(group));
   assert.ok(/data-door="person" id="person-upsell" hidden/.test(group));
   assert.ok(Supporter.DOORS.includes('person'));
-  assert.ok(/<a href="#person-group">Your person<\/a>.*<td data-no><\/td><td data-yes><\/td>/.test(html), 'in the compare table, Supporter only');
-  // Someone to reach stays free, in Your own words.
+  assert.ok(/<a href="#person-group">Your person, with your words ready<\/a>.*Their name and a call stay free\.<\/span><\/th><td data-no><\/td><td data-yes><\/td>/.test(html),
+    'in the compare table: the words ready to send are Supporter, the name and a call free');
   assert.ok(/<tr><th scope="row">Your own words on the blocked page<\/th><td data-yes><\/td><td data-yes><\/td><\/tr>/.test(html));
-  assert.ok(html.includes('id="own-words-name"') && html.includes('id="own-words-phone"'));
+});
+
+test('Settings: the name and number save as they change, into Your own words’ record', () => {
+  const js = read('options.js');
+  const init = js.slice(js.indexOf('function initHardMoments'), js.indexOf("document.querySelectorAll('[data-storm-hours]')"));
+  // Their own listener, which keeps the plan and note as saved.
+  assert.ok(/\['own-words-name', 'own-words-phone'\]\.forEach\(\(id\) => \{\s*const el = \$\(id\);\s*if \(!el\) return;\s*el\.addEventListener\('change', async \(\) => \{/.test(init));
+  assert.ok(/Moments\.normalizeWords\(Object\.assign\(\{\}, Moments\.normalizeWords\(stored\), \{\s*person: \{ name: \$\('own-words-name'\)\.value, phone: \$\('own-words-phone'\)\.value \}/.test(init),
+    'the stored plan and note, with the name and number from the fields');
+  // "Save your words" still writes all four, so the two never disagree.
+  assert.ok(/plan: \$\('own-words-plan'\)\.value,\s*note: \$\('own-words-note'\)\.value,\s*person: \{ name: \$\('own-words-name'\)\.value, phone: \$\('own-words-phone'\)\.value \}/.test(init));
+  // Where the slip page and the check-in send someone to add them.
+  assert.ok(read('morning.js').includes("href: 'options.html#person-group'"));
+  assert.ok(!read('morning.js').includes('#own-words-group'));
 });
 
 test('the milestone page: the frame, asked through the extra, a fault costing the question only', () => {

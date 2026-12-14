@@ -6,8 +6,12 @@ All notable project changes should be documented here going forward.
 
 ### Added
 
-- **Your person, for supporters: someone in your corner, one tap away.**
-  The someone to reach in Your own words gets a place of their own. On the
+- **Your person: someone in your corner, one tap away.** Settings ›
+  Customization › Your person is one place for them. Their name and number
+  move there from Your own words (the same saved record, so nothing is lost)
+  and save on their own, with no button; they stay free, and the blocked page and the page
+  after a slip offer to call them as before. Your own words keeps your plan
+  and your note. For supporters, under the name and number: on the
   blocked page, under your own words: "Sam is in your corner.", your words
   for a rough night ("Rough night. Can you talk?") and Send, which opens
   WhatsApp, your email or your messages with the words already in; you press
@@ -19,16 +23,16 @@ All notable project changes should be documented here going forward.
   kept days to start) the milestone page asks "Tell Sam?" with your good
   news ready to change and send, once each; and after a slip the page that
   records it asks "Talk to Sam about it?", only if you want to, in place of
-  the plain offer to call. Settings › Customization › Your person holds how
-  you reach them, the words for each, the milestones, and a message asking
-  them first. BlockNSFW sends nothing and needs no server: every message
+  the plain offer to call. Settings › Your person also holds how you reach
+  them, the words for each, the milestones, and a message asking them
+  first. BlockNSFW sends nothing and needs no server: every message
   goes from your own app, and Sam hears nothing unless you send it. It comes
   with Supporter (`extras/person.js`), checked on the device as What helps
   is; without a plan the blocked page keeps the plain "Call Sam" line, which
-  stays free, and Settings shows the group with a Supporter tag. Kept in
+  stays free, and Settings shows that part with a Supporter tag. Kept in
   `pblocker_person` (how, the words, which milestones were told, and when
   you reached out, the last 100) and carried by the backup; the name and
-  number stay in Your own words.
+  number stay in `pblocker_own_words`.
 
 ## [2.0.13] - 2026-12-12
 

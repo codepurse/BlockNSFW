@@ -1739,6 +1739,39 @@ function initHardMoments() {
     const el = $(id);
     if (el) el.addEventListener('input', () => { el.dataset.dirty = 'true'; });
   });
+  const showPhoneHint = (words) => {
+    const phoneHint = $('own-words-phone-hint');
+    if (phoneHint) {
+      setHint(phoneHint, words.person.phone && !Moments.telHref(words.person.phone)
+        ? 'That doesn’t look like a phone number, so it shows as written, without a call link.'
+        : 'Optional. Where calls are possible, the blocked page links to it.');
+    }
+  };
+
+  // Your person's name and number (in Your person, below) save as they
+  // change, into the same record. A plan or note still being written here
+  // waits for "Save your words".
+  ['own-words-name', 'own-words-phone'].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('change', async () => {
+      const { [Moments.WORDS_KEY]: stored } = await browserAPI.storage.local.get(Moments.WORDS_KEY);
+      const words = Moments.normalizeWords(Object.assign({}, Moments.normalizeWords(stored), {
+        person: { name: $('own-words-name').value, phone: $('own-words-phone').value }
+      }));
+      await browserAPI.storage.local.set({ [Moments.WORDS_KEY]: words });
+      ['own-words-name', 'own-words-phone'].forEach((other) => {
+        if ($(other)) delete $(other).dataset.dirty;
+      });
+      showPhoneHint(words);
+      const { name, phone } = words.person;
+      showToast(name
+        ? `${name} is saved as your person.`
+        : (phone ? 'Their number is saved. Add their name too.' : 'Your person is cleared.'), 'success');
+      await renderHardMoments();
+    });
+  });
+
   $('own-words-save').addEventListener('click', async () => {
     const words = Moments.normalizeWords({
       plan: $('own-words-plan').value,
@@ -1750,12 +1783,7 @@ function initHardMoments() {
       const el = $(id);
       if (el) delete el.dataset.dirty;
     });
-    const phoneHint = $('own-words-phone-hint');
-    if (phoneHint) {
-      setHint(phoneHint, words.person.phone && !Moments.telHref(words.person.phone)
-        ? 'That doesn’t look like a phone number, so it shows as written, without a call link.'
-        : 'Optional. Where calls are possible, the blocked page links to it.');
-    }
+    showPhoneHint(words);
     showToast(Moments.hasWords(words)
       ? 'Your words are saved. They’re the first thing on a held page.'
       : 'Your words are cleared.', 'success');
