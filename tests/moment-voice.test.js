@@ -98,7 +98,7 @@ test('the blocked page and the gateway pause play it, once its proof checks on t
     // Supporter only to check the message was chosen with it (keepsake), on
     // the device; the list of extras says whether this build sells them.
     assert.match(html, /<script src="shared\/supporter\.js"><\/script>/, `${page} loads the check`);
-    assert.deepEqual([...html.matchAll(/"(extras\/[^"]+)"/g)].map((m) => m[1]), page === 'blocked.html' ? ['extras/extras.js', 'extras/proof.js', 'extras/helps.js', 'extras/person.js'] : ['extras/extras.js'], `${page}: no other extra`);
+    assert.deepEqual([...html.matchAll(/"(extras\/[^"]+)"/g)].map((m) => m[1]), page === 'blocked.html' ? ['extras/extras.js', 'extras/proof.js', 'extras/helps.js', 'extras/person.js', 'extras/goodnight.js'] : ['extras/extras.js'], `${page}: no other extra`);
     assert.match(read(script), /Moments\.VOICE_KEY/, `${script} reads the message`);
     assert.match(read(script), /Supporter\.keepsake\(browserAPI\.storage\.local, (Moments\.VOICE_KEY|key)\)/, `${script} checks it`);
   }

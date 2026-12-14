@@ -17,6 +17,7 @@ extras**:
 | `proof.js` | Proof it passes: the dial of urges you've waited out, on the blocked page, and its switch in Settings |
 | `helps.js` | What helps: the blocked page asks what's going on and shows your own list for it, with how often each has helped; the lists in Settings; and the question after a slip |
 | `person.js` | Your person: the someone to reach in Your own words, one tap away on the blocked page with your words ready to send in their own app; how to reach them and the words in Settings; good news at the milestones you pick, and a word after a slip |
+| `goodnight.js` | Goodnight: the toolbar popup offers to close the browser for the night with one line to yourself; your tabs wait for the morning, and coming back before then meets your line; its settings in Settings |
 | `storm.js` | Storm warning: on an evening that looks like a hard one, the popup offers Storm Mode through your hard hours; its switch in Settings |
 | `face.js` | Popup face: what the toolbar popup leads with (your words, days kept, your photo, or today on the path); At the top and the live preview in Settings › Your popup |
 | `sections.js` | Popup sections: which sections the popup shows and in what order; Below the band in Settings › Your popup |

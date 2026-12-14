@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Goodnight · BlockNSFW</title>
+  <script src="ui/scheme.js"></script>
+  <link rel="stylesheet" href="ui/tokens.css" />
+  <link rel="stylesheet" href="ui/components.css" />
+  <style>
+    /* Goodnight (extras/goodnight.js, a Supporter extra fills it): one calm
+       column, mostly words. The moment of saying it, the page that meets
+       you if you come back before morning, and the morning with your tabs.
+       Only one part shows at a time. */
+    html,
+    body {
+      min-height: 100%;
+    }
+    body {
+      background: var(--color-paper);
+    }
+    .page {
+      box-sizing: border-box;
+      min-height: 100vh;
+      max-width: calc(36rem + 2 * var(--space-6));
+      margin-inline: auto;
+      padding: var(--space-7) var(--space-6);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .gn-part {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .gn-part[hidden] {
+      display: none;
+    }
+    .gn-word {
+      font-family: var(--font-display);
+      font-size: clamp(48px, 9vw, 72px);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--color-ink);
+    }
+    .gn-line {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 400;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+      color: var(--color-ink);
+      text-wrap: pretty;
+    }
+    .gn-quote {
+      font-family: var(--font-display);
+      font-size: 21px;
+      line-height: 1.35;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .gn-title {
+      font-family: var(--font-display);
+      font-size: 34px;
+      font-weight: 400;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+      color: var(--color-ink);
+      text-wrap: pretty;
+    }
+    .gn-text {
+      max-width: var(--measure);
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .gn-note {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-ink-3);
+      text-wrap: pretty;
+    }
+    .gn-clock {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--color-ink);
+    }
+    .gn-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--color-brass);
+    }
+    .gn-rule {
+      height: 1px;
+      background: var(--color-rule-2);
+    }
+    .gn-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3) var(--space-4);
+    }
+    .gn-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 20px;
+      border-top: 1px solid var(--color-rule);
+    }
+    .gn-section[hidden] {
+      display: none;
+    }
+    .gn-person {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1.3;
+      color: var(--color-ink);
+    }
+    /* The tabs from last night, window by window, and the month: ledgers. */
+    .gn-ledger {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--color-rule);
+    }
+    .gn-ledger > li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      min-height: 40px;
+      border-bottom: 1px solid var(--color-rule);
+      font-size: 14px;
+      color: var(--color-ink);
+    }
+    .gn-ledger > li.gn-window {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 2px;
+      padding-block: 10px;
+    }
+    .gn-window-head {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-4);
+      font-weight: 500;
+    }
+    .gn-sites {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--color-ink-3);
+      overflow-wrap: anywhere;
+    }
+    .gn-pick {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      max-height: 22rem;
+      overflow-y: auto;
+    }
+    .gn-pick label {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      min-height: 32px;
+      font-size: 14px;
+      color: var(--color-ink);
+      overflow-wrap: anywhere;
+    }
+    .gn-pick .gn-host {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--color-ink-3);
+    }
+  </style>
+</head>
+<body>
+  <main class="page" id="goodnight">
+    <!-- Shown until extras/goodnight.js takes over; in a build without the
+         Supporter extras (extras/README.md) it stays. -->
+    <section class="gn-part" id="gn-none">
+      <h1 class="gn-title">Goodnight</h1>
+      <p class="gn-text" id="gn-none-text">Goodnight is one of the Supporter extras, in the versions of BlockNSFW on the browser stores.</p>
+    </section>
+
+    <!-- Saying it: three seconds, then the windows close. -->
+    <section class="gn-part" id="gn-closing" hidden aria-labelledby="gn-closing-word">
+      <p class="meta meta-brass" id="gn-closing-at"></p>
+      <h1 class="gn-word" id="gn-closing-word">Goodnight.</h1>
+      <p class="gn-quote" id="gn-closing-line" hidden></p>
+      <div class="gn-rule" aria-hidden="true"></div>
+      <p class="gn-text" id="gn-closing-text" role="status"></p>
+      <div class="gn-actions">
+        <button type="button" class="btn-text" id="gn-closing-stop">Wait, not yet</button>
+      </div>
+    </section>
+
+    <!-- Coming back before morning. -->
+    <section class="gn-part" id="gn-night" hidden aria-labelledby="gn-night-line">
+      <p class="meta meta-brass" id="gn-night-said"></p>
+      <h1 class="gn-line" id="gn-night-line"></h1>
+      <p class="gn-text" id="gn-night-text"></p>
+      <div class="gn-rule" aria-hidden="true"></div>
+      <div class="gn-actions">
+        <button type="button" class="btn btn-primary" id="gn-night-bed">Go back to bed</button>
+        <button type="button" class="btn-text" id="gn-night-need">I need it for something</button>
+      </div>
+      <p class="gn-note" id="gn-night-note"></p>
+    </section>
+
+    <!-- "I need it for something". -->
+    <section class="gn-part" id="gn-need" hidden aria-labelledby="gn-need-title">
+      <p class="meta meta-brass" id="gn-need-until"></p>
+      <h1 class="gn-title" id="gn-need-title">All right.</h1>
+      <p class="gn-text" id="gn-need-text"></p>
+      <div class="gn-actions">
+        <button type="button" class="btn btn-ghost" id="gn-need-open">Open one tab</button>
+        <button type="button" class="btn btn-primary" id="gn-need-bed">Go back to bed</button>
+      </div>
+      <p class="gn-note" id="gn-need-wait" role="status" hidden></p>
+      <section class="gn-section" id="gn-need-person" hidden aria-labelledby="gn-need-person-head">
+        <p class="meta meta-brass" id="gn-need-person-head">If it’s a rough night</p>
+        <p class="gn-person" id="gn-need-person-name"></p>
+        <div class="gn-actions">
+          <a class="arrow-link" id="gn-need-person-send" target="_blank" rel="noopener noreferrer" hidden></a>
+          <a class="arrow-link" id="gn-need-person-call" hidden></a>
+        </div>
+      </section>
+    </section>
+
+    <!-- The morning: last night's tabs, and the month. -->
+    <section class="gn-part" id="gn-morning" hidden aria-labelledby="gn-morning-title">
+      <p class="meta meta-brass" id="gn-morning-when"></p>
+      <h1 class="gn-title" id="gn-morning-title"></h1>
+      <p class="gn-text" id="gn-morning-text"></p>
+      <section class="gn-section" id="gn-tabs" hidden aria-labelledby="gn-tabs-head">
+        <h2 class="meta meta-brass" id="gn-tabs-head">Your tabs from last night</h2>
+        <ul class="gn-ledger" id="gn-tabs-list"></ul>
+        <ul class="gn-pick" id="gn-pick-list" hidden></ul>
+      </section>
+      <div class="gn-actions" id="gn-morning-actions">
+        <button type="button" class="btn btn-primary" id="gn-back">Bring them back</button>
+        <button type="button" class="btn btn-ghost" id="gn-pick">Pick which</button>
+        <button type="button" class="btn-text" id="gn-fresh">Start fresh</button>
+      </div>
+      <p class="gn-note" id="gn-morning-note"></p>
+      <section class="gn-section" id="gn-month" hidden aria-labelledby="gn-month-head">
+        <h2 class="meta meta-brass" id="gn-month-head">Goodnight, this month</h2>
+        <ul class="gn-ledger" id="gn-month-list"></ul>
+        <p class="gn-note">Only you see this. It stays on this computer.</p>
+      </section>
+    </section>
+  </main>
+
+  <script src="shared/moments.js"></script>
+  <script src="shared/boost.js"></script>
+  <script src="shared/goodnight.js"></script>
+  <script src="shared/pact.js"></script>
+  <script src="shared/supporter.js"></script>
+  <script src="extras/extras.js"></script>
+  <script src="extras/goodnight.js"></script>
+</body>
+</html>

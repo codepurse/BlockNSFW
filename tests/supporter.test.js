@@ -940,7 +940,7 @@ test('nothing that blocks reads the supporter state; the blocked page and the pa
   }
   // Its extras: the list of what this build carries, the dial, and What helps.
   const page = fs.readFileSync(path.join(root, 'blocked.html'), 'utf8');
-  assert.deepEqual([...page.matchAll(/"(extras\/[^"]+)"/g)].map((m) => m[1]), ['extras/extras.js', 'extras/proof.js', 'extras/helps.js', 'extras/person.js'], 'blocked.html loads no other extra');
+  assert.deepEqual([...page.matchAll(/"(extras\/[^"]+)"/g)].map((m) => m[1]), ['extras/extras.js', 'extras/proof.js', 'extras/helps.js', 'extras/person.js', 'extras/goodnight.js'], 'blocked.html loads no other extra');
   for (const name of ['proof.js', 'helps.js']) {
     const stub = fs.readFileSync(path.join(root, 'extras', name), 'utf8');
     assert.doesNotMatch(stub, /pblocker_supporter|Supporter\./, name);

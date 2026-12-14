@@ -3909,6 +3909,23 @@
       gap: var(--space-3);
     }
 
+    /* Goodnight (extras/goodnight.js): two times side by side. */
+    .gn-times {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 12rem));
+      gap: var(--space-4);
+    }
+    .gn-times .field[hidden] {
+      display: none;
+    }
+    .row-stack .gn-times .field,
+    .row-stack .gn-times .field + .field {
+      margin-top: 0;
+    }
+    .gn-private-note {
+      padding: var(--space-3) 0;
+    }
+
     /* Your own words, Storm Mode, Risk hours. */
     .words-fields {
       display: grid;
@@ -5939,6 +5956,94 @@ title/Example Domain/"></textarea>
           </div>
         </div>
 
+        <!-- Goodnight (extras/goodnight.js, a Supporter extra): closing the
+             browser for the night, when you choose to. Shown and run by the
+             extra; the open-source build leaves it hidden (extras/README.md).
+             Changes count from the next goodnight, so none of it loosens a
+             night already said. -->
+        <div class="group group-split" id="goodnight-group" hidden>
+          <div class="group-aside">
+          <div class="group-head">
+            <h3 class="group-title">Goodnight <span class="meta meta-brass row-tag" id="gn-tag" hidden>Supporter</span></h3>
+          </div>
+          <p class="group-desc">Close the browser for the night, when you choose to. Your tabs wait until morning, and anything you open before then meets the line you wrote.</p>
+          <a class="arrow-link small" href="#supporter" data-door="goodnight" id="gn-upsell" hidden>See Supporter</a>
+          </div>
+          <div class="group-body">
+          <div class="rows rows-closed">
+            <div class="row row-stack">
+              <div class="row-text">
+                <span class="row-label" id="gn-offer-label">The popup offers it</span>
+                <p class="row-desc" id="gn-offer-desc">“At risk hours” follows the times you set above. With “Never”, the Goodnight row in the popup still works, any hour.</p>
+              </div>
+              <div class="segmented" id="gn-offer" role="radiogroup" aria-labelledby="gn-offer-label" aria-describedby="gn-offer-desc">
+                <label class="segment"><input type="radio" class="segment-input" name="gn-offer" value="time" /><span class="segment-label">At a time</span></label>
+                <label class="segment"><input type="radio" class="segment-input" name="gn-offer" value="risk" /><span class="segment-label">At risk hours</span></label>
+                <label class="segment"><input type="radio" class="segment-input" name="gn-offer" value="never" /><span class="segment-label">Never</span></label>
+              </div>
+            </div>
+            <div class="row row-stack">
+              <div class="gn-times">
+                <div class="field" id="gn-from-field">
+                  <label class="field-label" for="gn-from">From</label>
+                  <input type="time" class="input" id="gn-from" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="gn-morning">Morning at</label>
+                  <input type="time" class="input" id="gn-morning" />
+                </div>
+              </div>
+              <p class="row-desc" id="gn-times-desc"></p>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <label class="row-label" for="gn-close">Close the browser</label>
+                <p class="row-desc" id="gn-close-desc">Every window closes after the goodnight page. Off, one quiet Goodnight tab stays open instead.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" class="switch-input" role="switch" id="gn-close" aria-describedby="gn-close-desc" />
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-state" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <label class="row-label" for="gn-keep">Keep my tabs for the morning</label>
+                <p class="row-desc" id="gn-keep-desc">Each tab’s address and title, window by window, on this computer only. Cleared once you bring them back or start fresh. Off, they close with the windows.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" class="switch-input" role="switch" id="gn-keep" aria-describedby="gn-keep-desc" />
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-state" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <label class="row-label" for="gn-strong">Everything at its strongest until morning</label>
+                <p class="row-desc" id="gn-strong-desc">Storm Mode until morning: gateways closed, and nothing can be loosened until it ends.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" class="switch-input" role="switch" id="gn-strong" aria-describedby="gn-strong-desc" />
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-state" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <label class="row-label" for="gn-wait">“I need it for something” waits first</label>
+                <p class="row-desc" id="gn-wait-desc">Coming back in the night opens a tab only after two minutes with your line. Off, it opens at once.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" class="switch-input" role="switch" id="gn-wait" aria-describedby="gn-wait-desc" />
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-state" aria-hidden="true"></span>
+              </label>
+            </div>
+            <p class="row-desc gn-private-note">Private windows close too, if BlockNSFW is allowed in them. Their tabs are never kept.</p>
+          </div>
+          </div>
+        </div>
+
         <!-- What turning protection off takes (shared/off-lock.js). Chosen at
              setup; making it easier asks for the PIN, access code or Pact. -->
         <div class="group group-split" id="off-lock-card">
@@ -6311,6 +6416,7 @@ title/Example Domain/"></textarea>
                 <tr class="compare-extra"><th scope="row"><a href="#helps-group">What helps</a><span class="compare-desc">The blocked page asks what’s going on and shows your own list for it, with how often each has helped. After a slip, it asks what could help next time.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#person-group">Your person, with your words ready</a><span class="compare-desc">Your words ready to send to them on WhatsApp, by email or as a text, from the blocked page. Good news at the milestones you pick, and a word after a slip if you want one. Their name and a call stay free.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#storm-group">Storm warning</a><span class="compare-desc">On an evening that looks like a hard one, the popup offers Storm Mode through your hard hours.</span></th><td data-no></td><td data-yes></td></tr>
+                <tr class="compare-extra"><th scope="row"><a href="#goodnight-group">Goodnight</a><span class="compare-desc">Close the browser for the night with one line to yourself; your tabs wait for the morning.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#data-group">Your progress on every computer</a><span class="compare-desc">Days kept, the path and check-ins, through the browser&rsquo;s own sync.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#look-accent-row">Supporter looks</a><span class="compare-desc">True black for dark, and an accent colour for every page.</span></th><td data-no></td><td data-yes></td></tr>
               </tbody>
@@ -6523,6 +6629,7 @@ title/Example Domain/"></textarea>
   <script src="shared/qr.js"></script>
   <script src="shared/pact.js"></script>
   <script src="shared/boost.js"></script>
+  <script src="shared/goodnight.js"></script>
   <script src="shared/extensions-lock.js"></script>
   <script src="shared/platform.js"></script>
   <script src="shared/site-access.js"></script>
@@ -6555,6 +6662,7 @@ title/Example Domain/"></textarea>
   <script src="extras/helps.js"></script>
   <script src="extras/person.js"></script>
   <script src="extras/storm.js"></script>
+  <script src="extras/goodnight.js"></script>
   <script src="extras/face.js"></script>
   <script src="extras/sections.js"></script>
   <script src="extras/sync.js"></script>

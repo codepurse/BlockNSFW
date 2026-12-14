@@ -79,6 +79,7 @@ $RuntimeFiles   = @(
     "stats.js",
     "morning.html",
     "morning.js",
+    "goodnight.html",
     "gateway.html",
     "gateway.js",
     "access.html",

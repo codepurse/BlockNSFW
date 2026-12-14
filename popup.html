@@ -495,6 +495,50 @@
     .storm-tl-hard {
       fill: var(--color-recess);
     }
+    /* Goodnight (extras/goodnight.js): the storm warning's frame, with one
+       line to write and what saying it will do. */
+    .gn-pop-sheet {
+      display: grid;
+      gap: var(--space-2);
+      margin-top: 16px;
+    }
+    .gn-pop-sheet[hidden] {
+      display: none;
+    }
+    textarea.gn-pop-input {
+      min-height: 0;
+      resize: vertical;
+    }
+    .gn-pop-ledger {
+      margin: var(--space-2) 0 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--color-rule);
+    }
+    .gn-pop-ledger > li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      min-height: 36px;
+      border-bottom: 1px solid var(--color-rule);
+      font-size: 13px;
+      color: var(--color-ink);
+    }
+    .gn-pop-ledger .gn-pop-value {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-brass);
+      text-align: right;
+    }
+    .gn-pop-line {
+      margin-top: 12px;
+      font-family: var(--font-display);
+      font-size: 17px;
+      line-height: 1.35;
+      color: var(--color-ink);
+    }
     .storm-tl-edge,
     .storm-tl-axis,
     .storm-tl-now,
@@ -753,6 +797,27 @@
     </div>
   </section>
 
+  <!-- Goodnight: a frame extras/goodnight.js (a Supporter extra) fills in
+       your evening hours (the offer, then one line to write), while a night
+       is on, and in the morning while last night's tabs wait. Hidden
+       otherwise, and in the open-source build. -->
+  <section class="storm-warn" id="gn-pop" aria-labelledby="gn-pop-lead" hidden>
+    <p class="meta meta-brass" id="gn-pop-meta">Goodnight</p>
+    <h2 class="storm-warn-lead" id="gn-pop-lead"></h2>
+    <p class="gn-pop-line" id="gn-pop-said" hidden></p>
+    <p class="storm-warn-text" id="gn-pop-text"></p>
+    <div class="gn-pop-sheet" id="gn-pop-sheet" hidden>
+      <label class="field-label" for="gn-pop-input">If you come back before morning, what should you read?</label>
+      <textarea class="input gn-pop-input" id="gn-pop-input" rows="2" maxlength="200"></textarea>
+      <p class="field-hint" id="gn-pop-last" hidden><span id="gn-pop-last-text"></span> <button type="button" class="btn-text" id="gn-pop-last-use">Use it again</button></p>
+      <ul class="gn-pop-ledger" id="gn-pop-ledger"></ul>
+    </div>
+    <div class="storm-warn-actions">
+      <button type="button" class="btn btn-primary" id="gn-pop-go"></button>
+      <button type="button" class="btn-text" id="gn-pop-skip"></button>
+    </div>
+  </section>
+
   <!-- Kept days that add up (shared/milestones.js): the morning after a
        milestone, one quiet line and the way to its note, with the keepsake
        small beside it once there is one. Hidden otherwise, during Storm
@@ -931,6 +996,14 @@
         <p class="row-desc" id="storm-desc">For a hard moment: everything at its strongest, and nothing can be loosened until it ends.</p>
       </div>
       <button type="button" class="btn btn-ghost btn-sm" id="storm-btn" aria-describedby="storm-desc">Start</button>
+    </div>
+    <!-- Goodnight, any hour: shown by extras/goodnight.js (a Supporter extra). -->
+    <div class="row" id="gn-row" hidden>
+      <div class="row-text">
+        <span class="row-label" id="gn-row-label">Goodnight</span>
+        <p class="row-desc" id="gn-row-desc">Close for the night. Your tabs wait until morning.</p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="gn-row-btn" aria-describedby="gn-row-desc">Start</button>
     </div>
   </div>
 
@@ -1178,6 +1251,7 @@
   <script src="shared/pin-hash.js"></script>
   <script src="shared/pact.js"></script>
   <script src="shared/boost.js"></script>
+  <script src="shared/goodnight.js"></script>
   <script src="shared/extensions-lock.js"></script>
   <script src="shared/site-access.js"></script>
   <script src="shared/model-download-notice.js"></script>
@@ -1199,6 +1273,7 @@
   <script src="extras/rewards.js"></script>
   <script src="extras/sync.js"></script>
   <script src="extras/storm.js"></script>
+  <script src="extras/goodnight.js"></script>
   <script src="extras/face.js"></script>
   <script src="extras/sections.js"></script>
   <script src="popup.js"></script>

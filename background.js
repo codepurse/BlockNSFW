@@ -20,6 +20,7 @@ try {
     self.importScripts('shared/totp.js');
     self.importScripts('shared/pact.js');
     self.importScripts('shared/boost.js');
+    self.importScripts('shared/goodnight.js');
     self.importScripts('shared/extensions-lock.js');
     self.importScripts('shared/site-access.js');
     self.importScripts('shared/moments.js');
@@ -4700,6 +4701,47 @@ ensureFirstSeen()
   .catch(() => {})
   .then(setGoodbyePage)
   .catch(e => console.warn('BlockNSFW: goodbye page could not be set', e));
+
+// ============================================
+// GOODNIGHT (shared/goodnight.js)
+// ============================================
+// Goodnight (a Supporter extra, extras/goodnight.js) closes the browser for
+// the night when someone chooses to, keeping their tabs. When the browser
+// starts again during that night, it opens on goodnight.html with the line
+// they wrote, and the start is noted (a return, for the morning's record);
+// in the morning, the same page holds the tabs to bring back. A browser set
+// to reopen its last session may have reopened that page already, so this
+// waits a moment and opens one only if none is there. Nothing here decides
+// what is blocked, and nothing leaves the device.
+
+const GOODNIGHT_SETTLE_MS = 1500;
+
+async function goodnightOnStartup() {
+  const G = self.Goodnight;
+  if (!G || !browserAPI.tabs) return;
+  const { [G.NIGHT_KEY]: raw } = await browserAPI.storage.local.get(G.NIGHT_KEY);
+  const now = Date.now();
+  const phase = G.phase(raw, now);
+  if (!phase) return;
+  if (phase === 'night') {
+    await browserAPI.storage.local.set({ [G.NIGHT_KEY]: G.cameBack(raw, now) });
+  }
+  await new Promise((resolve) => setTimeout(resolve, GOODNIGHT_SETTLE_MS));
+  const page = browserAPI.runtime.getURL(G.PAGE);
+  const tabs = await browserAPI.tabs.query({}).catch(() => []);
+  const open = (tabs || []).find((t) => typeof t.url === 'string' && t.url.startsWith(page));
+  if (open) {
+    await browserAPI.tabs.update(open.id, { active: true }).catch(() => {});
+    return;
+  }
+  await browserAPI.tabs.create({ url: page, active: true });
+}
+
+if (browserAPI.runtime.onStartup) {
+  browserAPI.runtime.onStartup.addListener(() => {
+    goodnightOnStartup().catch(e => console.warn('BlockNSFW: goodnight startup check failed', e));
+  });
+}
 
 // ============================================
 // THE EXTENSIONS PAGE LOCK (shared/extensions-lock.js)

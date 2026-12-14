@@ -981,6 +981,19 @@ async function renderStormWarning() {
   } catch (_) {}
 }
 
+// Goodnight (extras/goodnight.js, a Supporter extra): in your evening hours
+// the offer to close for the night, and the row under Storm Mode at any hour;
+// while a night is on, what was said; in the morning, last night's tabs.
+// Saying it opens goodnight.html, which closes the windows. After the storm
+// warning, so the two never offer at once.
+async function renderGoodnight() {
+  const extra = self.GoodnightExtra;
+  if (!extra || !isSupporter || !self.SupporterExtras || !self.SupporterExtras.goodnight) return;
+  try {
+    await extra.mountPopup({ doc: document, now: Date.now(), open: openPage });
+  } catch (_) {}
+}
+
 // A Supporter's popup face (extras/face.js): what the band leads with, chosen
 // in Settings › Customization. Only while protection is on: off, the band
 // says so plainly. The extra fills #popup-face and says whether it showed
@@ -2358,7 +2371,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderCheckinRow();
   tidySections();
   renderMonthRow();
-  renderStormWarning();
+  renderStormWarning().then(renderGoodnight);
   renderMilestoneLine();
   renderFace();
   renderSections();

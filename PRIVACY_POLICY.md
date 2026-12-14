@@ -1,6 +1,6 @@
 # Privacy Policy for BlockNSFW
 
-**Last Updated:** November 28, 2026
+**Last Updated:** December 14, 2026
 
 ## Overview
 
@@ -17,6 +17,7 @@ BlockNSFW may handle data in the following ways:
 - **When optional network-based features are used:** the extension may send limited data to third-party services that help provide a feature, such as DNS filtering, rule updates, or Reddit NSFW checks.
 - **When you manually submit a report:** the extension sends the information you choose to submit, along with limited technical data needed to process the report.
 - **To lock the browser's extensions page, and to keep blocking when site access is switched off:** the extension sees the address of each tab as it changes (the browser's "tabs" permission). It uses it to tell whether the tab is the browser's own extensions page (such as chrome://extensions or about:addons), and, only while BlockNSFW's site access is switched off, to check the page against the blocklist on your device, the way it would otherwise check it inside the page. Those addresses are not kept or sent anywhere. A page held while site access is off keeps its address in the browser's session storage, in memory only, until the page goes on or the browser closes.
+- **For Goodnight, if you use it:** when you say goodnight, the extension reads the address and title of each open tab (the same "tabs" permission) and keeps them on your device, window by window, so it can bring them back in the morning. It closes the browser's windows only when you say goodnight or tap "Go back to bed". Those addresses are never sent anywhere, and they are deleted when you bring the tabs back or choose "Start fresh". Tabs in private windows are never kept.
 
 ## Data We Handle
 
@@ -146,6 +147,15 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   you last said "Not tonight", and when you last started Storm Mode from it.
   The warning itself is worked out on your device each time the popup
   opens, from the records above, and is not kept
+- For Goodnight, if you use it: its settings (when the popup offers it,
+  when morning is, and its four switches); for the night you said it:
+  when, the line you wrote, the addresses and titles of the tabs open then,
+  each time the browser came back before morning, and whether you went
+  back to bed; and the evening you last said "Not tonight". Once a morning
+  is done, the tabs are deleted and only when it was, how many times you
+  came back and whether you went back to bed are kept (the last 120
+  nights), for the month's record. Its settings go in a backup; the tabs
+  and the nights don't
 - The colours of a Supporter look, if you choose one
 - Which popup face you chose (Plain, your words, days kept, your photo or
   the path), if you choose one. The face is drawn from the records above

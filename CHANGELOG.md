@@ -33,6 +33,33 @@ All notable project changes should be documented here going forward.
   `pblocker_person` (how, the words, which milestones were told, and when
   you reached out, the last 100) and carried by the backup; the name and
   number stay in `pblocker_own_words`.
+- **Goodnight, for supporters: close the browser for the night, when you
+  choose to.** In your evening hours (from 10:30 PM unless you change it,
+  or when your risk hours start) the toolbar popup asks "It's 11:04. Call
+  it a night?", and a Goodnight row under Storm Mode works at any hour.
+  Saying it asks for one line ("If you come back before morning, what
+  should you read?", with last time's offered again), then
+  `goodnight.html` shows "Goodnight." for three seconds ("Wait, not yet"
+  stops it), keeps your tabs, starts Storm Mode until morning and closes
+  every window (or all but one quiet Goodnight tab). If the browser opens
+  again before morning, it opens on your line: "Go back to bed" closes it
+  again, and "I need it for something" opens one tab, still at the
+  strongest, with Your person's words ready if you have them; a page held
+  in the night shows the line too. In the morning the same page has your
+  tabs window by window: bring them all back, pick which, or start fresh
+  (it asks twice), with the month's record (nights kept whole, came back
+  and went back to bed, stayed up). Coming back and going back to bed
+  counts as a night kept. Nothing closes without your tap, and tabs are
+  never lost: saying goodnight with last night's still waiting keeps both.
+  Settings › Goodnight (after Risk hours) holds when it's offered, when
+  morning is, and four switches: close the browser, keep the tabs,
+  strongest until morning, and a two-minute wait before "I need it for
+  something". Comes with Supporter (`extras/goodnight.js`); the data is
+  in `shared/goodnight.js` (`pblocker_goodnight_settings`, in the backup;
+  `pblocker_goodnight`, the night and the last 120 nights, not in it), and
+  the background opens the page when the browser starts during a night or
+  with tabs waiting. Private windows close too and their tabs are never
+  kept. No server.
 
 ## [2.0.13] - 2026-12-12
 

@@ -446,6 +446,33 @@
     }
     /* Your person (extras/person.js): their name, the words ready to send in
        one hairline box, and a way to send them. */
+    /* Goodnight (extras/goodnight.js): before morning, the line written
+       when saying it, and the way back to bed. */
+    .gn-held {
+      display: grid;
+      gap: var(--space-2);
+      margin-top: var(--space-5);
+      padding-top: var(--space-5);
+      border-top: 1px solid var(--color-rule);
+    }
+    .gn-held[hidden] {
+      display: none;
+    }
+    .gn-held-line {
+      font-family: var(--font-display);
+      font-size: 24px;
+      line-height: 1.25;
+      color: var(--color-ink);
+      text-wrap: pretty;
+    }
+    .gn-held-text {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .gn-held-actions {
+      margin-top: var(--space-2);
+    }
     .moment-reach {
       display: grid;
       gap: var(--space-2);
@@ -804,6 +831,18 @@
         <p class="blocked-subtitle">BlockNSFW stopped it before it loaded.</p>
       </header>
 
+      <!-- Goodnight: before morning, after saying goodnight, the line written
+           then and the way back to bed. Filled by extras/goodnight.js (a
+           Supporter extra); hidden otherwise. -->
+      <section class="gn-held" id="gn-held" aria-labelledby="gn-held-said" hidden>
+        <p class="meta meta-brass" id="gn-held-said"></p>
+        <p class="gn-held-line" id="gn-held-line"></p>
+        <p class="gn-held-text" id="gn-held-text"></p>
+        <div class="gn-held-actions">
+          <button type="button" class="btn btn-primary" id="gn-held-bed">Go back to bed</button>
+        </div>
+      </section>
+
       <!-- Which of the six layers held it. Drawn by blocked.js; Classic only. -->
       <figure class="doors" id="doors" hidden>
         <svg class="doors-across" id="doors-across" viewBox="0 0 1104 220" role="img" aria-labelledby="doors-title"><title id="doors-title"></title></svg>
@@ -967,11 +1006,13 @@
   <script src="shared/sound-store.js"></script>
   <script src="shared/moment-voice.js"></script>
   <script src="shared/boost.js"></script>
+  <script src="shared/goodnight.js"></script>
   <script src="shared/supporter.js"></script>
   <script src="extras/extras.js"></script>
   <script src="extras/proof.js"></script>
   <script src="extras/helps.js"></script>
   <script src="extras/person.js"></script>
+  <script src="extras/goodnight.js"></script>
   <script src="shared/browser-key.js"></script>
   <script src="appwrite-client.js"></script>
   <script src="blocked.js"></script>
