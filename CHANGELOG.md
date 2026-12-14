@@ -198,6 +198,20 @@ All notable project changes should be documented here going forward.
   Checked in real Chrome with the pages answered locally: a research page
   titled "Truth About Porn" opens, and seven adult pages are still held at
   the fifth door.
+- **Porn blockers' own pages aren't held for saying what they block.** A
+  page whose words say it blocks porn ("Porn Blocker for Mac", "HardStop
+  blocks porn", "Block Adult Content") now reads as one about getting away
+  from it. The recovery reading missed these: the "free" in "7-day free
+  trial" and "Free DNS Filters" cancels it, as it must for "quit free porn",
+  and the text model reads a blocker's sales page as adult (CleanBrowsing
+  0.86, ZenView 0.71). Not when the page also talks about getting past a
+  blocker ("unblock", "bypass", "proxy"). On 3,882 labelled pages the
+  phrase is on no adult page, in its title or any line. The reported sites
+  were replayed: the public pages among the 28 wrong fifth-door reports,
+  with their real text, served in real Chrome on an address the allow list
+  doesn't open. 2.0.13 before the fixes held 5 of the 8. The build with
+  the text model held 3 (CleanBrowsing, ZenView, HardStop). It now holds
+  none, and the seven adult test pages are still held.
 
 ## [2.0.12] - 2026-12-12
 

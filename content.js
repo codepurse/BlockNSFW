@@ -2594,10 +2594,21 @@ function pageMetadataText() {
 // Drug", Fight the New Drug's own title), read the way the address door reads
 // an address (shared/url-scan.js). That reading knows English words, so a hit
 // from the multilingual list stands.
+//
+// Or a page that says it blocks porn: "Porn Blocker for Mac", "HardStop blocks
+// porn on iPhone", "Block Adult Content". The reading above can't see those:
+// the "free" of "7-day free trial" and "Free DNS Filters" cancels it, as it
+// must for "quit free porn", and the text model reads a blocker's sales page
+// as adult (CleanBrowsing 0.86, ZenView 0.71). On 3,882 labelled pages the
+// phrase is on no adult page, in its title or in any line. Not beside a word
+// about getting past a blocker.
 function readsAsRecoveryText(text) {
   if (!text || typeof UrlScan === 'undefined' || !UrlScan.readsAsRecovery) return false;
-  if (containsMultilingualAdultKeyword(text.toLowerCase())) return false;
-  return UrlScan.readsAsRecovery(text);
+  const lower = text.toLowerCase();
+  if (containsMultilingualAdultKeyword(lower)) return false;
+  if (UrlScan.readsAsRecovery(text)) return true;
+  return /\bblock(?:s|ing)?\s+(?:(?:all|online|the|access\s+to)\s+)*(?:porn(?:ography)?|adult\s+(?:content|sites?|websites?))\b|\b(?:porn(?:ography)?|adult(?:\s+content)?)[\s-]+block(?:er|ers|ing)\b/.test(lower) &&
+    !/\b(?:unblock\w*|bypass\w*|prox(?:y|ies)|mirrors?)\b/.test(lower);
 }
 
 // The words this scan counts that are adult only sometimes: Selena Gomez's

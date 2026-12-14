@@ -298,3 +298,29 @@ test('the model reads masked numbers as the words do, not as "xxx"', () => {
     assert.ok(opinion.prob < 0.15, `masked ${opinion.prob}`);
   });
 });
+
+test("a blocker's own page isn't held for saying what it blocks", () => {
+  // From the "held by mistake" reports (December 2026). The recovery reading
+  // missed them: "7 days free" and "Free DNS Filters" cancel it, as "free"
+  // must for "quit free porn". The text model read them as adult too
+  // (CleanBrowsing 0.86, ZenView 0.71), so the words have to know.
+  for (const title of [
+    'Free DNS Filters | Block Adult Content | CleanBrowsing',
+    "HardStop | The Porn Blocker You Can't Turn Off. 7 days free.",
+    'Sign In. ZenView uses on-device visual detection to block porn. 7-day free trial.',
+    'Features: porn blocker, Shorts blocker, app blocker. Porn blocking is free, always.'
+  ]) {
+    withModel('failed', () => assert.equal(door5(title, []), null, title));
+  }
+  assert.equal(sandbox.readsAsRecoveryText('Block all online porn'), true);
+});
+
+test('a way past a blocker, or a page selling it, still is', () => {
+  withModel('failed', () => {
+    assert.equal(door5('Unblock porn sites: get past any porn blocker with a proxy', []), 'metadata_scan');
+    assert.equal(door5('Bypass your porn blocker - free porn videos', []), 'metadata_scan');
+    assert.equal(door5('Free Porn Videos - 7 day free trial', []), 'metadata_scan');
+    // "unblock porn" is not "block porn".
+    assert.equal(sandbox.readsAsRecoveryText('Unblock porn now'), false);
+  });
+});
