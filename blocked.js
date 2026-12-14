@@ -532,9 +532,11 @@ function streakDays() {
 
 // What comes with Supporter shows here only while the plan is held on this
 // browser, checked on the device with no network (shared/supporter.js
-// proof): a design, and the dial. The popup and Settings set them back when a
-// plan ends; this keeps one saved by hand from showing in the meantime. The
-// open-source build sells nothing, so there everything shows.
+// proof): a design, the dial, and What helps' question. The popup and
+// Settings set the design and the dial back when a plan ends; this keeps one
+// saved by hand from showing in the meantime. What helps' lists stay saved
+// for when a plan is back. The open-source build sells nothing, so there
+// everything shows.
 let planHeldOnce = null;
 function planHeld() {
   if (!globalThis.SupporterExtras) return Promise.resolve(true);
@@ -843,9 +845,13 @@ async function renderMoment() {
   const proof = await mountProof(Moments, store[Moments.PROOF_KEY]);
   if (proof) section.classList.add('has-proof');
   const timer = wireWaitTimer(Moments, proof);
-  // A fault in What helps costs the question, never the wait.
+  // A fault in What helps costs the question, never the wait. It comes with
+  // Supporter, so it asks only while the plan is held here (planHeld);
+  // otherwise the wait is the plain line, as it always was.
   try {
-    if (timer && Moments.HELPS_KEY) wireNeeds(Moments, store[Moments.HELPS_KEY], store[Moments.WAITS_KEY], timer);
+    if (timer && Moments.HELPS_KEY && (await planHeld())) {
+      wireNeeds(Moments, store[Moments.HELPS_KEY], store[Moments.WAITS_KEY], timer);
+    }
   } catch (error) {
     console.warn('BlockNSFW: could not ask what’s going on', error);
   }
@@ -859,7 +865,9 @@ async function renderMoment() {
 // with how often it has helped; while a list is empty, a few ideas stand in
 // for tonight. Picking from it starts the wait with that thing to do, or
 // changes it while the wait runs. "Just the urge" is the plain wait. All of it
-// can be skipped: the wait line under it works as it always has.
+// can be skipped: the wait line under it works as it always has. A Supporter
+// feature: renderMoment asks planHeld first, and without a plan the lists
+// stay saved but the page doesn't ask.
 function wireNeeds(Moments, helpsRaw, waitsRaw, timer) {
   const $ = (id) => document.getElementById(id);
   const box = $('moment-need');

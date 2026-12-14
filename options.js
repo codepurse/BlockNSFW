@@ -1822,8 +1822,19 @@ function initHardMoments() {
 // A short list for each of the held page's words (shared/moments.js), written
 // here on a calm day and saved as it changes: nothing here loosens anything,
 // so nothing asks for the PIN. Ideas are offered as taps, never filled in.
+//
+// It comes with Supporter, in builds that carry the Supporter extras, as the
+// designs do: without a plan the group shows its tag and a way to Supporter,
+// and the lists show but can't be changed. They stay saved (and in the
+// backup) for when a plan is back. The held page checks the plan on its own
+// (blocked.js planHeld). The open-source build sells nothing, so it's open.
+let helpsSupporter = null;   // null until Settings › Supporter answers
+function helpsLocked() {
+  return !!globalThis.SupporterExtras && helpsSupporter !== true;
+}
 
 async function saveHelps(helps) {
+  if (helpsLocked()) return;
   await browserAPI.storage.local.set({ [Moments.HELPS_KEY]: Moments.normalizeHelps(helps) });
 }
 
@@ -1832,8 +1843,14 @@ async function renderHelps() {
   if (!Moments || !Moments.HELPS_KEY || !wrap) return;
   const { [Moments.HELPS_KEY]: raw } = await browserAPI.storage.local.get(Moments.HELPS_KEY);
   const helps = Moments.normalizeHelps(raw);
+  const locked = helpsLocked();
   const ask = $('helps-ask');
-  if (ask) ask.checked = helps.ask;
+  if (ask) {
+    ask.checked = helps.ask && !locked;
+    ask.disabled = locked;
+  }
+  if ($('helps-tag')) $('helps-tag').hidden = !locked;
+  if ($('helps-upsell')) $('helps-upsell').hidden = !locked;
 
   // What's being typed survives a re-render, and so does where the caret was.
   const typed = {};
@@ -1873,6 +1890,7 @@ async function renderHelps() {
         remove.className = 'btn-text';
         remove.textContent = 'Remove';
         remove.setAttribute('aria-label', `Remove ${item.text}`);
+        remove.disabled = locked;
         remove.addEventListener('click', async () => {
           const { [Moments.HELPS_KEY]: now } = await browserAPI.storage.local.get(Moments.HELPS_KEY);
           await saveHelps(Moments.removeHelp(now, need.id, index));
@@ -1897,18 +1915,20 @@ async function renderHelps() {
     input.dataset.need = need.id;
     input.maxLength = Moments.HELP_TEXT_MAX + 300;
     input.autocomplete = 'off';
-    input.placeholder = full ? `${Moments.HELPS_MAX} is the most a list holds` : 'Add something that helps';
-    input.disabled = full;
+    input.placeholder = locked ? 'Comes with Supporter'
+      : full ? `${Moments.HELPS_MAX} is the most a list holds` : 'Add something that helps';
+    input.disabled = full || locked;
     input.setAttribute('aria-label', `Add something that helps when you’re ${need.word}`);
     if (!full && typed[need.id]) input.value = typed[need.id];
     const add = document.createElement('button');
     add.type = 'submit';
     add.className = 'btn btn-ghost';
     add.textContent = 'Add';
-    add.disabled = full;
+    add.disabled = full || locked;
     row.append(input, add);
     row.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (helpsLocked()) return;
       const { [Moments.HELPS_KEY]: now } = await browserAPI.storage.local.get(Moments.HELPS_KEY);
       const result = Moments.addHelp(now, need.id, input.value);
       if (!result.added) {
@@ -1937,6 +1957,7 @@ async function renderHelps() {
         button.className = 'btn-text';
         button.textContent = idea;
         button.setAttribute('aria-label', `Add “${idea}” to your ${need.word} list`);
+        button.disabled = locked;
         button.addEventListener('click', async () => {
           const { [Moments.HELPS_KEY]: now } = await browserAPI.storage.local.get(Moments.HELPS_KEY);
           const result = Moments.addHelp(now, need.id, { text: idea, link: '' });
@@ -1962,6 +1983,10 @@ function initHelps() {
   const ask = $('helps-ask');
   if (ask) {
     ask.addEventListener('change', async () => {
+      if (helpsLocked()) {
+        ask.checked = false;
+        return;
+      }
       const { [Moments.HELPS_KEY]: now } = await browserAPI.storage.local.get(Moments.HELPS_KEY);
       const helps = Moments.normalizeHelps(now);
       helps.ask = ask.checked;
@@ -1974,6 +1999,14 @@ function initHelps() {
   browserAPI.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes[Moments.HELPS_KEY]) renderHelps();
   });
+  // Settings › Supporter asks for the plan on load; its answer opens or
+  // closes the lists here, as it does the designs.
+  if (globalThis.Supporter) {
+    Supporter.onStatus((s) => {
+      helpsSupporter = s.supporter === true;
+      renderHelps().catch(() => {});
+    });
+  }
   renderHelps().catch((error) => console.warn('BlockNSFW: could not show What helps', error));
 }
 

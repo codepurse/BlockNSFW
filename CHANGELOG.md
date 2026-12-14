@@ -22,7 +22,7 @@ All notable project changes should be documented here going forward.
   or fetches), shown beside it in the list, under its title and on the
   band at the top, which also names the read's topic, one thing to try
   and the read after it.
-- **What helps: the held page asks what's going on.** Under your own
+- **What helps, for supporters: the held page asks what's going on.** Under your own
   words, the blocked page asks "What's going on right now?" in the slip
   page's own words (Lonely, Bored, Stressed, Tired, Low, or Just the urge).
   Picking one shows the short list you wrote for it in Settings ›
@@ -32,10 +32,14 @@ All notable project changes should be documented here going forward.
   ("left. Message Sam. I'll keep the time here."), with a link to open if
   you put a web address after the words. After "I'm OK now" it asks once
   whether it helped; with Proof it passes, that question takes the place of
-  the dial's "And now?". Free for everyone, and the question can be
-  switched off. The lists are kept in `pblocker_helps` and carried by the
-  backup; each wait in `pblocker_waits` gains `need`, `action` and
-  `helped` when known (`shared/moments.js`).
+  the dial's "And now?". It comes with Supporter, and the question can be
+  switched off: the held page asks only while a plan is held on this
+  browser (`blocked.js` `planHeld`, checked on the device), and without one
+  Settings shows the group with a Supporter tag and the lists read-only
+  (`options.js` `helpsLocked`); the open-source build leaves it open. The
+  lists are kept in `pblocker_helps` and carried by the backup, so a plan
+  that ends loses none of them; each wait in `pblocker_waits` gains `need`,
+  `action` and `helped` when known (`shared/moments.js`).
 - **Nine achievements, each with a reward you use.** Every kept day
   (protection on all day, no slip) now counts toward one total that never
   resets: a day that wasn't kept costs that one day, never the ones before

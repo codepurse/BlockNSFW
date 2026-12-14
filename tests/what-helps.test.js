@@ -180,3 +180,38 @@ test('Settings has What helps under Customization, started with the page', () =>
   const part = js.slice(js.indexOf('async function renderHelps'), js.indexOf('function initHelps'));
   assert.ok(!/innerHTML/.test(part), 'the lists are built as text');
 });
+
+test('a Supporter feature: the held page asks only while the plan is held here', () => {
+  const js = read('blocked.js');
+  const render = js.slice(js.indexOf('async function renderMoment'), js.indexOf('function wireNeeds'));
+  const call = render.indexOf('wireNeeds(');
+  assert.ok(call > 0, 'renderMoment starts What helps');
+  const before = render.slice(0, call);
+  assert.ok(/Moments\.HELPS_KEY && \(await planHeld\(\)\)\)\s*\{\s*$/.test(before),
+    'only after planHeld says the plan is held');
+  // Only wireNeeds starts the question, so the rest stays behind it too.
+  assert.equal((js.match(/wireNeeds\(/g) || []).length, 2, 'defined once, called once');
+  assert.equal((js.match(/askHelped\(/g) || []).length, 2, '“Did it help?” only after a pick from the list');
+});
+
+test('a Supporter feature: Settings shows the tag and a way to Supporter, and changes nothing without a plan', () => {
+  const html = read('options.html');
+  const group = html.slice(html.indexOf('id="helps-group"'), html.indexOf('id="milestones-group"'));
+  assert.ok(/id="helps-tag" hidden>Supporter</.test(group), 'the Supporter tag, hidden until the answer');
+  assert.ok(/data-door="helps" id="helps-upsell" hidden/.test(group), 'the way to Supporter counts as its own door');
+  assert.ok(require('../shared/supporter.js').DOORS.includes('helps'));
+  assert.ok(/<a href="#helps-group">What helps<\/a>.*<td data-no><\/td><td data-yes><\/td>/.test(html), 'in the compare table, Supporter only');
+
+  const js = read('options.js');
+  assert.ok(/function helpsLocked\(\) \{\s*return !!globalThis\.SupporterExtras && helpsSupporter !== true;/.test(js),
+    'locked in builds that sell it, until a plan is held; open in the open-source build');
+  assert.ok(/async function saveHelps\(helps\) \{\s*if \(helpsLocked\(\)\) return;/.test(js), 'nothing is saved while locked');
+  const part = js.slice(js.indexOf('async function renderHelps'), js.indexOf('// Streak tracking'));
+  for (const check of ['ask.disabled = locked', 'remove.disabled = locked', 'input.disabled = full || locked',
+    'add.disabled = full || locked', 'button.disabled = locked', "$('helps-tag').hidden = !locked",
+    "$('helps-upsell').hidden = !locked"]) {
+    assert.ok(part.includes(check), check);
+  }
+  assert.ok(/Supporter\.onStatus\(\(s\) => \{\s*helpsSupporter = s\.supporter === true;\s*renderHelps\(\)/.test(part),
+    'the plan’s answer opens or closes the lists');
+});

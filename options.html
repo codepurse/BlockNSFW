@@ -4142,6 +4142,15 @@
     .helps-idea {
       white-space: nowrap;
     }
+    /* Without a plan (options.js helpsLocked) the lists show but don't
+       change: the text buttons dim as .btn does when it's unavailable. */
+    .helps-needs .btn-text:disabled,
+    .helps-needs .btn-text:disabled:hover {
+      color: var(--color-ink-2);
+      text-decoration-color: var(--color-rule-2);
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
     .helps-link-hint {
       margin-top: var(--space-5);
     }
@@ -5338,11 +5347,15 @@
         </div>
 
         <!-- What helps (shared/moments.js): a short list for each of the
-             held page's words, built by options.js. Saved as it changes. -->
+             held page's words, built by options.js. Saved as it changes.
+             It comes with Supporter: without a plan the group shows its tag
+             and a way to Supporter, and the lists can't be changed
+             (options.js helpsLocked). The open-source build leaves it open. -->
         <div class="group group-split" id="helps-group">
           <div class="group-aside">
-          <h3 class="group-title">What helps</h3>
+          <h3 class="group-title">What helps <span class="meta meta-brass row-tag" id="helps-tag" hidden>Supporter</span></h3>
           <p class="group-desc">Write these on a calm day. When a page is held, you can say what’s going on, and your list for it shows first, with how often each one has helped. Keep each one small enough to start in a minute. They stay on this device.</p>
+          <a class="arrow-link small" href="#supporter" data-door="helps" id="helps-upsell" hidden>See Supporter</a>
           </div>
           <div class="group-body">
             <div class="own-voice-auto helps-ask">
@@ -6153,6 +6166,7 @@ title/Example Domain/"></textarea>
                 <tr class="compare-extra"><th scope="row"><a href="#own-photo">A photo for the hard moment</a><span class="compare-desc">Someone or something worth staying for, above your words on the blocked page.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-voice">A message in your own voice</a><span class="compare-desc">Recorded on a good day, or a sound you choose; it plays on the blocked page.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-proof">Proof it passes</a><span class="compare-desc">The wait becomes a dial of every urge you’ve waited out, at the minute it passed.</span></th><td data-no></td><td data-yes></td></tr>
+                <tr class="compare-extra"><th scope="row"><a href="#helps-group">What helps</a><span class="compare-desc">The blocked page asks what’s going on and shows your own list for it, with how often each has helped.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#storm-group">Storm warning</a><span class="compare-desc">On an evening that looks like a hard one, the popup offers Storm Mode through your hard hours.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#data-group">Your progress on every computer</a><span class="compare-desc">Days kept, the path and check-ins, through the browser&rsquo;s own sync.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#look-accent-row">Supporter looks</a><span class="compare-desc">True black for dark, and an accent colour for every page.</span></th><td data-no></td><td data-yes></td></tr>
