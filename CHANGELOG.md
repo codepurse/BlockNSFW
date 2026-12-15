@@ -61,6 +61,20 @@ All notable project changes should be documented here going forward.
   with tabs waiting. Private windows close too and their tabs are never
   kept. No server.
 
+### Fixed
+
+- **Chrome was refusing every dynamic network rule.** The Yandex Family-mode
+  rule (10012, added in 1.7.7) named its 20 domains twice, and the second
+  time, in the regex, took it past the 2KB Chrome allows a compiled regex.
+  Chrome takes a batch of rules whole or not at all, so none of them applied:
+  not the SafeSearch rules for the other search engines, not the rules that
+  let a whitelisted site's images and frames past the built-in blocklist, and
+  not the image block for your own blocked sites. The regex now leaves the
+  domains to `requestDomains` and covers the same addresses. A rule the
+  browser refuses can also no longer take the others with it: the update
+  finds it, leaves only that one out, and keeps the rest in place meanwhile.
+  Updates now run one at a time.
+
 ## [2.0.13] - 2026-12-12
 
 ### Added

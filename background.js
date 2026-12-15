@@ -3723,13 +3723,17 @@ function buildSafeSearchRules() {
     // `<expiry>.sp.family:2`. Append it after any existing preference so the
     // server uses Family mode on the first web/image/video request. The rule is
     // rebuilt on browser startup, keeping the internal one-year expiry fresh.
+    // requestDomains alone names the domains. Spelled out in the regex as
+    // well, they took it past the 2KB Chrome allows a compiled regex, and
+    // Chrome refused every rule sent with it. The regex keeps it to the bare
+    // host or www, since requestDomains would match mail.yandex.ru too.
     mkAppendRequestCookie(10012, [
       'yandex.com', 'yandex.ru', 'yandex.ua', 'yandex.by', 'yandex.kz',
       'yandex.com.am', 'yandex.com.tr', 'yandex.com.ge', 'yandex.uz',
       'yandex.az', 'yandex.tj', 'yandex.ee', 'yandex.tm', 'yandex.fr',
       'yandex.md', 'yandex.eu', 'yandex.co.il', 'yandex.lv', 'yandex.lt',
       'ya.ru'
-    ], String.raw`^https?://(www\.)?(yandex\.(com(\.am|\.tr|\.ge)?|co\.il|ru|ua|by|kz|uz|az|tj|ee|tm|fr|md|eu|lv|lt)|ya\.ru)/(search|images|video|tune/search)(/|\?|$)`,
+    ], String.raw`^https?://(www\.)?(yandex|ya)\.[a-z.]+/(search|images|video|tune/search)(/|\?|$)`,
     `yp=${Math.floor(Date.now() / 1000) + 31536000}.sp.family%3A2`),
 
     // ---- Cookie-based enforcement (response Set-Cookie injection) ----
@@ -3944,7 +3948,63 @@ async function getActiveWhitelistDomains() {
   }
 }
 
-async function updateDnrRules() {
+/**
+ * Replace the dynamic rules with these, without the ones the browser refuses.
+ *
+ * updateDynamicRules takes a batch whole or not at all, so a single bad rule
+ * used to leave Chrome with no SafeSearch rules and no whitelist allow rules.
+ * When a batch is refused it is split in half, and each half again, until what
+ * is refused is one rule; that one is left out. Each part swaps its own ids in
+ * one call, so a rule already in place is never missing in between.
+ *
+ * @returns {Promise<number[]>} ids of the rules left out
+ */
+async function applyDynamicRules(addRules) {
+  const dnr = browserAPI.declarativeNetRequest;
+  try {
+    await dnr.updateDynamicRules({ removeRuleIds: ALL_DNR_RULE_IDS, addRules });
+    return [];
+  } catch (error) {
+    if (addRules.length === 0) throw error;
+    console.warn('BlockNSFW: the browser refused the dynamic rules; looking for the one at fault', error);
+  }
+
+  const wanted = new Set(addRules.map(rule => rule.id));
+  await dnr.updateDynamicRules({ removeRuleIds: ALL_DNR_RULE_IDS.filter(id => !wanted.has(id)) });
+
+  const refused = [];
+  const place = async (rules) => {
+    const removeRuleIds = rules.map(rule => rule.id);
+    try {
+      await dnr.updateDynamicRules({ removeRuleIds, addRules: rules });
+    } catch (error) {
+      if (rules.length > 1) {
+        const half = Math.ceil(rules.length / 2);
+        await place(rules.slice(0, half));
+        await place(rules.slice(half));
+        return;
+      }
+      // An older rule under this id goes too. If even that fails the trouble
+      // is not this rule, and the caller reports it.
+      await dnr.updateDynamicRules({ removeRuleIds });
+      refused.push(rules[0].id);
+      console.error(`BlockNSFW: dynamic rule ${rules[0].id} was refused and left out`, error);
+    }
+  };
+  await place(addRules);
+  return refused;
+}
+
+// One at a time: a settings change during an update waits its turn, so a
+// batch being placed in parts can't mix with a newer one.
+let dnrUpdateQueue = Promise.resolve();
+function updateDnrRules() {
+  dnrUpdateQueue = dnrUpdateQueue.then(rebuildDnrRules);
+  return dnrUpdateQueue;
+}
+
+// Never rejects, so the queue above always moves on.
+async function rebuildDnrRules() {
   try {
     if (!browserAPI.declarativeNetRequest || typeof browserAPI.declarativeNetRequest.updateDynamicRules !== 'function') {
       console.warn('BlockNSFW: declarativeNetRequest API not available; skipping dynamic rules');
@@ -3969,12 +4029,9 @@ async function updateDnrRules() {
       addRules.push(...buildCustomImageBlockRules(imageBlockDomains));
     }
 
-    await browserAPI.declarativeNetRequest.updateDynamicRules({
-      removeRuleIds: ALL_DNR_RULE_IDS,
-      addRules
-    });
+    const refused = await applyDynamicRules(addRules);
 
-    console.log(`BlockNSFW: Dynamic rules updated (${addRules.length} active)`);
+    console.log(`BlockNSFW: Dynamic rules updated (${addRules.length - refused.length} active)`);
   } catch (error) {
     console.error('BlockNSFW: failed to update dynamic rules', error);
   }
