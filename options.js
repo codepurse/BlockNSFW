@@ -2998,14 +2998,93 @@ function designLocked(id) {
   const free = themes ? themes.DEFAULT_ID : 'classic';
   return designsGated() && designSupporter !== true && id !== free;
 }
+// Your own page, by address or as HTML, comes with Supporter in the same
+// builds. Whoever had one switched on before that keeps it as it is
+// (background.js settleOwnPageKept): switching it off stays free, but
+// changing it, or switching it on again, needs the plan. A plan that ends
+// switches off one made with it (endDesign in options-supporter.js and
+// popup.js); the address and the HTML stay saved for when it's back.
+const OWN_PAGE_KEPT_KEY = 'pblocker_own_page_kept';
+function ownPageLocked() {
+  return designsGated() && designSupporter !== true;
+}
 // shared/supporter.js loads after this file, so this listens once the page has.
 document.addEventListener('DOMContentLoaded', () => {
   if (!globalThis.Supporter) return;
   Supporter.onStatus((s) => {
     designSupporter = s.supporter === true;
-    getSettings().then(renderDesignPicker).catch(() => {});
+    getSettings().then((settings) => {
+      renderDesignPicker(settings);
+      renderOwnPageLock(settings);
+    }).catch(() => {});
   });
 });
+
+// Whether the blocked page is replaced by one of the user's own right now.
+function ownPageOn(settings) {
+  return (settings.blockedPageType === 'custom' && !!String(settings.customBlockedPageUrl || '').trim()) ||
+    (settings.blockedPageType === 'plain_html' && !!String(settings.plainBlockedPageHtml || '').trim());
+}
+
+// A switch that is on stays usable, so a page can always be switched off;
+// everything that would switch one on or change it waits for the plan.
+function renderOwnPageLock(settings) {
+  const locked = ownPageLocked();
+  const customOn = settings.blockedPageType === 'custom';
+  const plainOn = settings.blockedPageType === 'plain_html';
+  const custom = $('use-custom-blocked-page');
+  if (custom) custom.disabled = locked && !customOn;
+  const plain = $('use-plain-html-blocked-page');
+  if (plain) plain.disabled = locked && !plainOn;
+  const url = $('custom-blocked-page-url');
+  if (url) url.disabled = locked;
+  const file = $('plain-blocked-page-file');
+  if (file) file.disabled = locked;
+  document.querySelectorAll('[data-own-page-tag]').forEach((tag) => { tag.hidden = !locked; });
+  const upsell = $('own-page-upsell');
+  if (upsell) upsell.hidden = !locked || customOn || plainOn;
+  const kept = $('own-page-kept');
+  if (kept) kept.hidden = !locked || !(customOn || plainOn);
+}
+
+// Asked again here rather than trusting the switches, which may have been
+// drawn before Settings › Supporter answered, or enabled by hand.
+async function ownPageAllowed() {
+  if (!designsGated() || typeof Supporter === 'undefined') return true;
+  let s = { supporter: false };
+  try { s = await Supporter.status(browserAPI.storage.local); } catch (_) {}
+  designSupporter = s.supporter === true;
+  return designSupporter;
+}
+
+// Any change made in Settings ends the keep from before Supporter: what is
+// saved from now on was chosen with the plan (or switched off).
+function endOwnPageKeep() {
+  return browserAPI.storage.local.set({ [OWN_PAGE_KEPT_KEY]: false }).catch(() => {});
+}
+
+// Whether the page on now is one kept from before Supporter, here without
+// the plan: switching it off or removing it can't be undone without one.
+async function ownPageKeptHere() {
+  if (!ownPageLocked()) return false;
+  try {
+    const got = await browserAPI.storage.local.get(OWN_PAGE_KEPT_KEY);
+    return !!got && got[OWN_PAGE_KEPT_KEY] === true;
+  } catch (_) {
+    return false;
+  }
+}
+
+// So it says so first. Anyone else just switches it off.
+async function confirmOwnPageOff() {
+  if (!(await ownPageKeptHere())) return true;
+  return showConfirmModal({
+    title: 'Switch off your own page?',
+    description: 'It came free before your own page joined Supporter. Once it’s off, switching it on again comes with Supporter.',
+    confirmText: 'Switch it off',
+    destructive: true
+  });
+}
 
 function buildDesignPicker(picker) {
   const themes = globalThis.BlockedThemes;
@@ -3073,9 +3152,7 @@ function renderDesignPicker(settings) {
   const upsell = $('blocked-design-upsell');
   if (upsell) upsell.hidden = !anyLocked;
   // A custom URL or custom HTML replaces the built-in page, designs and all.
-  const overridden =
-    (settings.blockedPageType === 'custom' && !!String(settings.customBlockedPageUrl || '').trim()) ||
-    (settings.blockedPageType === 'plain_html' && !!String(settings.plainBlockedPageHtml || '').trim());
+  const overridden = ownPageOn(settings);
   picker.classList.toggle('is-overridden', overridden);
   const note = $('blocked-design-note');
   if (note) note.hidden = !overridden;
@@ -3380,6 +3457,7 @@ async function render() {
       : 'No HTML file yet.';
   }
   renderDesignPicker(settings);
+  renderOwnPageLock(settings);
   
   // Incognito status + link
   try {
@@ -5059,7 +5137,20 @@ async function init() {
     } else {
       customSection.style.display = 'none';
     }
-    
+
+    // Your own page comes with Supporter (ownPageLocked); switching it off
+    // doesn't, though a page kept from before asks first.
+    if (e.target.checked && !(await ownPageAllowed())) {
+      await render();
+      showToast('Your own page comes with Supporter.', 'info');
+      return;
+    }
+    if (!e.target.checked && !(await confirmOwnPageOff())) {
+      e.target.checked = true;
+      customSection.style.display = 'block';
+      return;
+    }
+
     // Auto-save settings when toggled
     const settings = await getSettings();
     // Sending blocked pages somewhere of your own choosing replaces the
@@ -5080,6 +5171,8 @@ async function init() {
     }
 
     await setSettings(settings);
+    await endOwnPageKeep();
+    renderOwnPageLock(settings);
     showToast('Blocked page updated.', 'success');
   });
 
@@ -5179,6 +5272,15 @@ async function init() {
     const customToggle = $('use-custom-blocked-page');
     const customSection = $('custom-blocked-page-section');
     const fileInput = $('plain-blocked-page-file');
+    // Your own page comes with Supporter (ownPageLocked). Decided without
+    // waiting, so a supporter's file picker still opens inside the toggle's
+    // user gesture; the upload asks Supporter again before it saves.
+    if (e.target.checked && ownPageLocked()) {
+      e.target.checked = false;
+      e.target.disabled = true;
+      showToast('Your own page comes with Supporter.', 'info');
+      return;
+    }
     if (e.target.checked) {
       plainSection.style.display = 'block';
       if (customToggle) customToggle.checked = false;
@@ -5189,6 +5291,12 @@ async function init() {
       if (!plainHtmlAvailable && fileInput) fileInput.click();
     } else {
       plainSection.style.display = 'none';
+    }
+
+    if (!e.target.checked && !(await confirmOwnPageOff())) {
+      e.target.checked = true;
+      plainSection.style.display = 'block';
+      return;
     }
 
     const settings = await getSettings();
@@ -5203,6 +5311,7 @@ async function init() {
       settings.blockedPageType = 'default';
       settings.customBlockedPageUrl = '';
       await setSettings(settings);
+      await endOwnPageKeep();
       return;
     }
 
@@ -5212,6 +5321,8 @@ async function init() {
     }
 
     await setSettings(settings);
+    await endOwnPageKeep();
+    renderOwnPageLock(settings);
     showToast('Blocked page updated.', 'success');
   });
 
@@ -5223,6 +5334,14 @@ async function init() {
       // Repointing where blocked pages land is the same weakening as turning
       // the custom page on, so it needs the same gate.
       if (nextUrl !== (settings.customBlockedPageUrl || '')) {
+        // Your own page comes with Supporter (ownPageLocked), and so does
+        // changing one kept from before.
+        if (!(await ownPageAllowed())) {
+          e.target.value = settings.customBlockedPageUrl || '';
+          renderOwnPageLock(settings);
+          showToast('Changing your own page comes with Supporter.', 'info');
+          return;
+        }
         const ok = await requirePINIfSet('change the custom blocked page URL');
         if (!ok) {
           e.target.value = settings.customBlockedPageUrl || '';
@@ -5231,6 +5350,7 @@ async function init() {
       }
       settings.customBlockedPageUrl = nextUrl;
       await setSettings(settings);
+      await endOwnPageKeep();
       showToast('Your page’s address is saved.', 'success');
     }
   });
@@ -5259,6 +5379,13 @@ async function init() {
       // picker synchronously to stay inside its user-gesture window, and an
       // await for the PIN would break that. Nothing is stored until this
       // passes, so the effect is the same.
+      // So is Supporter, which your own page comes with (ownPageLocked).
+      if (!(await ownPageAllowed())) {
+        input.value = '';
+        await render();
+        showToast('Your own page comes with Supporter.', 'info');
+        return;
+      }
       const uploadOk = await requirePINIfSet('replace the blocked page with your own HTML');
       if (!uploadOk) {
         input.value = '';
@@ -5277,6 +5404,8 @@ async function init() {
       settings.plainBlockedPageHtml = text;
       settings.customBlockedPageUrl = '';
       await setSettings(settings);
+      await endOwnPageKeep();
+      renderOwnPageLock(settings);
       plainHtmlAvailable = true;
       showToast('Your HTML page is saved.', 'success');
     } catch (_) {
@@ -5285,9 +5414,11 @@ async function init() {
   });
 
   $('clear-plain-html').addEventListener('click', async () => {
+    const kept = await ownPageKeptHere();
     const confirmed = await showConfirmModal({
       title: 'Remove your HTML page?',
-      description: 'The HTML you uploaded is deleted, and the blocked page goes back to the design chosen above.',
+      description: 'The HTML you uploaded is deleted, and the blocked page goes back to the design chosen above.' +
+        (kept ? ' Adding one again comes with Supporter.' : ''),
       confirmText: 'Remove HTML',
       destructive: true
     });
@@ -5300,6 +5431,7 @@ async function init() {
       settings.blockedPageType = 'default';
     }
     await setSettings(settings);
+    await endOwnPageKeep();
     await render();
     showToast('Your HTML page is removed.', 'success');
   });
@@ -5388,6 +5520,7 @@ async function init() {
     settings.plainBlockedPageHtml = '';
 
     await setSettings(settings);
+    await endOwnPageKeep();
     await render();
 
     showToast('The blocked page is back to Classic.', 'success');

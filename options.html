@@ -5262,12 +5262,16 @@
           <p class="field-hint" id="blocked-design-upsell" hidden>Classic is free. Calm, Verse, Motivation and Play come with <a class="link" href="#section-supporter" data-door="designs">Supporter</a>; preview any of them first.</p>
 
           <p class="meta design-divider">or use your own page</p>
+          <!-- options.js renderOwnPageLock: one line or the other, only in
+               builds that sell Supporter, and never to a supporter. -->
+          <p class="field-hint" id="own-page-upsell" hidden>Your own page, by address or as HTML, comes with <a class="link" href="#section-supporter" data-door="ownpage">Supporter</a>.</p>
+          <p class="field-hint" id="own-page-kept" hidden>Your own page stays as it is. Changing it, or turning it on again once it’s off, comes with <a class="link" href="#section-supporter" data-door="ownpage">Supporter</a>.</p>
 
-          <div class="rows rows-closed">
+          <div class="rows rows-closed" id="own-page-rows">
             <div class="row row-stack">
               <div class="row" style="padding: 0;">
                 <div class="row-text">
-                  <label class="row-label" for="use-custom-blocked-page">Your own page, by address</label>
+                  <label class="row-label" for="use-custom-blocked-page">Your own page, by address <span class="meta meta-brass row-tag" data-own-page-tag hidden>Supporter</span></label>
                   <p class="row-desc" id="use-custom-blocked-page-desc">Shows a page of yours instead of the blocked page.</p>
                   <span class="locked-note" data-lock="normal" data-lock-when="Turning it on" hidden></span>
                 </div>
@@ -5294,7 +5298,7 @@
             <div class="row row-stack">
               <div class="row" style="padding: 0;">
                 <div class="row-text">
-                  <label class="row-label" for="use-plain-html-blocked-page">Your own page, as HTML</label>
+                  <label class="row-label" for="use-plain-html-blocked-page">Your own page, as HTML <span class="meta meta-brass row-tag" data-own-page-tag hidden>Supporter</span></label>
                   <p class="row-desc" id="use-plain-html-blocked-page-desc">Shows an HTML file you upload instead of the blocked page.</p>
                   <span class="locked-note" data-lock="normal" data-lock-when="Uploading a file" hidden></span>
                 </div>
@@ -6410,6 +6414,7 @@ title/Example Domain/"></textarea>
                 <tr class="compare-extra"><th scope="row"><a href="hardest.html">When it&rsquo;s hardest</a><span class="compare-desc">Your hard moments by weekday and hour, and risk hours to match.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="month.html">Your month and your year</a><span class="compare-desc">A letter at the start of every month, and every day of the year on one calendar.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#blocked-design-picker">Four more blocked-page designs</a><span class="compare-desc">Calm, Verse, Motivation and Play: something to do while the urge passes.</span></th><td data-no></td><td data-yes></td></tr>
+                <tr class="compare-extra"><th scope="row"><a href="#own-page-rows">Your own blocked page</a><span class="compare-desc">A page of yours in its place, by its address or as an HTML file.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-photo">A photo for the hard moment</a><span class="compare-desc">Someone or something worth staying for, above your words on the blocked page.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-voice">A message in your own voice</a><span class="compare-desc">Recorded on a good day, or a sound you choose; it plays on the blocked page.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-proof">Proof it passes</a><span class="compare-desc">The wait becomes a dial of every urge you’ve waited out, at the minute it passed.</span></th><td data-no></td><td data-yes></td></tr>

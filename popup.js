@@ -833,13 +833,21 @@ function endLook() {
 }
 
 // So does a Supporter design for the blocked page, back to Classic, in builds
-// that sell the designs (options.js designLocked).
+// that sell the designs (options.js designLocked), and your own page is
+// switched off unless it was on before it came with Supporter
+// (options.js ownPageLocked; the same as endDesign in options-supporter.js).
 async function endDesign() {
   if (!self.SupporterExtras) return;
   try {
-    const { [SETTINGS_KEY]: settings } = await browserAPI.storage.local.get(SETTINGS_KEY);
-    if (!settings || !settings.blockedPageTheme || settings.blockedPageTheme === 'classic') return;
-    await browserAPI.storage.local.set({ [SETTINGS_KEY]: { ...settings, blockedPageTheme: 'classic' } });
+    const got = await browserAPI.storage.local.get([SETTINGS_KEY, 'pblocker_own_page_kept']);
+    const settings = got[SETTINGS_KEY];
+    if (!settings) return;
+    const next = { ...settings };
+    if (settings.blockedPageTheme && settings.blockedPageTheme !== 'classic') next.blockedPageTheme = 'classic';
+    const ownPage = settings.blockedPageType === 'custom' || settings.blockedPageType === 'plain_html';
+    if (ownPage && got.pblocker_own_page_kept === false) next.blockedPageType = 'default';
+    if (next.blockedPageTheme === settings.blockedPageTheme && next.blockedPageType === settings.blockedPageType) return;
+    await browserAPI.storage.local.set({ [SETTINGS_KEY]: next });
   } catch (_) {}
 }
 

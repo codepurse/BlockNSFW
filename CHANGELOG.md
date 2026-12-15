@@ -61,6 +61,24 @@ All notable project changes should be documented here going forward.
   with tabs waiting. Private windows close too and their tabs are never
   kept. No server.
 
+### Changed
+
+- **Your own blocked page comes with Supporter.** Settings › Blocked page ›
+  "Your own page, by address" and "Your own page, as HTML" are Supporter
+  extras now, in the store builds (the open-source build keeps them open,
+  as it does the designs). Without a plan both rows carry a Supporter tag:
+  their switches, the address box and the file picker are locked, and every
+  way to switch one on or change it (the two switches, a new address, an
+  upload) asks Supporter again before it saves. Anyone who already has their
+  own page switched on keeps it as it is: the first time 2.0.14 runs, the
+  background decides that once (`pblocker_own_page_kept`, true only for a
+  page already on). Switching it off or removing the HTML stays free and
+  asks first, since switching it on again then needs the plan. When a plan
+  ends, a page made with it is switched off, the same way a design goes
+  back to Classic; the address and the HTML stay saved for when a plan is
+  back. The rendering didn't change: the blocked page and content.js still
+  show whatever is saved.
+
 ### Fixed
 
 - **Chrome was refusing every dynamic network rule.** The Yandex Family-mode

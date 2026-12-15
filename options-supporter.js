@@ -235,14 +235,23 @@
   }
 
   // A blocked-page design other than Classic goes back to Classic when the
-  // plan behind it ends, in builds that sell the designs. Nothing else in
-  // the settings changes.
+  // plan behind it ends, in builds that sell the designs, and your own page
+  // (an address or HTML) is switched off, unless it was on before it came
+  // with Supporter (pblocker_own_page_kept true, or not yet decided:
+  // background.js settleOwnPageKept). The address and the HTML stay saved
+  // for when a plan is back. Nothing else in the settings changes.
   async function endDesign() {
     if (!self.SupporterExtras) return;
     try {
-      const { pblocker_settings: settings } = await browserAPI.storage.local.get('pblocker_settings');
-      if (!settings || !settings.blockedPageTheme || settings.blockedPageTheme === 'classic') return;
-      await browserAPI.storage.local.set({ pblocker_settings: { ...settings, blockedPageTheme: 'classic' } });
+      const got = await browserAPI.storage.local.get(['pblocker_settings', 'pblocker_own_page_kept']);
+      const settings = got.pblocker_settings;
+      if (!settings) return;
+      const next = { ...settings };
+      if (settings.blockedPageTheme && settings.blockedPageTheme !== 'classic') next.blockedPageTheme = 'classic';
+      const ownPage = settings.blockedPageType === 'custom' || settings.blockedPageType === 'plain_html';
+      if (ownPage && got.pblocker_own_page_kept === false) next.blockedPageType = 'default';
+      if (next.blockedPageTheme === settings.blockedPageTheme && next.blockedPageType === settings.blockedPageType) return;
+      await browserAPI.storage.local.set({ pblocker_settings: next });
     } catch (_) {}
   }
 

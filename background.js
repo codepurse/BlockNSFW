@@ -4060,6 +4060,22 @@ try {
   console.warn('BlockNSFW: could not widen session storage access', error);
 }
 
+// Your own blocked page, by address or as HTML, comes with Supporter from
+// 2.0.14. Whoever already had one switched on keeps it as it is: decided once,
+// the first time this runs, and never again. true = kept from before; false =
+// nothing to keep, or changed since in Settings (options.js endOwnPageKeep).
+// A plan that ends switches off only a page that isn't kept (endDesign in
+// popup.js and options-supporter.js).
+const OWN_PAGE_KEPT_KEY = 'pblocker_own_page_kept';
+async function settleOwnPageKept() {
+  const got = await browserAPI.storage.local.get([OWN_PAGE_KEPT_KEY, SETTINGS_KEY]);
+  if (typeof got[OWN_PAGE_KEPT_KEY] === 'boolean') return;
+  const s = got[SETTINGS_KEY] || {};
+  const on = (s.blockedPageType === 'custom' && String(s.customBlockedPageUrl || '').trim() !== '') ||
+    (s.blockedPageType === 'plain_html' && String(s.plainBlockedPageHtml || '').trim() !== '');
+  await browserAPI.storage.local.set({ [OWN_PAGE_KEPT_KEY]: on });
+}
+
 // Init. Firefox can run the background script and dispatch onInstalled at the
 // same time for a temporary/fresh install. Share one initialization promise so
 // the 4 MB blocklist is parsed and indexed once.
@@ -4069,6 +4085,8 @@ function initializeBackground() {
   if (backgroundInitializationPromise) return backgroundInitializationPromise;
   backgroundInitializationPromise = (async () => {
     await ensureSettingsDefaults();
+    await settleOwnPageKept()
+      .catch(e => console.warn('BlockNSFW: own blocked page keep not decided', e));
     await loadDefaultBlocklist();
     // Before the patterns are compiled, so hosts saved in the old one-array
     // form are not compiled into a regex each on the way past.

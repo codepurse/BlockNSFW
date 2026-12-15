@@ -546,10 +546,10 @@ test('a plan that ends sets the blocked page back to Classic, only where the des
   const path = require('node:path');
   for (const file of ['popup.js', 'options-supporter.js']) {
     const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-    const body = src.slice(src.indexOf('async function endDesign()'), src.indexOf('async function endDesign()') + 600);
+    const body = src.slice(src.indexOf('async function endDesign()'), src.indexOf('async function endDesign()') + 1200);
     assert.match(body, /if \(!self\.SupporterExtras\) return;/, `${file}: open-source build leaves the design alone`);
-    assert.match(body, /blockedPageTheme === 'classic'\) return;/, `${file}: Classic stays`);
-    assert.match(body, /blockedPageTheme: 'classic'/, `${file}: anything else goes back to Classic`);
+    assert.match(body, /blockedPageTheme !== 'classic'\) next\.blockedPageTheme = 'classic';/, `${file}: anything but Classic goes back to Classic`);
+    // What it does to your own page is run in own-page-supporter.test.js.
   }
 });
 
