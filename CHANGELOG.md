@@ -2,7 +2,7 @@
 
 All notable project changes should be documented here going forward.
 
-## [Unreleased]
+## [2.0.14] - 2026-12-15
 
 ### Added
 
@@ -78,16 +78,22 @@ All notable project changes should be documented here going forward.
   back to Classic; the address and the HTML stay saved for when a plan is
   back. The rendering didn't change: the blocked page and content.js still
   show whatever is saved.
+- **The 90, 180 and 365-day rewards say "a later version".** The popup and
+  the achievements page said "next version", and 2.0.14 doesn't bring them.
 
 ### Fixed
 
-- **Chrome was refusing every dynamic network rule.** The Yandex Family-mode
+- **Chrome and Edge were refusing every dynamic network rule.** The Yandex Family-mode
   rule (10012, added in 1.7.7) named its 20 domains twice, and the second
-  time, in the regex, took it past the 2KB Chrome allows a compiled regex.
-  Chrome takes a batch of rules whole or not at all, so none of them applied:
+  time, in the regex, took it past the 2KB Chromium allows a compiled regex.
+  Chromium takes a batch of rules whole or not at all, so none of them applied:
   not the SafeSearch rules for the other search engines, not the rules that
   let a whitelisted site's images and frames past the built-in blocklist, and
-  not the image block for your own blocked sites. The regex now leaves the
+  not the image block for your own blocked sites. For Google, Bing,
+  DuckDuckGo, Brave and Ecosia those rules are the only thing that turns
+  SafeSearch on, so a new install since 1.7.7 didn't have it there. Adult
+  sites were still blocked (the built-in list is a separate, static set),
+  and Firefox wasn't affected. The regex now leaves the
   domains to `requestDomains` and covers the same addresses. A rule the
   browser refuses can also no longer take the others with it: the update
   finds it, leaves only that one out, and keeps the rest in place meanwhile.

@@ -617,7 +617,7 @@ async function renderMilestoneLine() {
       $('milestone-desc').textContent = 'Your kept days reached them all. Open to see what each one gives you.';
     } else if (step) {
       $('milestone-lead').textContent = step.headline;
-      $('milestone-desc').textContent = step.later ? 'Its reward comes in the next version.' : (isSupporter ? `${step.free} ${step.supporter}` : step.free);
+      $('milestone-desc').textContent = step.later ? 'Its reward comes in a later version.' : (isSupporter ? `${step.free} ${step.supporter}` : step.free);
     } else {
       $('milestone-lead').textContent = M.title(m);
       $('milestone-desc').textContent = (r.x > 0 ? 'Not in a row. ' : '') +

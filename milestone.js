@@ -209,9 +209,9 @@
       what.appendChild(reward);
       const state = document.createElement('span');
       state.className = 'ms-ladder-state';
-      if (r) state.textContent = step.later ? 'Reached · reward next version' : M.shortDate(r.day);
+      if (r) state.textContent = step.later ? 'Reached · reward to come' : M.shortDate(r.day);
       else if (step.at === nextAt) state.textContent = `${(step.at - pic.n).toLocaleString('en-GB')} to go`;
-      else state.textContent = step.later ? 'Next version' : '';
+      else state.textContent = step.later ? 'Later version' : '';
       row.appendChild(n);
       row.appendChild(what);
       row.appendChild(state);
