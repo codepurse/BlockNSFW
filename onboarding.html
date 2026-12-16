@@ -70,6 +70,9 @@
     .step-body > * + * {
       margin-top: var(--space-5);
     }
+    #dns-filter-tag {
+      margin-bottom: var(--space-1);
+    }
     .row-text > label.row-label {
       cursor: pointer;
     }
@@ -1295,18 +1298,19 @@
     <section class="step" data-step="7" hidden>
       <div class="ask">
           <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">07</span> / <span class="step-of">07</span> · Network</p>
-          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden step-said">Step 7 of 7: </span>Block at the network level.</h1>
-          <p class="lede">Sites can be blocked before a page starts to load. Turn it on for this browser here, then for every app on your device.</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden step-said">Step 7 of 7: </span>Turn on DNS for the best results.</h1>
+          <p class="lede">New adult sites appear all the time, and no blocklist has every one. DNS can catch some of the ones ours misses.</p>
         <div class="step-body">
           <div class="rows rows-closed">
             <div class="row">
               <div class="row-text">
+                <p class="meta meta-brass" id="dns-filter-tag">Highly recommended</p>
                 <label class="row-label" for="dns-filter" id="dns-filter-label">DNS check in BlockNSFW</label>
-                <p class="row-desc" id="dns-filter-desc">Sites the blocklist hasn’t decided on get a second opinion from a family-safe resolver. Choose which one in Settings.</p>
+                <p class="row-desc" id="dns-filter-desc">When you open a site our blocklist doesn’t know, a free family-safe DNS service is asked whether it’s adult. It sees the site’s name, never the page. It’s Cloudflare’s, unless you pick another in Settings.</p>
               </div>
               <label class="switch">
                 <input class="switch-input" type="checkbox" role="switch" id="dns-filter"
-                       aria-labelledby="dns-filter-label" aria-describedby="dns-filter-desc" />
+                       aria-labelledby="dns-filter-label" aria-describedby="dns-filter-tag dns-filter-desc" />
                 <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
                 <span class="switch-state" aria-hidden="true"></span>
               </label>
@@ -1316,7 +1320,7 @@
       </div>
       <aside class="show band-pine" aria-label="Cover the rest of your device">
         <div class="pg">
-          <p class="meta">Outside this browser</p>
+          <p class="meta">Outside this browser · Also recommended</p>
           <h2 class="big rise">Cover the rest of your device.</h2>
           <p class="say rise" style="--at: 1">BlockNSFW only protects this browser. Set one of these in your computer’s or router’s network settings to filter every app, even if the extension is removed.</p>
           <div class="push"></div>

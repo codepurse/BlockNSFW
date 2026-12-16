@@ -73,7 +73,9 @@ All notable project changes should be documented here going forward.
   Reels; picking stories offers to hold Wattpad, AO3 and Inkitt, which have
   ordinary stories too and so aren't on the blocklist. Hard hours are Risk
   Hours, saved only as setup ends, and it says so if they'd start right away.
-  What pulls you in and who knows are not stored.
+  What pulls you in and who knows are not stored. The last step, the network,
+  recommends turning on the DNS check, and says why and what the DNS service
+  sees. The switch still starts off: turning it on is a choice.
 - **A women's path and a men's path.** Ten of the thirty days (1, 7, 12, 15,
   17, 18, 19, 22, 23 and 24), three Library reads, a line on a held page and
   one after a slip can be written only to women, or only to men. Days 1 and 7

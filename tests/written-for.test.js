@@ -369,3 +369,17 @@ test('setup says audio erotica sites are held, and the ones people know are', ()
   assert.equal(mixed.length, 3);
   for (const site of mixed) assert.ok(!list.has(site), `${site} stays a choice`);
 });
+
+// --- The DNS step ------------------------------------------------------------------------
+
+test('setup recommends DNS, says who is asked and what they see, and leaves it off until chosen', () => {
+  const html = read('onboarding.html');
+  const step = html.slice(html.indexOf('data-step="7"'), html.indexOf('id="done"'));
+  assert.match(step, /Turn on DNS for the best results\./);
+  assert.match(step, /Highly recommended/);
+  assert.match(step, /It sees the site’s name, never the page\. It’s Cloudflare’s, unless you pick another in Settings\./);
+  assert.match(step, /aria-describedby="dns-filter-tag dns-filter-desc"/);
+  const input = /<input[^>]*id="dns-filter"[^>]*>/.exec(step)[0];
+  assert.doesNotMatch(input, /checked/, 'the privacy policy says it starts off');
+  assert.match(read('background.js'), /dnsFilterEnabled: false,\r?\n\s*dnsProvider: 'cloudflare'/, 'Cloudflare is still the one asked first');
+});
