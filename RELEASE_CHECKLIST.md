@@ -112,6 +112,12 @@ Then:
       out in a store build; check that this is what you want, or write them
       in `shared/path-days.js` (days 1 to 7) or
       `extras-private/extras/path-days.js` (days 8 to 30) first
+- [ ] The women's and men's pages are drafts until someone they're written to
+      has read them: at least one woman reads every word written only to
+      women before they ship (`WOMEN` in `shared/path-own-days.js` and
+      `extras-private/extras/path-days.js`, reads 16 to 18 in
+      `shared/library-reads.js`, and the two lines in
+      `shared/written-for.js`)
 - [ ] The Library: the same holds for each read's `mine` lines in
       `shared/library-reads.js`; and check each book note and source there
       still says what the book or study says

@@ -2,14 +2,17 @@
 // The path page: one day as a letter (#day-N, or today's by default), a day
 // that comes with Supporter, or all thirty (#all). shared/path.js decides
 // which day is open; shared/path-days.js holds the words, and
-// extras/path-days.js adds days 8 to 30 in store builds.
+// extras/path-days.js adds days 8 to 30 in store builds. Ten of the thirty
+// have a version written only to women or only to men (shared/written-for.js,
+// shared/path-own-days.js); DAYS is the thirty as this person reads them.
 
 (function () {
   'use strict';
 
   const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
   const $ = (id) => document.getElementById(id);
-  const DAYS = PathDays.DAYS;
+  let who = 'everyone';
+  let DAYS = PathDays.DAYS;
   const WEEKS = PathDays.WEEKS;
 
   let state = Path.normalize(null);
@@ -23,8 +26,10 @@
   // `askStore` false: only the path changed, and the store isn't asked again.
   async function load(askStore = true) {
     try {
-      const store = await browserAPI.storage.local.get(Path.KEY);
+      const store = await browserAPI.storage.local.get([Path.KEY, WrittenFor.KEY]);
       state = Path.normalize(store[Path.KEY]);
+      who = WrittenFor.normalize(store[WrittenFor.KEY]);
+      DAYS = PathDays.days(who);
     } catch (_) {}
     if (askStore) {
       try {
@@ -61,6 +66,7 @@
 
   function show(view) {
     $('path').dataset.view = view;
+    document.querySelectorAll('.path-kind').forEach((node) => { node.textContent = WrittenFor.PATH_NAMES[who]; });
     $('day-view').hidden = view !== 'day';
     $('locked-view').hidden = view !== 'locked';
     $('all-view').hidden = view !== 'all';
@@ -217,6 +223,20 @@
       ? 'One short page a day from someone who has been where you are, and one small thing to do. Thank you for supporting it.'
       : 'One short page a day from someone who has been where you are, and one small thing to do. Days 1 to 7 are free. Days 8 to 30 come with Supporter.';
 
+    document.querySelectorAll('input[name="path-for"]').forEach((input) => { input.checked = input.value === who; });
+    $('path-for-note').textContent = who === 'everyone'
+      ? 'Ten of the thirty days can be written only to women, or only to men. What you’ve done and written stays either way.'
+      : `Ten of the thirty days are written only to ${who}, marked below. What you’ve done and written stays either way.`;
+
+    const key = $('path-own-key');
+    key.textContent = '';
+    key.hidden = who === 'everyone';
+    if (!key.hidden) {
+      const letter = el('span', 'meta path-day-own', who === 'women' ? 'W' : 'M');
+      letter.setAttribute('aria-hidden', 'true');
+      key.append(letter, `Written only to ${who}`);
+    }
+
     const box = $('weeks');
     box.textContent = '';
     WEEKS.forEach((w) => {
@@ -240,6 +260,12 @@
         const title = el(reachable ? 'a' : 'span', 'path-day-title', DAYS[n - 1].title);
         if (reachable) title.href = `#day-${n}`;
         li.appendChild(title);
+        if (DAYS[n - 1].own) {
+          const own = el('span', 'meta path-day-own', who === 'women' ? 'W' : 'M');
+          own.setAttribute('role', 'img');
+          own.setAttribute('aria-label', `Written only to ${who}`);
+          li.appendChild(own);
+        }
         li.appendChild(el('span', 'path-day-mark'));
         list.appendChild(li);
       }
@@ -265,7 +291,7 @@
       const available = Path.available(state, now);
       let n = r.n && r.n >= 1 && r.n <= Path.DAYS ? r.n : available;
       if (n > available) n = available;
-      if (Path.locked(n, supporter) || !PathDays.has(n)) {
+      if (Path.locked(n, supporter) || !PathDays.has(n, who)) {
         renderLocked(n);
       } else {
         const before = state.opened[n];
@@ -306,6 +332,12 @@
     render();
   }
 
+  async function writeTo(value) {
+    who = await WrittenFor.save(browserAPI.storage.local, value);
+    DAYS = PathDays.days(who);
+    render();
+  }
+
   async function startAgain() {
     state = Path.restart(state);
     await save();
@@ -321,12 +353,15 @@
       render().then(() => $('line-input').focus());
     });
     $('again').addEventListener('click', startAgain);
+    document.querySelectorAll('input[name="path-for"]').forEach((input) => {
+      input.addEventListener('change', () => { if (input.checked) writeTo(input.value); });
+    });
     $('one-link').addEventListener('click', () => {
       // Going to Settings counts as having started it; done stays a choice.
     });
     window.addEventListener('hashchange', render);
     browserAPI.storage.onChanged.addListener(async (changes, area) => {
-      if (area !== 'local' || !(changes[Path.KEY] || changes[Supporter.KEY])) return;
+      if (area !== 'local' || !(changes[Path.KEY] || changes[Supporter.KEY] || changes[WrittenFor.KEY])) return;
       if (document.activeElement === $('line-input')) return;
       await load(!!changes[Supporter.KEY]);
       render();

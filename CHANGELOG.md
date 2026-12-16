@@ -2,6 +2,40 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Added
+
+- **Setup asks four questions, and shows what each answer changes.** Who we
+  should write to, what pulls you in, when it's hardest, and whether anyone
+  knows; then turning it off, removing it and the network, as before. Beside
+  each question is the part of BlockNSFW it changes: day 1 of the path, what
+  happens with each kind of site, the day with the guarded hours on it, what
+  comes first, and the steps turning it off will take, in order. It ends with
+  the plan those answers made. Each is a full page in large type, set
+  straight onto the green half of the screen. Nothing on it moves by itself:
+  new words come up once, the days and the hours you pick fill in once, and
+  with reduced motion nothing moves at all. Picking social feeds offers to
+  hide Reels; picking stories offers to hold Wattpad, AO3 and Inkitt, which
+  have ordinary stories too and so aren't on the blocklist. Hard hours are
+  Risk Hours, saved only as setup ends, and it says so if they'd start right
+  away. What pulls you in and who knows are not stored.
+- **A women's path and a men's path.** Ten of the thirty days (1, 7, 12, 15,
+  17, 18, 19, 22, 23 and 24), three Library reads, a line on a held page and
+  one after a slip can be written only to women, or only to men. Days 1 and 7
+  are free like the rest of the first week; the other eight come with
+  Supporter (`extras/path-days.js`). Everyone stays the default. Change it on
+  the path's All 30 days page or in Settings › Customization › Who it's
+  written to. It changes words only: blocking never looks at it
+  (`shared/written-for.js`), it stays on the device, and it goes in the
+  backup. On a held page your own words, if you've written them, are shown
+  instead of the line.
+
+### Changed
+
+- **Five audio erotica sites are on the blocklist:** tryquinn.com,
+  femtasy.com, soundgasm.net, gwasi.com and erocast.me.
+
 ## [2.0.14] - 2026-12-15
 
 ### Added

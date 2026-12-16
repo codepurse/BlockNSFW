@@ -16,6 +16,7 @@
   const Boost = globalThis.Boost;
   const Pact = globalThis.Pact;
   const Gateways = globalThis.Gateways;
+  const WrittenFor = globalThis.WrittenFor;
   const $ = (id) => document.getElementById(id);
 
   // Toggle chips. With `single`, choosing one clears the others: a question
@@ -275,6 +276,14 @@
     chips($('starts'), Moments.SLIP_STARTS, true);
     chips($('helps'), Moments.SLIP_HELPS);
     fillHours($('slip-hour'));
+    // A line to whoever it's written to, if they chose (shared/written-for.js).
+    if (WrittenFor) {
+      WrittenFor.read(browserAPI.storage.local).then((who) => {
+        const line = WrittenFor.SLIP[who] || '';
+        $('slip-for').textContent = line;
+        $('slip-for').hidden = !line;
+      });
+    }
     $('slip-form').addEventListener('submit', record);
   }
 

@@ -1,5 +1,7 @@
 // shared/library-reads.js
-// The Library's words: fifteen short reads in five topics, and six books.
+// The Library's words: fifteen short reads in five topics, and six books,
+// plus three reads written only to women and three only to men (OWN), shown
+// as a topic of their own to someone who chose that (shared/written-for.js).
 // library.js draws the page and keeps which reads are done; nothing here
 // touches storage. Free for everyone, and it works offline.
 //
@@ -367,6 +369,137 @@
 
   // The words someone actually reads: the line under the title, the body,
   // the author's lines once written, and the thing to try.
+  // --- Written only to women, or only to men ---------------------------------
+  //
+  // Their `further` names the day as that person's path calls it
+  // (shared/path-own-days.js). No `story`: these aren't the author's own.
+  // Draft words. At least one woman reads the first three before a release
+  // (RELEASE_CHECKLIST.md).
+
+  var OWN_TOPICS = {
+    women: { id: 'women', name: 'Written for women', about: 'For the one most advice forgets.' },
+    men: { id: 'men', name: 'Written for men', about: 'For the one who usually handles it alone.' }
+  };
+
+  var SELF_REPORTED = 'Grubbs, Kraus and Perry, “Self-reported addiction to pornography in a nationally representative sample”, Journal of Behavioral Addictions (2019).';
+
+  var OWN = [
+    {
+      n: 16,
+      slug: 'if-youre-a-woman',
+      topic: 'women',
+      title: 'If you’re a woman',
+      dek: 'You’re not the only one, even though most advice is written for men.',
+      body: [
+        'Look for help with this and you’ll mostly find men talking to men. If you’re a woman, you can read for an hour and not see yourself once. It’s easy to conclude that you’re the only one.',
+        'You aren’t. In a US survey of about two thousand adults, around 3 in 100 women said they felt at least somewhat addicted to porn. For men it was around 11 in 100. So it’s less common among women, and still far from rare. Women have also been studied much less, so nobody has the full picture.',
+        'What it looks like can be different, too. For some women it’s videos. For others it’s stories, audio or chats, and because those aren’t what people mean when they say porn, it can take years to admit that one of them has become a problem. What it’s called doesn’t matter. What matters is whether you keep going back after deciding not to, and how you feel when it’s over.',
+        'Everything that helps men helps you: making it harder to reach, knowing your hard hours, having one person who knows. None of it was ever only for men. The one thing you may need more of is proof that you aren’t strange. This is some.',
+        'If it’s tangled up with something that was done to you, please bring in someone trained: a counsellor, a doctor, or a helpline for survivors. You don’t have to sort that out by yourself, and it was never your fault.'
+      ],
+      tryThis: 'Write down what it actually is for you: videos, stories, audio, chats. Naming it is how you block the right thing.',
+      further: [{ day: 1, title: 'You’re not the only woman here' }],
+      sources: [
+        SELF_REPORTED,
+        'Bőthe and colleagues, “Problematic pornography use across countries, genders, and sexual orientations”, Addiction (2024).'
+      ]
+    },
+    {
+      n: 17,
+      slug: 'the-double-standard',
+      topic: 'women',
+      title: 'The double standard',
+      dek: 'Why shame can weigh more on women, and how to put some of it down.',
+      body: [
+        'When a man says he watches too much porn, people tend to nod. When a woman says it, there’s often a pause first. That pause is the double standard, and many women have learned to hear it coming.',
+        'It comes in two versions, and they contradict each other. One says women don’t want sex much, so if you do, something is off. The other says a modern woman should be completely at ease with all of it, so if it’s hurting you, you must be uptight. Either way, you end up as the problem.',
+        'Neither one is about you. Wanting things is ordinary. Not liking what a habit is doing to your life is ordinary too. You can hold both at once, and you don’t have to explain yourself to anyone.',
+        'It matters because of what shame does. Shame makes people hide, hiding leaves them alone, and alone is where the habit grows. A rule that hands women more shame doesn’t protect anyone. It only makes this harder to stop.',
+        { heading: 'Putting some of it down' },
+        'You won’t argue yourself out of it in a day, but you can catch it. When the thought is “I don’t want to do this any more”, keep it, because it’s yours. When the thought is “what kind of woman does this”, somebody handed you that one. You’re allowed to hand it back.'
+      ],
+      tryThis: 'Next time you feel ashamed, ask: is this about what I did, or about what a woman is supposed to be? Keep only the first one.',
+      further: [{ day: 15, title: 'Shame with your name on it' }, { day: 23, title: 'Wanting is not the problem' }],
+      sources: []
+    },
+    {
+      n: 18,
+      slug: 'telling-a-partner-who-never-guessed',
+      topic: 'women',
+      title: 'Telling a partner who never guessed',
+      dek: 'What to say first when it’s the last thing they expect.',
+      body: [
+        'If you’re a woman, there’s a good chance your partner has never wondered about this. That makes the talk harder in one way, because there’s no hint to lean on, and easier in another. You get to be the one who says it, before anyone finds anything.',
+        'Pick a plain moment. Not in bed, not during an argument, not five minutes before someone has to leave. Side by side often works better than face to face: in the car, on a walk, doing the dishes.',
+        'Say the surprising part first, then the size of it, then what you’re doing. “This might not be what you expect from me. I’ve been struggling with porn for a while. I’ve started doing something about it, and I didn’t want to keep hiding it from you.” You can stop there. You don’t owe anyone a list.',
+        { lead: 'They might be hurt.', text: 'They may ask if they weren’t enough. Usually the honest answer is that it was never about them. Habits like this tend to run on stress, boredom and being alone, and many start long before the relationship did.' },
+        { lead: 'They might not know what to do.', text: 'Some people make a joke when they’re surprised. You can say: “I know it’s unexpected. I need you to take it seriously.”' },
+        'If you don’t feel safe with this person, or you think they’d use it against you, don’t tell them. Tell someone else first: a friend, a counsellor, a helpline. Telling is meant to make you less alone, not less safe.'
+      ],
+      tryThis: 'Write your first two sentences down. Then say them out loud once, to an empty room.',
+      links: [{ label: 'Telling someone you trust', read: 10 }],
+      further: [{ day: 7, title: 'Telling someone who may be surprised' }],
+      sources: []
+    },
+    {
+      n: 19,
+      slug: 'if-youre-a-man',
+      topic: 'men',
+      title: 'If you’re a man',
+      dek: 'Many men carry this quietly for years. You can stop doing that.',
+      body: [
+        'You may have heard one version of this: all men do it, it’s no big deal, stop worrying. And another: real men have discipline, so try harder. You may have swung between the two for years, sometimes in the same night.',
+        'Neither one helps. The first tells you it isn’t a problem when you already know that, for you, it is. The second turns it into a test of whether you’re man enough, so every slip feels like a failed exam, and nobody wants to talk about a failed exam.',
+        'In a US survey of about two thousand adults, around 11 in 100 men said they felt at least somewhat addicted to porn. Picture a room with thirty men in it. That’s three of them, and each one may think he’s the only one.',
+        'What works isn’t tougher. It’s duller and kinder. Put something in the way before the hard hour. Get some sleep. Know the two or three situations where it usually starts. Tell one person. None of that needs you to be made of iron, and that’s why it keeps working on the nights you aren’t.',
+        'If you’re low most days, or nothing feels good any more, tell a doctor. A lot of men leave that far too long. You don’t have to.'
+      ],
+      tryThis: 'Which line do you use on yourself most: “it’s no big deal” or “try harder”? Write down what you’d say to a younger brother instead.',
+      further: [{ day: 1, title: 'You don’t have to handle it alone' }],
+      sources: [SELF_REPORTED]
+    },
+    {
+      n: 20,
+      slug: 'when-you-cant-say-im-struggling',
+      topic: 'men',
+      title: 'When you can’t say “I’m struggling”',
+      dek: 'Other ways to say it that still count.',
+      body: [
+        'Some sentences are hard to get out. “I’m struggling” can feel like stepping off a ledge, especially if nobody in your family ever said it. So you don’t, and from the outside you look fine.',
+        'You’re not unusual. In one US survey, 41 in 100 women had got emotional support from a friend in the past week. For men it was 21 in 100. It’s hard to believe that men need it half as much.',
+        'You don’t have to use the big sentence. Smaller ones open the same door.',
+        { lead: '“Can I run something past you?”', text: 'It sounds like a work question, and it gets you ten minutes of someone’s attention.' },
+        { lead: '“I’ve been in my own head lately.”', text: 'True, vague, and most people will ask what’s up.' },
+        { lead: '“I’m trying to quit something. Can you check on me on Friday?”', text: 'You haven’t said what. They don’t need to know yet.' },
+        { lead: '“Are you around tonight?”', text: 'Sometimes you don’t need to talk about it at all. You only need not to be alone with it.' },
+        'Side by side is easier than face to face, and a message is easier than a call. Use whichever one you’ll actually do. The sentence doesn’t have to be good. It has to be sent.'
+      ],
+      tryThis: 'Pick one of the four and send it to someone today.',
+      links: [{ label: 'Telling someone you trust', read: 10 }],
+      further: [{ day: 17, title: 'Friends, but nobody who knows' }, { day: 19, title: '“I’m fine” and other walls' }],
+      sources: ['Survey Center on American Life, “The State of American Friendship: Change, Challenges, and Loss” (2021).']
+    },
+    {
+      n: 21,
+      slug: 'being-close-again',
+      topic: 'men',
+      title: 'Being close again',
+      dek: 'What can change with a partner when porn isn’t in the room.',
+      body: [
+        'If you have a partner, stopping changes more than what you do when you’re alone. It changes what happens between the two of you, and not always straight away, or in the order you’d expect.',
+        'Some men find they want their partner more. Some find they want nothing at all for a while, and panic. Some notice they’d been somewhere else in their head for years. Very little of this has been studied well, so be wary of anyone who promises you a number of days.',
+        'What tends to help is taking the pressure off. Agree that being close doesn’t have to lead to sex. A long hug, lying there talking, falling asleep with a hand on someone’s back. It can feel pointless at first. It’s how you learn to be there again.',
+        'Say what’s going on, in plain words. “I’m not losing interest in you. I’m getting used to being present.” Your partner can’t see inside your head, and silence tends to get filled with the worst explanation.',
+        'If there’s a physical problem that worries you, or one that lasts, see a doctor. It’s a routine conversation for them, and sometimes the cause is something else entirely, like blood pressure, medication or stress.',
+        'If you’re single, this still counts. You’re learning to be close without a screen in between, and that’s worth knowing before you meet someone.'
+      ],
+      tryThis: 'Be close tonight for ten minutes with no plan for where it goes. If you’re single, call someone you miss.',
+      links: [{ label: 'If your partner found out', read: 11 }],
+      further: [{ day: 23, title: 'Close, not just physical' }],
+      sources: []
+    }
+  ];
+
   function words(read) {
     var parts = [read.dek, read.tryThis].concat(read.mine || []);
     (read.body || []).forEach(function (p) {
@@ -380,28 +513,47 @@
     return Math.max(1, Math.ceil(words(read) / WORDS_PER_MINUTE));
   }
 
+  var ALL = READS.concat(OWN);
+
+  // Any read by its address, whoever it's written to: a link to one always
+  // opens, whatever is chosen.
   function bySlug(slug) {
-    for (var i = 0; i < READS.length; i++) if (READS[i].slug === slug) return READS[i];
+    for (var i = 0; i < ALL.length; i++) if (ALL[i].slug === slug) return ALL[i];
     return null;
   }
 
   function byN(n) {
-    return READS[n - 1] || null;
+    return ALL[n - 1] || null;
+  }
+
+  // The topics and reads as one person sees them: theirs first, if they
+  // chose who it writes to, then the fifteen.
+  function topicsFor(who) {
+    return OWN_TOPICS[who] ? [OWN_TOPICS[who]].concat(TOPICS) : TOPICS;
+  }
+
+  function readsFor(who) {
+    return OWN_TOPICS[who] ? OWN.filter(function (r) { return r.topic === who; }).concat(READS) : READS;
   }
 
   function topic(id) {
+    if (OWN_TOPICS[id]) return OWN_TOPICS[id];
     for (var i = 0; i < TOPICS.length; i++) if (TOPICS[i].id === id) return TOPICS[i];
     return null;
   }
 
   function inTopic(id) {
-    return READS.filter(function (r) { return r.topic === id; });
+    return ALL.filter(function (r) { return r.topic === id; });
   }
 
   var exported = {
     TOPICS: TOPICS,
     READS: READS,
     BOOKS: BOOKS,
+    OWN: OWN,
+    ALL: ALL,
+    topicsFor: topicsFor,
+    readsFor: readsFor,
     words: words,
     minutes: minutes,
     bySlug: bySlug,

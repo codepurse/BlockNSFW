@@ -93,6 +93,10 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   publication date of the newest published stories, a few short passages
   from them, and when they were fetched. These are other people's published
   stories, not anything about you
+- If you choose it, whether BlockNSFW's words are written to women or to men.
+  It changes ten days of the path, three Library reads and a line on two
+  pages, and is never sent anywhere. The other questions setup asks (what
+  pulls you in, and whether anyone knows) are not stored
 - Your progress on the path (which days you have read and finished), and the
   one-line answers you write there
 - Your evening check-ins (how you slept, your stress, time alone, mood and

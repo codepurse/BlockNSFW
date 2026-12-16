@@ -26,6 +26,13 @@
     .page-title {
       margin-top: var(--space-4);
     }
+    .lede.slip-for {
+      margin-top: var(--space-5);
+      font-family: var(--font-display);
+      font-size: 21px;
+      line-height: 1.45;
+      color: var(--color-ink);
+    }
     .lede {
       max-width: var(--measure);
       margin-top: var(--space-3);
@@ -184,6 +191,7 @@
       </a>
       <h1 class="title title-page page-title">After a slip</h1>
       <p class="lede">It happened. It’s one day, not the end of anything, and it doesn’t erase the days before it. A few questions, then one or two things that could make next time easier. Nothing here leaves this device.</p>
+      <p class="lede slip-for" id="slip-for" hidden></p>
     </header>
 
     <form class="page" id="slip-form" novalidate>
@@ -262,6 +270,7 @@
   </main>
 
   <script src="shared/moments.js"></script>
+  <script src="shared/written-for.js"></script>
   <script src="shared/boost.js"></script>
   <script src="shared/pact.js"></script>
   <script src="shared/gateways.js"></script>

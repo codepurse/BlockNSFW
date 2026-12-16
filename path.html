@@ -360,6 +360,29 @@
     .path-day-mark.is-today-mark {
       border: 2px solid var(--color-pine);
     }
+    .path-for {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-4);
+      margin-top: var(--space-6);
+    }
+    .path-for-label {
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .path-for-note {
+      flex: 1 0 100%;
+      font-size: 13px;
+      color: var(--color-ink-2);
+    }
+    /* A day written only to the person reading it: one letter, at the end
+       of its line, and what the letter means in the key below. */
+    .path-day-own {
+      flex: none;
+      color: var(--color-ink-2);
+      letter-spacing: 0;
+    }
     .path-legend {
       display: flex;
       flex-wrap: wrap;
@@ -446,10 +469,22 @@
       <p class="meta path-eyebrow"><span class="path-kind">The path</span></p>
       <h1 class="path-title" id="all-title" tabindex="-1">Thirty days, a few minutes each.</h1>
       <p class="path-lede" id="all-lede">One short page a day from someone who has been where you are, and one small thing to do. Days 1 to 7 are free. Days 8 to 30 come with Supporter.</p>
+      <!-- Who it's written to (shared/written-for.js): ten days change, and
+           nothing already done or written is lost. -->
+      <div class="path-for">
+        <span class="path-for-label" id="path-for-label">Written to</span>
+        <div class="segmented" id="path-for" role="radiogroup" aria-labelledby="path-for-label" aria-describedby="path-for-note">
+          <label class="segment"><input type="radio" class="segment-input" name="path-for" value="everyone" checked /><span class="segment-label">Everyone</span></label>
+          <label class="segment"><input type="radio" class="segment-input" name="path-for" value="women" /><span class="segment-label">Women</span></label>
+          <label class="segment"><input type="radio" class="segment-input" name="path-for" value="men" /><span class="segment-label">Men</span></label>
+        </div>
+        <p class="path-for-note" id="path-for-note" aria-live="polite"></p>
+      </div>
       <div class="path-weeks" id="weeks"></div>
       <p class="path-legend">
         <span><span class="path-day-mark is-done-mark" aria-hidden="true"></span>Done</span>
         <span><span class="path-day-mark is-today-mark" aria-hidden="true"></span>Today</span>
+        <span id="path-own-key" hidden></span>
         <span>A new page opens each morning. Missing a day is fine: it waits for you.</span>
       </p>
       <section class="path-book" id="all-book" aria-labelledby="all-book-head" hidden>
@@ -462,6 +497,8 @@
   <script src="shared/supporter.js"></script>
   <script src="shared/path.js"></script>
   <script src="shared/path-days.js"></script>
+  <script src="shared/written-for.js"></script>
+  <script src="shared/path-own-days.js"></script>
   <!-- Days 8 to 30: empty in the open-source build (extras/README.md). -->
   <script src="extras/path-days.js"></script>
   <script src="path-page.js"></script>

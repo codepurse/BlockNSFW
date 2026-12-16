@@ -109,7 +109,7 @@ function blocks(html, os) {
 
 for (const [page, script, region] of [
   ['options.html', 'options.js', /id="guard-group"[\s\S]*?id="storm-group"/],
-  ['onboarding.html', 'onboarding.js', /data-step="4"[\s\S]*?data-step="5"/]
+  ['onboarding.html', 'onboarding.js', /data-step="6"[\s\S]*?data-step="7"/]
 ]) {
   test(`${page}: Hard to remove has a Windows and an everywhere-else version`, () => {
     const html = read(page);

@@ -1,7 +1,9 @@
 // library.js
 // The Library page: the list of reads (topics, books, where to start) and
 // one read at a time (#read-<slug>). The words are in shared/library-reads.js;
-// this keeps only which reads are marked read, on this computer.
+// this keeps only which reads are marked read, on this computer. Someone who
+// chose who it writes to (shared/written-for.js) sees three more reads, as a
+// first topic of their own; everyone else sees the fifteen.
 
 (function () {
   'use strict';
@@ -12,9 +14,13 @@
   const $ = (id) => document.getElementById(id);
 
   const KEY = 'pblocker_library';   // { read: { n: ms } }
-  const TOTAL = L.READS.length;
+  const W = globalThis.WrittenFor;
+  const P = globalThis.PathDays;
   const TITLE = 'Library · BlockNSFW';
 
+  let who = 'everyone';
+  let reads = L.READS;
+  let topics = L.TOPICS;
   let state = { read: {} };
   // The author's own lines aren't all written yet. A development install
   // shows the brackets where they go; a store build leaves them out.
@@ -29,15 +35,16 @@
     Object.keys(src).forEach((k) => {
       const n = Number(k);
       const at = Number(src[k]);
-      if (Number.isInteger(n) && n >= 1 && n <= TOTAL && Number.isFinite(at) && at > 0) read[n] = at;
+      if (Number.isInteger(n) && n >= 1 && n <= L.ALL.length && Number.isFinite(at) && at > 0) read[n] = at;
     });
     return { read };
   }
 
   async function load() {
     try {
-      const store = await browserAPI.storage.local.get(KEY);
+      const store = await browserAPI.storage.local.get([KEY, W.KEY]);
       state = normalize(store[KEY]);
+      writeTo(store[W.KEY]);
     } catch (_) {
       state = { read: {} };
     }
@@ -48,12 +55,22 @@
     }
   }
 
+  function writeTo(value) {
+    who = W.normalize(value);
+    reads = L.readsFor(who);
+    topics = L.topicsFor(who);
+  }
+
   async function save() {
     try { await browserAPI.storage.local.set({ [KEY]: state }); } catch (_) {}
   }
 
   const isRead = (r) => !!state.read[r.n];
-  const readCount = () => Object.keys(state.read).length;
+  const readCount = () => reads.filter(isRead).length;
+  // Where a read stands in the list as this person sees it. One from the
+  // other list (a link, or a choice since changed) keeps its own number.
+  const placeOf = (r) => reads.indexOf(r) + 1 || r.n;
+  const followOf = (r) => reads[(reads.indexOf(r) + 1) % reads.length];
 
   // --- Helpers ---------------------------------------------------------------
 
@@ -79,11 +96,12 @@
 
   // The next read not yet read after this one, in order; else simply the next.
   function afterOf(r) {
-    for (let i = 1; i < TOTAL; i++) {
-      const x = L.byN((r.n - 1 + i) % TOTAL + 1);
+    const at = reads.indexOf(r);
+    for (let i = 1; i < reads.length; i++) {
+      const x = reads[(at + i) % reads.length];
       if (!isRead(x)) return x;
     }
-    return L.byN(r.n % TOTAL + 1);
+    return followOf(r);
   }
 
   function announce(text) {
@@ -100,7 +118,7 @@
 
   // A read not yet read, other than the one open, if there is one.
   function pickRandom(except) {
-    const others = L.READS.filter((r) => r !== except);
+    const others = reads.filter((r) => r !== except);
     const unread = others.filter((r) => !isRead(r));
     const pool = unread.length ? unread : others;
     return pool[Math.floor(Math.random() * pool.length)];
@@ -109,13 +127,13 @@
   // --- The list --------------------------------------------------------------
 
   function renderLead() {
-    const next = L.READS.find((r) => !isRead(r));
+    const next = reads.find((r) => !isRead(r));
     const open = $('lead-open');
     const random = $('lead-random');
     setArt($('lead-art'), next ? next.n : 'shelf');
     $('lead-facts').hidden = !next;
     if (!next) {
-      $('lead-eyebrow').textContent = `All ${TOTAL} read`;
+      $('lead-eyebrow').textContent = `All ${reads.length} read`;
       $('lead-title').textContent = 'Read one again';
       $('lead-dek').textContent = 'Any of them, in any order. Some land differently the second time.';
       open.hidden = true;
@@ -141,13 +159,13 @@
     const link = $('fact-after');
     link.href = hrefOf(after);
     link.textContent = after.title;
-    $('fact-after-time').textContent = `${pad(after.n)} · ${timeOf(after)}`;
+    $('fact-after-time').textContent = `${pad(placeOf(after))} · ${timeOf(after)}`;
   }
 
   function renderTopics() {
     const list = $('topic-list');
     list.textContent = '';
-    L.TOPICS.forEach((t, i) => {
+    topics.forEach((t, i) => {
       const li = el('li');
       const a = el('a', 'topic-link');
       a.href = `#topic-${t.id}`;
@@ -158,7 +176,7 @@
     const li = el('li');
     const a = el('a', 'topic-link');
     a.href = '#books';
-    a.append(el('span', 'meta index tnum', pad(L.TOPICS.length + 1)), el('span', 'topic-label', 'Books'), el('span', 'meta tnum', String(L.BOOKS.length)));
+    a.append(el('span', 'meta index tnum', pad(topics.length + 1)), el('span', 'topic-label', 'Books'), el('span', 'meta tnum', String(L.BOOKS.length)));
     li.appendChild(a);
     list.appendChild(li);
   }
@@ -167,16 +185,16 @@
     const count = readCount();
     const box = $('progress-count');
     box.textContent = `${count} `;
-    box.appendChild(el('span', '', `of ${TOTAL}`));
+    box.appendChild(el('span', '', `of ${reads.length}`));
     const marks = $('progress-marks');
     marks.textContent = '';
-    L.READS.forEach((r) => marks.appendChild(el('span', `progress-mark${isRead(r) ? ' is-read' : ''}`)));
+    reads.forEach((r) => marks.appendChild(el('span', `progress-mark${isRead(r) ? ' is-read' : ''}`)));
   }
 
   function renderReads() {
     const box = $('reads');
     box.textContent = '';
-    L.TOPICS.forEach((t, i) => {
+    topics.forEach((t, i) => {
       const section = el('section', 'topic');
       section.id = `topic-${t.id}`;
       section.setAttribute('aria-labelledby', `topic-${t.id}-head`);
@@ -227,7 +245,7 @@
     renderProgress();
     renderReads();
     renderBooks();
-    $('tags').textContent = `${TOTAL} reads · ${L.BOOKS.length} books · free · works offline`;
+    $('tags').textContent = `${reads.length} reads · ${L.BOOKS.length} books · free · works offline`;
   }
 
   // --- One read --------------------------------------------------------------
@@ -286,6 +304,12 @@
     btn.textContent = done ? 'Marked as read' : 'Mark as read';
   }
 
+  // The day as their path calls it, or as the read names it.
+  function dayTitle(f) {
+    const day = P ? P.days(who)[f.day - 1] : null;
+    return day ? day.title : f.title;
+  }
+
   function renderFurther(r) {
     const further = r.further || [];
     $('further').hidden = !further.length;
@@ -295,7 +319,7 @@
       const li = el('li');
       const a = el('a', 'further-link');
       a.href = `path.html#day-${f.day}`;
-      a.append(el('span', 'meta tnum', `Day ${pad(f.day)}`), el('span', 'further-title', `The path: ${f.title}`));
+      a.append(el('span', 'meta tnum', `Day ${pad(f.day)}`), el('span', 'further-title', `The path: ${dayTitle(f)}`));
       li.appendChild(a);
       list.appendChild(li);
     });
@@ -320,7 +344,7 @@
       const done = isRead(x);
       const st = x === r ? 'Now' : done ? 'Read' : timeOf(x);
       a.append(
-        el('span', 'meta index tnum', pad(x.n)),
+        el('span', 'meta index tnum', pad(placeOf(x))),
         el('span', 'aside-title', x.title),
         el('span', `meta tnum aside-state${x !== r && done ? ' is-read' : ''}`, st)
       );
@@ -332,7 +356,7 @@
   function renderRead(r) {
     const topic = L.topic(r.topic);
     $('read-back').href = `#topic-${r.topic}`;
-    $('read-count').textContent = `Read ${pad(r.n)} of ${TOTAL}`;
+    $('read-count').textContent = reads.includes(r) ? `Read ${pad(placeOf(r))} of ${reads.length}` : `One of three written only to ${r.topic}`;
     $('read-eyebrow').textContent = `${topic ? topic.name : ''} · ${timeOf(r)} read`;
     $('read-title').textContent = r.title;
     $('read-dek').textContent = r.dek;
@@ -342,7 +366,7 @@
     renderFurther(r);
     renderSources(r);
     renderAside(r);
-    const next = L.byN(r.n % TOTAL + 1);
+    const next = followOf(r);
     $('next-link').href = hrefOf(next);
     $('next-title').textContent = next.title;
     $('next-time').textContent = `${timeOf(next)} →`;
@@ -394,8 +418,13 @@
     window.addEventListener('hashchange', render);
     try {
       browserAPI.storage.onChanged.addListener((changes, area) => {
-        if (area !== 'local' || !changes[KEY]) return;
-        state = normalize(changes[KEY].newValue);
+        if (area !== 'local' || !(changes[KEY] || changes[W.KEY])) return;
+        if (changes[KEY]) state = normalize(changes[KEY].newValue);
+        if (changes[W.KEY]) {
+          writeTo(changes[W.KEY].newValue);
+          render();
+          return;
+        }
         const r = route();
         if (r.view === 'read') { renderMark(r.read); renderAside(r.read); } else { renderLead(); renderProgress(); renderReads(); }
       });

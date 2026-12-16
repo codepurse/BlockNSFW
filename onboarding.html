@@ -8,26 +8,52 @@
   <link rel="stylesheet" href="ui/tokens.css" />
   <link rel="stylesheet" href="ui/components.css" />
   <style>
-    /* First-run setup: five short screens and a last one, in one column on
-       paper. Each screen has one headline, a line or two on what it does, its
-       controls as hairline rows, and one primary action. */
+    /* First-run setup: seven short questions on paper, and beside each one, on
+       the pine, a full page of what the answer changes. What's on it is real:
+       the day's own words, the switches themselves, the times as they'll run.
+       The last screen is the plan those answers made. */
     body {
       min-height: 100vh;
-      padding: clamp(32px, 10vh, 112px) var(--space-4) var(--space-7);
+      margin: 0;
     }
-    .page {
+    .setup {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      min-height: 100vh;
+    }
+    /* Each step holds its question and its panel; the grid places the two. */
+    .step,
+    .done {
+      display: contents;
+    }
+    .step[hidden],
+    .done[hidden] {
+      display: none;
+    }
+    .setup-head,
+    .ask,
+    .wizard-foot {
+      grid-column: 1;
+      box-sizing: border-box;
       width: 100%;
-      max-width: 32rem;
-      margin: 0 auto;
+      max-width: 42rem;
+      margin-inline: auto;
+      padding-inline: clamp(var(--space-5), 5vw, 64px);
+    }
+    .setup-head {
+      grid-row: 1;
+      padding-top: 44px;
+    }
+    .ask {
+      grid-row: 2;
+      padding-top: var(--space-7);
+      padding-bottom: var(--space-6);
     }
     .wordmark {
       font-weight: 500;
       color: var(--color-ink);
     }
-    .wizard {
-      margin-top: var(--space-7);
-    }
-
     .step-meta {
       margin-bottom: var(--space-4);
     }
@@ -46,6 +72,446 @@
     }
     .row-text > label.row-label {
       cursor: pointer;
+    }
+    .title:focus {
+      outline: none;
+    }
+
+    /* An answer: a ruled box that turns pine when it's chosen. */
+    .picks {
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .picks-two {
+      grid-template-columns: repeat(auto-fit, minmax(max(13rem, 40%), 1fr));
+    }
+    .pick {
+      display: flex;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .pick-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .pick-box {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      width: 100%;
+      min-height: 72px;
+      padding: 13px var(--space-4);
+      border: 1px solid var(--color-rule-3);
+      border-radius: var(--radius-xs);
+    }
+    .pick:hover .pick-box {
+      border-color: var(--color-ink);
+    }
+    .pick-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    .pick-name {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .pick-mark {
+      visibility: hidden;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-pine);
+    }
+    .pick-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--color-ink-2);
+    }
+    .pick-input:checked + .pick-box {
+      border-color: var(--color-pine);
+      background: var(--color-pine-3);
+    }
+    .pick-input:checked + .pick-box .pick-mark {
+      visibility: visible;
+    }
+    .pick-input:focus-visible + .pick-box {
+      outline: var(--focus-width) solid var(--color-pine-2);
+      outline-offset: var(--focus-offset);
+    }
+
+    /* The switches behind question two, for someone who'd rather set them. */
+    .checks > summary {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) 0;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      list-style: none;
+    }
+    .checks > summary::-webkit-details-marker {
+      display: none;
+    }
+    .checks > summary .icon {
+      transition: transform var(--dur-state) var(--ease-out-quint);
+    }
+    .checks[open] > summary .icon {
+      transform: rotate(180deg);
+    }
+    .checks-body > * + * {
+      margin-top: var(--space-5);
+    }
+    .checks-body {
+      margin-top: var(--space-2);
+    }
+
+    /* What the answer changes: a page as tall as the window, set straight onto
+       the pine. Everything on it is sized from --u, a hundredth of the panel's
+       shorter side, so it fills a laptop and a wide monitor the same way.
+       Nothing moves by itself: words come up once when they change, squares
+       and hours fill once when they're picked, and then it's still. */
+    .show {
+      --u: min(0.5vw, 1vh);
+      --lit: #7fb8a4;
+      --body: #dcdccf;
+      grid-column: 2;
+      grid-row: 1 / -1;
+      position: sticky;
+      top: 0;
+      box-sizing: border-box;
+      height: 100vh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-band-rule) transparent;
+    }
+    .pg {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      padding: calc(var(--u) * 7);
+    }
+    .pg .meta {
+      font-size: clamp(11px, calc(var(--u) * 1.15), 20px);
+    }
+    .pg-top {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-5);
+    }
+    .pg-top > :last-child:not(:first-child) {
+      flex: none;
+      text-align: right;
+    }
+    .push {
+      flex: 1 1 auto;
+      min-height: calc(var(--u) * 2);
+    }
+    .big {
+      margin-top: calc(var(--u) * 5);
+      padding-bottom: 0.06em;
+      font-family: var(--font-display);
+      font-size: clamp(42px, calc(var(--u) * 10.6), 190px);
+      font-weight: 300;
+      line-height: 0.98;
+      letter-spacing: -0.032em;
+      text-wrap: balance;
+    }
+    /* One stretch of hours, or the two buttons that go: the whole width. */
+    .big.is-huge {
+      margin-left: -0.035em;
+      font-size: clamp(60px, calc(var(--u) * 20), 360px);
+      line-height: 0.9;
+      letter-spacing: -0.045em;
+    }
+    .big.is-huge .rise + .rise {
+      color: var(--color-on-band-2);
+    }
+    .say {
+      max-width: 31em;
+      margin-top: calc(var(--u) * 3.4);
+      font-family: var(--font-display);
+      font-size: clamp(17px, calc(var(--u) * 2.2), 40px);
+      line-height: 1.5;
+      color: var(--body);
+      text-wrap: pretty;
+    }
+    .say + .say {
+      margin-top: 0.9em;
+    }
+    .one {
+      padding-top: calc(var(--u) * 2.6);
+      border-top: 1px solid var(--color-band-rule);
+      font-family: var(--font-display);
+      font-size: clamp(18px, calc(var(--u) * 2.5), 46px);
+      line-height: 1.35;
+    }
+    .one .meta {
+      margin-bottom: 0.8em;
+      color: var(--color-band-signal);
+    }
+    .one .is-said {
+      font-style: italic;
+    }
+    .fine {
+      margin-top: calc(var(--u) * 2.4);
+      font-size: clamp(13px, calc(var(--u) * 1.5), 28px);
+      line-height: 1.5;
+      color: var(--color-on-band-2);
+    }
+    .rise {
+      display: block;
+      animation: rise 550ms var(--ease-out-quint) calc(var(--at, 0) * 60ms) backwards;
+    }
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(0.5em);
+      }
+    }
+
+    /* The thirty days. The ones written to you are filled. */
+    .days-said {
+      margin-top: calc(var(--u) * 3.6);
+    }
+    .day-squares {
+      display: grid;
+      grid-template-columns: repeat(30, minmax(0, 1fr));
+      gap: clamp(3px, calc(var(--u) * 0.6), 12px);
+      margin-top: calc(var(--u) * 1.6);
+    }
+    .day-squares i {
+      box-sizing: border-box;
+      aspect-ratio: 1;
+      border: 1px solid var(--color-on-band-2);
+      opacity: 0.5;
+      transition:
+        background-color 350ms calc(var(--at, 0) * 14ms),
+        border-color 350ms calc(var(--at, 0) * 14ms),
+        opacity 350ms calc(var(--at, 0) * 14ms);
+    }
+    .day-squares i.is-on {
+      border-color: var(--lit);
+      background: var(--lit);
+      opacity: 1;
+    }
+
+    /* Rows at the foot of a page: the kinds, the steps, the locks. */
+    .list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-family: var(--font-display);
+      font-size: clamp(17px, calc(var(--u) * 2.5), 46px);
+      line-height: 1.3;
+    }
+    .list > li {
+      padding: 0.6em 0;
+      border-top: 1px solid var(--color-band-rule);
+    }
+    .list .row-desc {
+      max-width: 46em;
+      margin-top: 0.35em;
+      font-family: var(--font-sans);
+      font-size: clamp(13px, calc(var(--u) * 1.5), 28px);
+      line-height: 1.5;
+    }
+
+    /* Question two: each kind, and what happens when you meet one. */
+    .kinds {
+      font-size: clamp(16px, calc(var(--u) * 2.3), 42px);
+    }
+    .kinds > .kind {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.4em var(--space-4);
+      padding: 0.5em 0;
+    }
+    .kind-name {
+      color: var(--color-on-band-2);
+    }
+    .kind-name,
+    .kind-state {
+      transition: color 350ms;
+    }
+    .kind.is-picked .kind-name {
+      color: var(--color-on-band);
+    }
+    .kind.is-picked .kind-state:not(.is-off) {
+      color: var(--lit);
+    }
+    .kind-extra {
+      flex: 1 0 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-5);
+      padding-bottom: 0.3em;
+    }
+    .kind-extra[hidden] {
+      display: none;
+    }
+    .kind-extra .row-label {
+      font-family: var(--font-sans);
+      font-size: clamp(14px, calc(var(--u) * 1.6), 30px);
+      cursor: pointer;
+    }
+    .kind-extra .row-desc {
+      margin-top: 0.1em;
+    }
+
+    /* Question three: noon to noon, so a late night reads as one stretch. */
+    .pg-day {
+      padding-bottom: 0;
+      overflow-x: hidden;
+    }
+    .day-strip,
+    .day-hours {
+      margin-inline: calc(var(--u) * -7);
+    }
+    .day-strip {
+      position: relative;
+      flex: none;
+      height: clamp(72px, calc(var(--u) * 17), 320px);
+      margin-top: var(--space-6);
+      border-top: 1px solid var(--color-band-rule);
+    }
+    .day-strip i {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--lit);
+      transform: scaleY(0);
+      transform-origin: bottom;
+      transition: transform 600ms var(--ease-out-quint);
+    }
+    .day-strip i.is-on {
+      transform: none;
+    }
+    .day-now {
+      position: absolute;
+      top: -10px;
+      bottom: 0;
+      width: 2px;
+      background: var(--color-band-signal);
+    }
+    .day-now > .meta {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      color: var(--color-band-signal);
+    }
+    .day-hours {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      flex: none;
+      font-family: var(--font-mono);
+      font-size: clamp(11px, calc(var(--u) * 1.2), 20px);
+      color: var(--color-on-band-2);
+    }
+    .day-hours > span {
+      padding: 0.9em 0 1.3em 0.8em;
+      border-left: 1px solid var(--color-band-rule);
+    }
+    .day-hours > :first-child {
+      padding-left: calc(var(--u) * 7);
+      border-left: 0;
+    }
+
+    /* Question five: what turning it off takes, in order. */
+    .takes {
+      counter-reset: takes;
+    }
+    .takes > li {
+      display: grid;
+      grid-template-columns: 1.8em minmax(0, 1fr);
+      align-items: baseline;
+      counter-increment: takes;
+    }
+    .takes > li::before {
+      content: counter(takes);
+      font-family: var(--font-mono);
+      font-size: max(11px, 0.56em);
+      color: var(--color-band-signal);
+    }
+    .takes-sentence {
+      padding-left: clamp(30.6px, calc(var(--u) * 4.5), 82.8px);
+      font-family: var(--font-display);
+      font-size: clamp(13px, calc(var(--u) * 1.75), 32px);
+      line-height: 1.5;
+      color: var(--color-on-band-2);
+      overflow-wrap: anywhere;
+    }
+
+    /* Question six: the two buttons it takes away, struck out once. */
+    .big .is-struck {
+      position: relative;
+      display: inline-block;
+      color: var(--color-on-band-2);
+      text-decoration: none;
+    }
+    .big .is-struck::after {
+      content: "";
+      position: absolute;
+      top: 0.53em;
+      right: -0.04em;
+      left: -0.02em;
+      height: max(2px, 0.03em);
+      background: var(--color-on-band);
+      transform-origin: left;
+      animation: strike 450ms var(--ease-out-quint) calc(var(--at, 0) * 120ms + 300ms) backwards;
+    }
+    @keyframes strike {
+      from {
+        transform: scaleX(0);
+      }
+    }
+
+    /* Resolver addresses: two IPv4 addresses that wrap between, never inside. */
+    .addresses > li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-5);
+    }
+    .dns-addr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1ch;
+      margin-top: 0.3em;
+      font-family: var(--font-mono);
+      font-size: clamp(14px, calc(var(--u) * 2), 36px);
+      line-height: 1.4;
+      color: var(--color-on-band);
+    }
+    .dns-addr > span {
+      white-space: nowrap;
+    }
+    .addresses .row-label {
+      font-family: var(--font-sans);
+      font-size: clamp(13px, calc(var(--u) * 1.5), 28px);
+      font-weight: 400;
+      color: var(--color-on-band-2);
+    }
+    .copy-btn {
+      flex: none;
+      min-width: 6em;
+      min-height: max(32px, calc(var(--u) * 3.9));
+      font-size: clamp(13px, calc(var(--u) * 1.5), 28px);
+    }
+    .fine .arrow-link {
+      white-space: nowrap;
     }
 
     /* A short line under a group: a caveat or a link out. */
@@ -69,31 +535,29 @@
       margin-top: var(--space-6);
     }
 
-    /* Resolver addresses: two IPv4 addresses that wrap between, never inside. */
-    .device-rows {
-      margin-top: var(--space-4);
+    .ask .pin-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      align-items: start;
+      gap: var(--space-2) var(--space-4);
+      max-width: none;
     }
-    .device .aside {
-      margin-top: var(--space-3);
+    .ask .pin-fields > * {
+      margin-top: 0;
     }
-    .dns-addr {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--color-ink);
-    }
-    .dns-addr > span {
-      white-space: nowrap;
-    }
-    .copy-btn {
-      min-width: 5.5rem;
+    .ask .pin-fields > .field-error {
+      grid-column: 1 / -1;
     }
 
     .wizard-foot {
+      grid-row: 3;
+      padding-bottom: 40px;
+    }
+    .foot-in {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: var(--space-3);
-      margin-top: var(--space-6);
       padding-top: var(--space-4);
       border-top: 1px solid var(--color-rule);
     }
@@ -105,56 +569,379 @@
       margin-left: auto;
     }
 
+    /* The plan. */
+    .plan {
+      margin: var(--space-6) 0 0;
+      border-top: 1px solid var(--color-rule);
+    }
+    .plan > div {
+      display: grid;
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      gap: var(--space-1) var(--space-4);
+      padding: 15px 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .plan dt {
+      padding-top: 5px;
+    }
+    .plan dd {
+      margin: 0;
+    }
+    .plan-value {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1.3;
+    }
+    .plan-note {
+      margin-top: 2px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .plan-foot {
+      margin-top: var(--space-4);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
     .done-actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-2);
       margin-top: var(--space-6);
     }
+
+    /* A wide monitor: the question grows with its page. */
+    @media (min-width: 110rem) and (min-height: 50rem) {
+      .setup-head,
+      .ask,
+      .wizard-foot {
+        max-width: 48rem;
+      }
+      .ask .title-page {
+        font-size: 38px;
+      }
+      .ask .lede {
+        font-size: 17px;
+        max-width: 38rem;
+      }
+      .pick-box {
+        min-height: 82px;
+        padding: 16px 20px;
+      }
+      .pick-name,
+      .ask .row-label {
+        font-size: 17px;
+      }
+      .pick-desc,
+      .ask .aside,
+      .ask .row-desc,
+      .ask .field-label,
+      .ask .field-hint,
+      .ask .segment-label,
+      .plan-note,
+      .plan-foot {
+        font-size: 15px;
+      }
+      .plan > div {
+        grid-template-columns: 9rem minmax(0, 1fr);
+        padding-block: 18px;
+      }
+      .plan-value {
+        font-size: 24px;
+      }
+      .step-body .btn,
+      .wizard-foot .btn:not(.btn-text),
+      .done-actions .btn:not(.btn-text) {
+        min-height: 42px;
+        padding-inline: 20px;
+        font-size: 15px;
+      }
+    }
+    @media (min-width: 140rem) and (min-height: 62rem) {
+      .setup-head,
+      .ask,
+      .wizard-foot {
+        max-width: 53rem;
+      }
+      .wordmark {
+        font-size: 17px;
+      }
+      .ask .meta {
+        font-size: 12.5px;
+      }
+      .ask .title-page {
+        font-size: 44px;
+      }
+      .ask .lede {
+        font-size: 19px;
+        max-width: 42rem;
+      }
+      .pick-box {
+        min-height: 94px;
+        padding: 18px 22px;
+      }
+      .pick-name,
+      .ask .row-label {
+        font-size: 19px;
+      }
+      .pick-mark {
+        font-size: 13px;
+      }
+      .pick-desc,
+      .ask .aside,
+      .ask .row-desc,
+      .ask .field-label,
+      .ask .field-hint,
+      .ask .segment-label,
+      .checks > summary,
+      .plan-note,
+      .plan-foot {
+        font-size: 16.5px;
+      }
+      .plan > div {
+        grid-template-columns: 11rem minmax(0, 1fr);
+      }
+      .plan-value {
+        font-size: 27px;
+      }
+      .step-body .btn,
+      .wizard-foot .btn:not(.btn-text),
+      .done-actions .btn:not(.btn-text) {
+        min-height: 46px;
+        padding-inline: 22px;
+        font-size: 16.5px;
+      }
+      .btn-text {
+        font-size: 15px;
+      }
+    }
+    /* A 4K screen at full size. */
+    @media (min-width: 190rem) and (min-height: 100rem) {
+      .setup-head,
+      .ask,
+      .wizard-foot {
+        max-width: 72rem;
+      }
+      .wordmark {
+        font-size: 23px;
+      }
+      .ask .meta {
+        font-size: 17px;
+      }
+      .ask .title-page {
+        font-size: 60px;
+      }
+      .ask .lede {
+        font-size: 26px;
+        max-width: 58rem;
+      }
+      .pick-box {
+        min-height: 128px;
+        padding: 25px 30px;
+      }
+      .pick-name,
+      .ask .row-label {
+        font-size: 26px;
+      }
+      .pick-mark {
+        font-size: 18px;
+      }
+      .pick-desc,
+      .ask .aside,
+      .ask .row-desc,
+      .ask .field-label,
+      .ask .field-hint,
+      .ask .segment-label,
+      .checks > summary,
+      .plan-note,
+      .plan-foot {
+        font-size: 22px;
+      }
+      .plan > div {
+        grid-template-columns: 15rem minmax(0, 1fr);
+      }
+      .plan-value {
+        font-size: 36px;
+      }
+      .step-body .btn,
+      .wizard-foot .btn:not(.btn-text),
+      .done-actions .btn:not(.btn-text) {
+        min-height: 60px;
+        padding-inline: 30px;
+        font-size: 22px;
+      }
+      .btn-text {
+        font-size: 20px;
+      }
+    }
+    /* A small laptop: the button stays on the first screen. */
+    @media (min-width: 58.01rem) and (max-height: 50rem) {
+      .setup-head {
+        padding-top: 30px;
+      }
+      .ask {
+        padding-top: var(--space-6);
+        padding-bottom: var(--space-5);
+      }
+      .wizard-foot {
+        padding-bottom: 26px;
+      }
+      .step-body {
+        margin-top: var(--space-5);
+      }
+      .step-body > * + * {
+        margin-top: var(--space-4);
+      }
+    }
+    /* One column: the page follows its question, as tall as its words. */
+    @media (max-width: 58rem) {
+      .setup {
+        display: block;
+      }
+      .show {
+        --u: 1vw;
+        position: static;
+        height: auto;
+      }
+      .push {
+        min-height: var(--space-6);
+      }
+      .setup-head,
+      .ask,
+      .wizard-foot {
+        max-width: 40rem;
+      }
+      .wizard-foot {
+        padding-top: var(--space-5);
+      }
+    }
+    @media (max-width: 34rem) {
+      .plan > div {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .checks > summary .icon,
+      .day-squares i,
+      .day-strip i,
+      .kind-name,
+      .kind-state {
+        transition: none;
+      }
+      .rise,
+      .big .is-struck::after {
+        animation: none;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="page">
-    <header>
+  <main class="setup" id="wizard">
+    <header class="setup-head">
       <p class="wordmark">BlockNSFW</p>
     </header>
 
-    <main class="wizard" id="wizard">
-      <!-- Step 1: Welcome -->
-      <section class="step" data-step="1">
-        <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">01</span> / 05 · Welcome</p>
-        <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 1 of 5: </span>Welcome to BlockNSFW.</h1>
-        <p class="lede">Take a minute to choose how BlockNSFW protects you. You can change any of it later in Settings.</p>
+    <!-- 1: who it writes to (shared/written-for.js). Words only. -->
+    <section class="step" data-step="1">
+      <div class="ask">
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">01</span> / 07 · Who it’s for</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 1 of 7: </span>Who should we write to?</h1>
+          <p class="lede">BlockNSFW is already on. A few questions make it yours, and you can change any of it later in Settings.</p>
+          <p class="lede">This one changes only the words: your thirty days, your Library, and what you read when a page is held. Blocking is the same for everyone.</p>
         <div class="step-body">
-          <ul class="rows rows-closed">
-            <li class="row">
-              <div class="row-text">
-                <span class="row-label">Runs on your device</span>
-                <p class="row-desc">Pages, images and text are checked in your browser. None of it is uploaded for filtering.</p>
-              </div>
-            </li>
-            <li class="row">
-              <div class="row-text">
-                <span class="row-label">Blocks adult sites as they load</span>
-                <p class="row-desc">A curated blocklist, plus keyword filtering in many languages.</p>
-              </div>
-            </li>
-            <li class="row">
-              <div class="row-text">
-                <span class="row-label">Optional on-device AI</span>
-                <p class="row-desc">Catches explicit images and pages the blocklist misses.</p>
-              </div>
-            </li>
-          </ul>
+          <fieldset class="picks" id="who-picks">
+            <legend class="visually-hidden">Who should we write to?</legend>
+            <label class="pick">
+              <input type="radio" class="pick-input" name="who" value="women" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Women</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Ten of your thirty days are written only to women, and so are three reads in your Library.</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="radio" class="pick-input" name="who" value="men" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Men</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Ten of your thirty days are written only to men, and so are three reads in your Library.</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="radio" class="pick-input" name="who" value="everyone" checked />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Everyone</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">No assumptions. The thirty days that are written to everybody.</span>
+              </span>
+            </label>
+          </fieldset>
+          <p class="aside">Kept on this device. We never see it. Days 1 to 7 are free, and days 8 to 30 come with Supporter.</p>
         </div>
-      </section>
+      </div>
+      <aside class="show band-pine" aria-label="The first page you’ll read">
+        <div class="pg" data-day-one></div>
+      </aside>
+    </section>
 
-      <!-- Step 2: AI protection -->
-      <section class="step" data-step="2" hidden>
-        <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">02</span> / 05 · What it checks</p>
-        <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 2 of 5: </span>Choose what BlockNSFW checks.</h1>
-        <p class="lede">The blocklist always runs. These decide what else is checked on the pages you visit. Keep them all on for the most protection.</p>
+    <!-- 2: what pulls you in. The answer isn't kept, only the switches it
+         turns on: AI image protection for pictures and feeds, Reels, and the
+         mixed story sites if they say so. -->
+    <section class="step" data-step="2" hidden>
+      <div class="ask">
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">02</span> / 07 · What pulls you in</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 2 of 7: </span>What pulls you in?</h1>
+          <p class="lede">Pick any that are true for you. Most are covered already. Picking one shows you how, and turns on anything it still needs.</p>
         <div class="step-body">
+          <fieldset class="picks picks-two" id="pull-picks">
+            <legend class="visually-hidden">What pulls you in?</legend>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="pull" value="videos" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Videos</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Adult sites, and the words on a page</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="pull" value="pictures" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Pictures</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Explicit ones, on the pages you open</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="pull" value="stories" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Erotic stories</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Story sites, and mixed ones if you want</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="pull" value="audio" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Audio</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Audio erotica sites</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="pull" value="chats" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">AI chats</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Adult chat and companion sites</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="pull" value="feeds" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Social feeds</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Pictures in your feed, and Reels</span>
+              </span>
+            </label>
+          </fieldset>
+
+          <details class="checks" id="checks">
+            <summary>Choose what it checks yourself
+              <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg>
+            </summary>
+            <div class="checks-body">
           <div class="rows rows-closed">
             <div class="row">
               <div class="row-text">
@@ -207,14 +994,185 @@
           </div>
 
           <p class="aside">AI runs on your device. No images or page text leave your browser.</p>
+            </div>
+          </details>
         </div>
-      </section>
+      </div>
+      <aside class="show band-pine" aria-label="What happens when you meet one">
+        <div class="pg">
+          <p class="meta pg-top"><span>What pulls you in</span><span id="kinds-count"></span></p>
+          <div>
+            <p class="big" id="kinds-title"></p>
+            <p class="say" id="kinds-how"></p>
+          </div>
+          <div class="push"></div>
+          <ul class="list kinds" id="kinds">
+            <li class="kind" data-kind="videos">
+              <span class="kind-name">Videos</span>
+              <span class="meta kind-state"></span>
+            </li>
+            <li class="kind" data-kind="pictures">
+              <span class="kind-name">Pictures</span>
+              <span class="meta kind-state"></span>
+            </li>
+            <li class="kind" data-kind="stories">
+              <span class="kind-name">Erotic stories</span>
+              <span class="meta kind-state"></span>
+              <div class="kind-extra" hidden>
+                <div class="row-text">
+                  <label class="row-label" for="mixed-stories" id="mixed-stories-label">Wattpad, AO3 and Inkitt too</label>
+                  <p class="row-desc" id="mixed-stories-desc">They have ordinary stories as well, so it’s up to you.</p>
+                </div>
+                <label class="switch">
+                  <input class="switch-input" type="checkbox" role="switch" id="mixed-stories"
+                         aria-labelledby="mixed-stories-label" aria-describedby="mixed-stories-desc" />
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                  <span class="switch-state" aria-hidden="true"></span>
+                </label>
+              </div>
+            </li>
+            <li class="kind" data-kind="audio">
+              <span class="kind-name">Audio</span>
+              <span class="meta kind-state"></span>
+            </li>
+            <li class="kind" data-kind="chats">
+              <span class="kind-name">AI chats</span>
+              <span class="meta kind-state"></span>
+            </li>
+            <li class="kind" data-kind="feeds">
+              <span class="kind-name">Social feeds</span>
+              <span class="meta kind-state"></span>
+              <div class="kind-extra" hidden>
+                <div class="row-text">
+                  <label class="row-label" for="hide-reels" id="hide-reels-label">Hide Reels</label>
+                  <p class="row-desc" id="hide-reels-desc">On Instagram and Facebook. The rest of each site stays.</p>
+                </div>
+                <label class="switch">
+                  <input class="switch-input" type="checkbox" role="switch" id="hide-reels"
+                         aria-labelledby="hide-reels-label" aria-describedby="hide-reels-desc" />
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                  <span class="switch-state" aria-hidden="true"></span>
+                </label>
+              </div>
+            </li>
+          </ul>
+          <p class="fine">What you pick isn’t saved, only the switches. They’re all in Settings.</p>
+        </div>
+      </aside>
+    </section>
 
-      <!-- Step 3: turning it off (shared/off-lock.js), and the PIN -->
-      <section class="step" data-step="3" hidden>
-        <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">03</span> / 05 · Turning it off</p>
-        <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 3 of 5: </span>Choose how turning it off works.</h1>
-        <p class="lede">BlockNSFW is meant to take a moment to switch off, so it can’t happen on an impulse. Choose how much. You can make it harder any time; making it easier later asks for your PIN.</p>
+    <!-- 3: Risk Hours (shared/boost.js). Saved when setup ends, so they can't
+         start, and hold everything in place, halfway through it. -->
+    <section class="step" data-step="3" hidden>
+      <div class="ask">
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">03</span> / 07 · Your hard hours</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 3 of 7: </span>When is it hardest?</h1>
+          <p class="lede">During these hours the filters get stricter, and nothing that loosens protection can change until they end.</p>
+        <div class="step-body">
+          <fieldset class="picks picks-two" id="hour-picks">
+            <legend class="visually-hidden">When is it hardest?</legend>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="hour" value="afternoon" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Afternoons</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc" data-hour-text="afternoon">3 PM to 6 PM</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="hour" value="evening" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Evenings</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc" data-hour-text="evening">6 PM to 10 PM</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="hour" value="late" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Late at night</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc" data-hour-text="late">10 PM to 2 AM</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="checkbox" class="pick-input" name="hour" value="early" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Early morning</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc" data-hour-text="early">5 AM to 8 AM</span>
+              </span>
+            </label>
+          </fieldset>
+          <p class="aside">They run every day. Settings can give them other times, up to four a day.</p>
+        </div>
+      </div>
+      <aside class="show band-pine" aria-label="Your day, and the hours that are guarded">
+        <div class="pg pg-day">
+          <p class="meta pg-top"><span>Your hard hours</span><span>Every day</span></p>
+          <div aria-live="polite">
+            <p class="big" id="hours-title"></p>
+            <p class="say" id="hours-what"></p>
+            <p class="say" id="hours-note"></p>
+          </div>
+          <div class="push"></div>
+          <div class="day-strip" id="day-strip" aria-hidden="true"></div>
+          <div class="day-hours" id="day-hours" aria-hidden="true"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 4: does anyone know? Not kept: it only chooses what the plan puts first. -->
+    <section class="step" data-step="4" hidden>
+      <div class="ask">
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">04</span> / 07 · One person</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 4 of 7: </span>Does anyone know?</h1>
+          <p class="lede">There’s no wrong answer. It only decides what we show you first, and it isn’t saved.</p>
+        <div class="step-body">
+          <fieldset class="picks" id="knows-picks">
+            <legend class="visually-hidden">Does anyone know?</legend>
+            <label class="pick">
+              <input type="radio" class="pick-input" name="knows" value="yes" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Someone knows</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Good. They can also be your witness, if you want one.</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="radio" class="pick-input" name="knows" value="no" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">Not yet</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">That’s okay. One short page will be waiting for you.</span>
+              </span>
+            </label>
+            <label class="pick">
+              <input type="radio" class="pick-input" name="knows" value="quiet" />
+              <span class="pick-box">
+                <span class="pick-top"><span class="pick-name">I’d rather not say</span><span class="pick-mark" aria-hidden="true">chosen</span></span>
+                <span class="pick-desc">Then we won’t bring it up.</span>
+              </span>
+            </label>
+          </fieldset>
+        </div>
+      </div>
+      <aside class="show band-pine" aria-label="What we’ll show you first">
+        <div class="pg">
+          <p class="meta pg-top"><span>What we’ll show you first</span><span id="first-kind"></span></p>
+          <div aria-live="polite">
+            <p class="big" id="first-title"></p>
+            <p class="say" id="first-text"></p>
+          </div>
+          <div class="push"></div>
+          <div class="one">
+            <p class="meta" id="first-label"></p>
+            <p id="first-line"></p>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 5: turning it off (shared/off-lock.js), and the PIN -->
+    <section class="step" data-step="5" hidden>
+      <div class="ask">
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">05</span> / 07 · Turning it off</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 5 of 7: </span>Choose how turning it off works.</h1>
+          <p class="lede">BlockNSFW is meant to take a moment to switch off, so it can’t happen on an impulse. Choose how much. You can make it harder any time; making it easier later asks for your PIN.</p>
         <div class="step-body">
           <div class="field">
             <span class="field-label" id="off-lock-label">How hard</span>
@@ -261,64 +1219,80 @@
 
           <p class="aside">A PIN is a speed bump, not a lock. Removing the extension clears it; the next step covers that.</p>
         </div>
-      </section>
+      </div>
+      <aside class="show band-pine" aria-label="What turning it off will take">
+        <div class="pg">
+          <p class="meta pg-top"><span>What turning it off will take</span><span id="takes-count"></span></p>
+          <div aria-live="polite">
+            <p class="big" id="takes-title"></p>
+            <p class="say" id="takes-note"></p>
+          </div>
+          <div class="push"></div>
+          <ol class="list takes" id="takes"></ol>
+          <p class="takes-sentence" id="takes-sentence"></p>
+        </div>
+      </aside>
+    </section>
 
-      <!-- Step 4: Hard to remove. Extension Guard runs only on Windows, so
-           data-os shows its download there and, on any other computer, the
-           locks that work there (shared/platform.js). -->
-      <section class="step" data-step="4" hidden>
-        <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">04</span> / 05 · Hard to remove</p>
-        <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 4 of 5: </span>Make BlockNSFW hard to remove.</h1>
+    <!-- 6: Hard to remove. Extension Guard runs only on Windows, so data-os
+         shows its download there and, on any other computer, the locks that
+         work there (shared/platform.js). -->
+    <section class="step" data-step="6" hidden>
+      <div class="ask">
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">06</span> / 07 · Hard to remove</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 6 of 7: </span>Make BlockNSFW hard to remove.</h1>
         <p class="lede" data-os="win">Anyone can remove or turn off this extension from the browser in two clicks. Extension Guard, a free app for Windows, closes that gap.</p>
         <p class="lede" data-os="other" hidden>Anyone can remove or turn off this extension from the browser in two clicks. Extension Guard, the app that closes that gap, runs only on Windows for now. Here’s what works on <span class="os-name">this computer</span>.</p>
         <div class="step-body">
-          <ul class="rows rows-closed" data-os="other" hidden>
-            <li class="row">
-              <div class="row-text">
-                <span class="row-label">Lock the extensions page</span>
-                <p class="row-desc">With a PIN set (step 3), Settings › Security can make the browser’s extensions page ask for it, so BlockNSFW can’t be turned off there without it.</p>
-              </div>
-            </li>
-            <li class="row">
-              <div class="row-text">
-                <span class="row-label">Lock it in by policy</span>
-                <p class="row-desc">If you look after this computer, the browser’s policy can install BlockNSFW for everyone, which greys out Remove and Turn off. It’s the lock Extension Guard sets on Windows.</p>
-              </div>
-            </li>
-          </ul>
-
+          <p data-os="win"><a class="btn btn-ghost" href="https://github.com/codepurse/extension-guard/releases/latest" target="_blank" rel="noopener noreferrer">Get Extension Guard</a></p>
+          <p class="aside" data-os="win">Free and open source, for Windows. It isn’t signed yet, so Windows may say it’s from an unknown publisher: choose More info, then Run anyway.</p>
           <p class="aside" data-os="other" hidden>BlockNSFW itself works the same on <span class="os-name">this computer</span>. Only Extension Guard is Windows-only.</p>
-
-          <ul class="rows rows-closed" data-os="win">
-            <li class="row">
-              <div class="row-text">
-                <span class="row-label">Remove and Turn off are greyed out</span>
-                <p class="row-desc">A companion app on your computer turns off the browser’s buttons for this extension.</p>
-              </div>
+        </div>
+      </div>
+      <aside class="show band-pine" aria-label="What makes it hard to remove">
+        <div class="pg">
+          <p class="meta" data-os="win">What Extension Guard adds</p>
+          <p class="meta" data-os="other" hidden>What works on <span class="os-name">this computer</span></p>
+          <p class="big is-huge" data-os="win" aria-hidden="true">
+            <span class="rise"><s class="is-struck">Remove</s></span>
+            <span class="rise" style="--at: 1"><s class="is-struck">Turn off</s></span>
+          </p>
+          <p class="big rise" data-os="other" hidden>Two locks that work here.</p>
+          <div class="push"></div>
+          <ul class="list" data-os="win">
+            <li>
+              <span>Remove and Turn off are greyed out</span>
+              <p class="row-desc">A companion app on your computer turns off the browser’s buttons for this extension.</p>
             </li>
-            <li class="row">
-              <div class="row-text">
-                <span class="row-label">Protection repairs itself</span>
-                <p class="row-desc">A background service re-applies protection if anything tampers with it.</p>
-              </div>
+            <li>
+              <span>Protection repairs itself</span>
+              <p class="row-desc">A background service re-applies protection if anything tampers with it.</p>
             </li>
-            <li class="row">
-              <div class="row-text">
-                <span class="row-label">Uninstalling needs a password</span>
-                <p class="row-desc">A parent or an accountability partner holds it, not you.</p>
-              </div>
+            <li>
+              <span>Uninstalling needs a password</span>
+              <p class="row-desc">A parent or an accountability partner holds it, not you.</p>
             </li>
           </ul>
-
-          <p class="aside" data-os="win"><a class="link" href="https://github.com/codepurse/extension-guard/releases/latest" target="_blank" rel="noopener noreferrer">Get Extension Guard</a>. Free and open source, for Windows. It isn’t signed yet, so Windows may say it’s from an unknown publisher: choose More info, then Run anyway.</p>
+          <ul class="list" data-os="other" hidden>
+            <li>
+              <span>Lock the extensions page</span>
+              <p class="row-desc">With a PIN set (step 5), Settings › Security can make the browser’s extensions page ask for it, so BlockNSFW can’t be turned off there without it.</p>
+            </li>
+            <li>
+              <span>Lock it in by policy</span>
+              <p class="row-desc">If you look after this computer, the browser’s policy can install BlockNSFW for everyone, which greys out Remove and Turn off. It’s the lock Extension Guard sets on Windows.</p>
+            </li>
+          </ul>
         </div>
-      </section>
+      </aside>
+    </section>
 
-      <!-- Step 5: DNS, inside the browser and outside it -->
-      <section class="step" data-step="5" hidden>
-        <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">05</span> / 05 · Network</p>
-        <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 5 of 5: </span>Block at the network level.</h1>
-        <p class="lede">Sites can be blocked before a page starts to load. Turn it on for this browser here, then for every app on your device.</p>
+    <!-- 7: DNS, inside the browser and outside it -->
+    <section class="step" data-step="7" hidden>
+      <div class="ask">
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">07</span> / 07 · Network</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 7 of 7: </span>Block at the network level.</h1>
+          <p class="lede">Sites can be blocked before a page starts to load. Turn it on for this browser here, then for every app on your device.</p>
         <div class="step-body">
           <div class="rows rows-closed">
             <div class="row">
@@ -334,68 +1308,82 @@
               </label>
             </div>
           </div>
-
-          <div class="device">
-            <h2 class="group-title">Cover the rest of your device</h2>
-            <p class="group-desc">BlockNSFW only protects this browser. Set one of these in your computer’s or router’s network settings to filter every app, even if the extension is removed.</p>
-
-            <ul class="rows rows-closed device-rows">
-              <li class="row">
-                <div class="row-text">
-                  <span class="row-label" id="dns-cleanbrowsing">CleanBrowsing Family</span>
-                  <p class="row-desc dns-addr tnum"><span>185.228.168.168</span><span aria-hidden="true"> · </span><span>185.228.169.168</span></p>
-                </div>
-                <button type="button" class="btn btn-ghost btn-sm copy-btn" aria-describedby="dns-cleanbrowsing"
-                        data-name="CleanBrowsing Family" data-copy="185.228.168.168, 185.228.169.168">Copy</button>
-              </li>
-              <li class="row">
-                <div class="row-text">
-                  <span class="row-label" id="dns-family">DNS for Family</span>
-                  <p class="row-desc dns-addr tnum"><span>94.130.180.225</span><span aria-hidden="true"> · </span><span>78.47.64.161</span></p>
-                </div>
-                <button type="button" class="btn btn-ghost btn-sm copy-btn" aria-describedby="dns-family"
-                        data-name="DNS for Family" data-copy="94.130.180.225, 78.47.64.161">Copy</button>
-              </li>
-            </ul>
-
-            <p class="aside">
-              Both are free and need no account.
-              <a class="arrow-link" id="dns-link" href="https://cleanbrowsing.org/guides/" target="_blank" rel="noopener noreferrer">
-                How to set this up
-                <svg class="icon icon-14 icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg>
-              </a>
-            </p>
-          </div>
         </div>
-      </section>
+      </div>
+      <aside class="show band-pine" aria-label="Cover the rest of your device">
+        <div class="pg">
+          <p class="meta">Outside this browser</p>
+          <h2 class="big rise">Cover the rest of your device.</h2>
+          <p class="say rise" style="--at: 1">BlockNSFW only protects this browser. Set one of these in your computer’s or router’s network settings to filter every app, even if the extension is removed.</p>
+          <div class="push"></div>
+          <ul class="list addresses">
+            <li>
+              <div class="row-text">
+                <span class="row-label" id="dns-cleanbrowsing">CleanBrowsing Family</span>
+                <p class="dns-addr tnum"><span>185.228.168.168</span><span aria-hidden="true">·</span><span>185.228.169.168</span></p>
+              </div>
+              <button type="button" class="btn btn-ghost copy-btn" aria-describedby="dns-cleanbrowsing"
+                      data-name="CleanBrowsing Family" data-copy="185.228.168.168, 185.228.169.168">Copy</button>
+            </li>
+            <li>
+              <div class="row-text">
+                <span class="row-label" id="dns-family">DNS for Family</span>
+                <p class="dns-addr tnum"><span>94.130.180.225</span><span aria-hidden="true">·</span><span>78.47.64.161</span></p>
+              </div>
+              <button type="button" class="btn btn-ghost copy-btn" aria-describedby="dns-family"
+                      data-name="DNS for Family" data-copy="94.130.180.225, 78.47.64.161">Copy</button>
+            </li>
+          </ul>
+          <p class="fine">
+            Both are free and need no account.
+            <a class="arrow-link" id="dns-link" href="https://cleanbrowsing.org/guides/" target="_blank" rel="noopener noreferrer">
+              How to set this up
+              <svg class="icon icon-14 icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg>
+            </a>
+          </p>
+        </div>
+      </aside>
+    </section>
 
-      <!-- Done -->
-      <section class="done" id="done" hidden>
-        <p class="meta step-meta meta-pine">Setup complete</p>
-        <h1 class="title title-page" tabindex="-1">You’re protected.</h1>
-        <p class="lede" id="done-summary">Your settings are saved.</p>
-        <p class="lede">You can change any of this in Settings.</p>
+    <!-- The plan -->
+    <section class="done" id="done" hidden>
+      <div class="ask">
+          <p class="meta step-meta meta-pine">Setup complete</p>
+          <h1 class="title title-page" tabindex="-1">Here’s your plan.</h1>
+          <dl class="plan" id="plan"></dl>
+          <p class="plan-foot">Days 1 to 7 are free. Days 8 to 30 come with Supporter. Blocking is the same either way.</p>
         <div class="done-actions">
-          <button type="button" class="btn btn-primary" id="done-close">Done</button>
+          <a class="btn btn-primary" id="done-path" href="path.html">Start day 1</a>
           <button type="button" class="btn btn-ghost" id="done-settings">Open Settings</button>
+          <button type="button" class="btn btn-text" id="done-close">Not now</button>
         </div>
-      </section>
+      </div>
+      <aside class="show band-pine" aria-label="The first page you’ll read">
+        <div class="pg" data-day-one></div>
+      </aside>
+    </section>
 
-      <p class="visually-hidden" id="announce" role="status" aria-live="polite"></p>
+    <p class="visually-hidden" id="announce" role="status" aria-live="polite"></p>
 
-      <div class="wizard-foot" id="foot">
+    <div class="wizard-foot" id="foot">
+      <div class="foot-in">
         <button type="button" class="btn btn-ghost" id="back" hidden>Back</button>
         <div class="foot-end">
           <button type="button" class="btn btn-text" id="skip" hidden>Skip for now</button>
-          <button type="button" class="btn btn-primary" id="next">Start setup</button>
+          <button type="button" class="btn btn-primary" id="next">Continue</button>
         </div>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <script src="shared/pin-hash.js"></script>
   <script src="shared/off-lock.js"></script>
   <script src="shared/platform.js"></script>
+  <script src="shared/boost.js"></script>
+  <script src="shared/written-for.js"></script>
+  <script src="shared/path-days.js"></script>
+  <script src="shared/path-own-days.js"></script>
+  <script src="shared/library-reads.js"></script>
   <script src="onboarding.js"></script>
 </body>
 </html>

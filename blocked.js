@@ -783,6 +783,8 @@ async function renderMoment() {
   if (Moments.HELPS_KEY) keys.push(Moments.HELPS_KEY, Moments.WAITS_KEY);
   if (Moments.PERSON_KEY) keys.push(Moments.PERSON_KEY);
   if (Boost) keys.push(Boost.STATE_KEY);
+  const For = globalThis.WrittenFor;
+  if (For) keys.push(For.KEY);
   const store = await browserAPI.storage.local.get(keys);
   const words = Moments.normalizeWords(store[Moments.WORDS_KEY]);
 
@@ -829,6 +831,8 @@ async function renderMoment() {
   }
   const hasWords = Moments.hasWords(words);
   document.getElementById('moment-words').hidden = !hasWords;
+  // Their own words speak first, and alone.
+  show('moment-for', For && !hasWords ? For.HELD[For.normalize(store[For.KEY])] : '');
 
   const add = document.getElementById('moment-add');
   if (add) {

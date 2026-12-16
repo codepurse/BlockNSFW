@@ -30,6 +30,7 @@ const Weekly = self.Weekly || null;
 // this whole file from running.
 const Path = self.Path || null;
 const PathDays = self.PathDays || null;
+const WrittenFor = self.WrittenFor || null;
 const Checkin = self.Checkin || null;
 const Ledger = self.Ledger || null;
 let isSupporter = false;
@@ -868,8 +869,9 @@ async function renderPathRow() {
   const sub = $('path-sub');
   if (!sub || !Path || !PathDays) return;
   try {
-    const store = await browserAPI.storage.local.get(Path.KEY);
-    const s = Path.summary(store[Path.KEY], Date.now(), isSupporter, PathDays.DAYS);
+    const store = await browserAPI.storage.local.get(WrittenFor ? [Path.KEY, WrittenFor.KEY] : Path.KEY);
+    const days = WrittenFor ? PathDays.days(WrittenFor.normalize(store[WrittenFor.KEY])) : PathDays.DAYS;
+    const s = Path.summary(store[Path.KEY], Date.now(), isSupporter, days);
     sub.textContent = s.finished ? 'All thirty read. Start again any time.' : `Day ${s.day} · ${s.title}`;
     $('path-tag').hidden = !s.locked;
   } catch (_) {}

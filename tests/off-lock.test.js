@@ -168,12 +168,12 @@ test('in Settings, making it easier asks; making it harder does not', () => {
 
 test('setup asks, with Strict and the full sentence chosen to start', () => {
   const html = read('onboarding.html');
-  const step3 = html.slice(html.indexOf('data-step="3"'), html.indexOf('data-step="4"'));
-  assert.match(step3, /Choose how turning it off works\./);
-  assert.match(step3, /name="off-lock" value="strict" checked/);
-  assert.match(step3, /name="off-sentence" value="full" checked/);
-  assert.match(step3, /id="off-own"/);
-  assert.match(step3, /id="pin"/, 'the PIN is still asked here');
+  const step5 = html.slice(html.indexOf('data-step="5"'), html.indexOf('data-step="6"'));
+  assert.match(step5, /Choose how turning it off works\./);
+  assert.match(step5, /name="off-lock" value="strict" checked/);
+  assert.match(step5, /name="off-sentence" value="full" checked/);
+  assert.match(step5, /id="off-own"/);
+  assert.match(step5, /id="pin"/, 'the PIN is still asked here');
   assert.ok(html.indexOf('src="shared/off-lock.js"') < html.indexOf('src="onboarding.js"'));
 
   const js = read('onboarding.js');

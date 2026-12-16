@@ -232,6 +232,11 @@
       font-size: 24px;
       line-height: 1.35;
     }
+    html:not([data-theme]) .moment-for {
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.4;
+    }
     html:not([data-theme]) .moment-note {
       font-family: var(--font-display);
       font-style: italic;
@@ -439,6 +444,13 @@
       line-height: 1.55;
       color: var(--color-ink-2);
       white-space: pre-line;
+    }
+    .moment-for {
+      margin-bottom: var(--space-4);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--color-ink);
+      text-wrap: pretty;
     }
     .moment-person {
       font-size: 15px;
@@ -859,6 +871,9 @@
           <button type="button" class="btn-text" data-voice-play>Hear yourself</button>
           <span class="moment-voice-time tnum" data-voice-time></span>
         </p>
+        <!-- A line written to women, or to men, for someone who chose that
+             (shared/written-for.js) and hasn't written words of their own. -->
+        <p class="moment-for" id="moment-for" hidden></p>
         <div class="moment-words" id="moment-words" hidden>
           <p class="meta meta-brass moment-label">For this moment, in your words</p>
           <p class="moment-plan" id="moment-plan" hidden></p>
@@ -1003,6 +1018,7 @@
 
   <script src="blocked-themes.js"></script>
   <script src="shared/moments.js"></script>
+  <script src="shared/written-for.js"></script>
   <script src="shared/sound-store.js"></script>
   <script src="shared/moment-voice.js"></script>
   <script src="shared/boost.js"></script>

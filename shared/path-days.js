@@ -7,6 +7,10 @@
 // and extras/path-days.js (in store builds, not in this repository; see
 // extras/README.md) adds the rest of each one with add().
 //
+// Ten of the thirty have a version written only to women and one written only
+// to men (shared/path-own-days.js, added here with addOwn()). days(who) is
+// the thirty as one person reads them; DAYS is the thirty as everyone does.
+//
 // Each day: a title, a few short paragraphs, a `story` prompt where the
 // author's own lines go, and today's one thing. `one.kind` is 'do' (Mark it
 // done), 'line' (write one line, kept in the book shown on day 30) or 'link'
@@ -158,13 +162,49 @@
     });
   }
 
-  // Whether day n's words are here to read.
-  function has(n) {
-    var day = DAYS[n - 1];
+  function whole(day) {
     return !!(day && Array.isArray(day.body) && day.body.length);
   }
 
-  var exported = { WEEKS: WEEKS, DAYS: DAYS, SIGNATURE: SIGNATURE, add: add, has: has };
+  // The days written only to women, or only to men: { women: { n: day } }.
+  var OWN = { women: {}, men: {} };
+
+  // Adds own days. One that has only its title so far gets the rest, as add()
+  // does, so the titles ship here and the words behind Supporter don't.
+  function addOwn(who, more) {
+    var mine = OWN[who];
+    if (!mine) return;
+    (Array.isArray(more) ? more : []).forEach(function (d) {
+      if (!d || !DAYS[d.n - 1]) return;
+      var day = mine[d.n];
+      if (!day) {
+        mine[d.n] = Object.assign({ own: true }, d);
+      } else if (!whole(day) && whole(d)) {
+        Object.keys(d).forEach(function (k) {
+          if (k !== 'n' && k !== 'title') day[k] = d[k];
+        });
+      }
+    });
+  }
+
+  // The thirty days as `who` reads them ('women', 'men', or anyone else).
+  // If an own day's words aren't here but the shared day's are, the shared
+  // day stands, so nobody meets an empty page.
+  function days(who) {
+    var mine = OWN[who];
+    if (!mine) return DAYS;
+    return DAYS.map(function (day) {
+      var own = mine[day.n];
+      return own && (whole(own) || !whole(day)) ? own : day;
+    });
+  }
+
+  // Whether day n's words are here to read, for `who` if given.
+  function has(n, who) {
+    return whole(days(who)[n - 1]);
+  }
+
+  var exported = { WEEKS: WEEKS, DAYS: DAYS, SIGNATURE: SIGNATURE, add: add, has: has, addOwn: addOwn, days: days };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exported;
   } else if (root) {

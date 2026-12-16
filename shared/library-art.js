@@ -1,6 +1,6 @@
 // shared/library-art.js
-// The Library's drawings: one small picture for each of the fifteen reads,
-// and the shelf for when every read is done. Flat shapes on a 240 x 160
+// The Library's drawings: one small picture for each of the fifteen reads
+// and the six written only to women or to men, and the shelf for when every read is done. Flat shapes on a 240 x 160
 // grid, so the same drawing works as a list thumbnail, at the top of a read,
 // and large in the page's band.
 //
@@ -60,6 +60,23 @@
       else if (k < 22) shapes.push(['rect', 'f-deep', { x: x, y: y, width: 12, height: 12, rx: 2 }]);
       else shapes.push(['rect', 'o s-sage', { x: x + 1, y: y + 1, width: 10, height: 10, rx: 1.5, 'stroke-width': 2 }]);
     }
+    return shapes;
+  }
+
+  // 16: six floors at night. Most windows are dark; several aren't.
+  function lights() {
+    var on = [2, 7, 8, 13, 16, 22];
+    var shapes = [
+      ['rect', 'f-night', { x: 40, y: 18, width: 160, height: 114, rx: 2 }],
+      ['rect', 'f-deep', { x: 72, y: 34, width: 96, height: 98 }]
+    ];
+    for (var k = 0; k < 24; k++) {
+      var lit = on.indexOf(k) >= 0;
+      shapes.push(['rect', lit ? 'f-gold' : 'f-mid', { x: 80 + 14 * (k % 6), y: 44 + 20 * Math.floor(k / 6), width: 10, height: 12, rx: 1 }]);
+    }
+    shapes.push(floor(32, 208));
+    shapes.push(['path', 'f-sand', { d: star(56, 34, 5) }]);
+    shapes.push(['path', 'f-sand', { d: star(186, 50, 4) }]);
     return shapes;
   }
 
@@ -211,6 +228,61 @@
       ['rect', 'f-deep', { x: 174, y: 90, width: 18, height: 36, rx: 6 }],
       ['path', 'o s-deep', { d: 'M104 126 V132 M184 126 V132', 'stroke-width': 4 }],
       ['path', 'f-paper', { d: 'M128 100 L142 95 L156 100 L142 104 Z' }]
+    ],
+    // 16 If you're a woman: a building at night. More than one light is on.
+    16: lights(),
+    // 17 The double standard: two weights the same, and the scale still tips.
+    17: [
+      floor(40, 200),
+      ['path', 'f-deep', { d: 'M100 132 L112 120 H128 L140 132 Z' }],
+      ['path', 'o s-deep', { d: 'M120 122 V46', 'stroke-width': 5 }],
+      ['path', 'o s-gold', { d: 'M66 40 L174 62', 'stroke-width': 5, 'stroke-linecap': 'round' }],
+      ['circle', 'f-deep', { cx: 120, cy: 51, r: 6 }],
+      ['path', 'o s-mid', { d: 'M66 40 L50 72 M66 40 L82 72 M174 62 L158 96 M174 62 L190 96', 'stroke-width': 2 }],
+      ['path', 'f-mid', { d: 'M44 72 H88 C86 84 78 88 66 88 C54 88 46 84 44 72 Z' }],
+      ['path', 'f-mid', { d: 'M152 96 H196 C194 108 186 112 174 112 C162 112 154 108 152 96 Z' }],
+      ['rect', 'f-sand', { x: 58, y: 58, width: 16, height: 14, rx: 1.5 }],
+      ['rect', 'f-sand', { x: 166, y: 82, width: 16, height: 14, rx: 1.5 }]
+    ],
+    // 18 Telling a partner who never guessed: two cups, close, still warm.
+    18: [
+      floor(36, 204),
+      ['rect', 'f-deep', { x: 52, y: 112, width: 136, height: 6, rx: 2 }],
+      ['path', 'f-sage', { d: 'M72 82 H110 V98 C110 106 104 112 96 112 H86 C78 112 72 106 72 98 Z' }],
+      ['path', 'o s-sage', { d: 'M72 88 H66 C60 88 60 102 66 102 H74', 'stroke-width': 4 }],
+      ['path', 'f-gold', { d: 'M126 82 H164 V98 C164 106 158 112 150 112 H140 C132 112 126 106 126 98 Z' }],
+      ['path', 'o s-gold', { d: 'M164 88 H170 C176 88 176 102 170 102 H162', 'stroke-width': 4 }],
+      ['path', 'o s-sand', { d: 'M86 72 C82 66 90 62 86 56 M98 72 C94 66 102 62 98 56 M140 72 C136 66 144 62 140 56 M152 72 C148 66 156 62 152 56', 'stroke-width': 2.5 }]
+    ],
+    // 19 If you're a man: a kettlebell, set down.
+    19: [
+      floor(40, 200),
+      ['path', 'o s-deep', { d: 'M98 80 C90 60 96 42 120 42 C144 42 150 60 142 80', 'stroke-width': 9 }],
+      ['circle', 'f-deep', { cx: 120, cy: 102, r: 29 }],
+      ['rect', 'f-deep', { x: 102, y: 122, width: 36, height: 10, rx: 2 }],
+      ['circle', 'f-mid', { cx: 120, cy: 102, r: 17 }],
+      ['path', 'o s-gold', { d: 'M112 102 H128', 'stroke-width': 3.5, 'stroke-linecap': 'round' }],
+      ['path', 'o s-sand', { d: 'M62 118 H78 M54 108 H72 M162 118 H178 M168 108 H186', 'stroke-width': 2.5 }]
+    ],
+    // 20 When you can't say "I'm struggling": a short message, sent.
+    20: [
+      ['rect', 'f-deep', { x: 84, y: 20, width: 72, height: 120, rx: 8 }],
+      ['rect', 'f-paper', { x: 90, y: 32, width: 60, height: 92, rx: 2 }],
+      ['rect', 'f-sage', { x: 96, y: 42, width: 34, height: 12, rx: 3 }],
+      ['rect', 'f-sage', { x: 96, y: 58, width: 24, height: 12, rx: 3 }],
+      ['rect', 'f-gold', { x: 108, y: 80, width: 36, height: 14, rx: 3 }],
+      ['path', 'o s-mid', { d: 'M134 102 L137 105 L143 98', 'stroke-width': 2.5 }],
+      ['rect', 'o s-sage', { x: 96, y: 110, width: 48, height: 8, rx: 2, 'stroke-width': 1.5 }]
+    ],
+    // 21 Being close again: two coats on one peg rail, sleeves touching.
+    21: [
+      ['rect', 'f-deep', { x: 56, y: 36, width: 128, height: 8, rx: 2 }],
+      ['circle', 'f-gold', { cx: 94, cy: 48, r: 4 }],
+      ['circle', 'f-gold', { cx: 146, cy: 48, r: 4 }],
+      ['path', 'f-mid', { d: 'M94 50 L112 58 L120 108 L110 110 L106 84 V128 H82 V84 L76 108 L66 106 L76 58 Z' }],
+      ['path', 'f-sand', { d: 'M146 50 L164 58 L174 106 L164 108 L158 84 V122 H134 V84 L130 110 L120 108 L128 58 Z' }],
+      ['path', 'o s-deep', { d: 'M94 62 V126', 'stroke-width': 1.5 }],
+      ['path', 'o s-deep', { d: 'M146 62 V120', 'stroke-width': 1.5 }]
     ],
     // Every read done: the shelf.
     shelf: [
