@@ -35,7 +35,7 @@ Adult Website Blocking – Blocks 237,000+ known adult domains before the page l
 AI Text Protection (Beta) – A small model reads the page's text on your device to catch adult pages the lists miss. It reads English and most European languages best.
 AI Image Protection (optional) – Scans images on your device and blocks explicit ones — even when nothing in the URL is suspicious. Your images are never uploaded.
 Multilingual Hostname Filtering – Detects adult hostnames in Chinese, Korean, Russian, Arabic, Thai, and transliterated Latin, including internationalized (IDN/punycode) domains.
-SafeSearch Enforcement – Forces family-safe results on Google, Bing, DuckDuckGo, Yahoo, Brave, Ecosia, Qwant, AOL Search, Presearch, and Yandex, and turns on YouTube Restricted Mode.
+SafeSearch Enforcement – Forces family-safe results on Google, Bing, DuckDuckGo, Yahoo, Brave, Ecosia, Qwant, AOL Search, Presearch, and Yandex.
 DNS Protection (optional) – Adds a network-level layer through a family-safe resolver you choose (Cloudflare for Families, AdGuard Family, or CleanBrowsing), or your own.
 Safer Social – Blocks NSFW Reddit communities and can hide Facebook and Instagram Reels.
 Follow Other Blocklists – Subscribe to blocklists other people maintain, in uBlacklist's format. They can only ever add blocks.
@@ -90,7 +90,7 @@ Website Filtering – Stops 237,000+ known adult domains before they load, updat
 AI Text Protection (Beta) – A small model reads the text on your device to catch what slips past. It reads English and most European languages best.
 AI Image Protection (optional) – Checks images on your device and hides explicit ones. Your images are never uploaded.
 Multilingual Hostname Checks – Recognizes explicit hostnames in many languages and scripts, including internationalized domains.
-SafeSearch Enforcement – Keeps results family-friendly on the major search engines, and turns on YouTube Restricted Mode.
+SafeSearch Enforcement – Keeps results family-friendly on the major search engines.
 DNS Filtering (optional) – Adds a network-level layer through a family-friendly resolver you choose, or your own.
 Safer Social – Filters NSFW Reddit communities and can hide Facebook and Instagram Reels.
 Follow Other Lists – Subscribe to ones other people maintain. They can only ever add to what's filtered.
