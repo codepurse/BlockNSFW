@@ -172,7 +172,7 @@
   let who = 'everyone';
   const before = { facebookReels: false, instagramReels: false, patterns: [] };
 
-  // Sites with erotica among ordinary stories. Held only if you say so.
+  // Sites with erotica among ordinary stories. Blocked only if you say so.
   const MIXED_STORY_SITES = ['wattpad.com', 'archiveofourown.org', 'inkitt.com'];
 
   // Each stretch in minutes after midnight; "late" runs past it.
@@ -254,24 +254,25 @@
     });
   }
 
-  // 2 · What happens with each kind. Everything on the blocklist is held
-  // whatever you pick; pictures depend on the switch below.
+  // 2 · What happens with each kind. Everything on the blocklist is blocked
+  // whatever you pick; pictures depend on the switch below. Setup says
+  // "blocked", not "held": it comes before anyone has met a held page.
   function kindState(kind) {
     const image = els.aiImage.checked;
     const page = els.pageText.checked || els.aiText.checked;
     switch (kind) {
       case 'videos':
-        return { word: 'held', big: 'Adult sites are held.', how: page
-          ? 'Adult sites are on the blocklist. One that isn’t on it yet can still be held, by the words on its page.'
+        return { word: 'blocked', big: 'Adult sites are blocked.', how: page
+          ? 'Adult sites are on the blocklist. One that isn’t on it yet can still be blocked, by the words on its page.'
           : 'Adult sites are on the blocklist.' };
       case 'stories':
-        return { word: 'held', big: 'Erotic story sites are held.', how: page
-          ? 'Erotic story sites are on the blocklist, and a page that reads like one can be held too.'
+        return { word: 'blocked', big: 'Erotic story sites are blocked.', how: page
+          ? 'Erotic story sites are on the blocklist, and a page that reads like one can be blocked too.'
           : 'Erotic story sites are on the blocklist.' };
       case 'audio':
-        return { word: 'held', big: 'Audio erotica is held.', how: 'Audio erotica sites are on the blocklist.' };
+        return { word: 'blocked', big: 'Audio erotica sites are blocked.', how: 'The best-known ones are on the blocklist. BlockNSFW can’t listen to sound, so audio on other sites isn’t checked.' };
       case 'chats':
-        return { word: 'held', big: 'Adult AI chats are held.', how: 'Adult chat and companion sites are on the blocklist.' };
+        return { word: 'blocked', big: 'Adult AI chat sites are blocked.', how: 'Adult chat and companion sites are on the blocklist.' };
       case 'pictures':
         return image
           ? { word: 'blurred', big: 'Explicit pictures are blurred.', how: 'They’re blurred as a page loads, checked on your device. The rest of the page stays as it is.' }
@@ -304,7 +305,7 @@
     const state = last && kindState(last);
     $('kinds-count').textContent = on.length ? `${on.length} picked` : 'Nothing picked yet';
     put($('kinds-title'), state ? state.big : 'What happens when you meet one.');
-    put($('kinds-how'), state ? state.how : 'Held means you get our page instead of theirs. Blurred means the page opens, with its explicit pictures covered.', 1);
+    put($('kinds-how'), state ? state.how : 'Blocked means you get our page instead of theirs. Blurred means the page opens, with its explicit pictures covered.', 1);
   }
 
   // Picking a kind turns on what it needs. Taking it back leaves the switches
@@ -485,7 +486,7 @@
     const extras = [];
     const settings = (await getStored(SETTINGS_KEY))[SETTINGS_KEY] || {};
     if (settings.instagramReelsEnabled) extras.push('Reels are hidden.');
-    if ((settings.customPatterns || []).some((p) => MIXED_STORY_SITES.includes(p))) extras.push('Wattpad, AO3 and Inkitt are held.');
+    if ((settings.customPatterns || []).some((p) => MIXED_STORY_SITES.includes(p))) extras.push('Wattpad, AO3 and Inkitt are blocked.');
     if (els.dnsFilter.checked) extras.push('The DNS check is on.');
     row('Protection', `On, ${STRICTNESS_LABEL[normalizeStrictness(els.strictness.value)].toLowerCase()} strength`,
       [`The blocklist${on.length ? `, and checks on ${on.join(' and ')}` : ''}.`].concat(extras).join(' '));

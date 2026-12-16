@@ -357,10 +357,10 @@ test('hours that touch become one stretch, and fit what Risk Hours takes', () =>
   assert.ok(Boost.coveredMinutes(risk).some((on) => !on), 'some of the day is always outside');
 });
 
-test('setup says audio erotica sites are held, and the ones people know are', () => {
+test('setup says audio erotica sites are blocked, and the ones people know are', () => {
   const hosts = read('data/HOSTS.txt');
   const list = new Set(JSON.parse(read('blocklist.json')));
-  for (const site of ['tryquinn.com', 'femtasy.com', 'soundgasm.net', 'gwasi.com', 'erocast.me', 'dipseastories.com', 'literotica.com']) {
+  for (const site of ['tryquinn.com', 'femtasy.com', 'soundgasm.net', 'gwasi.com', 'erocast.me', 'hotaudio.net', 'eraudica.com', 'audiodesires.com', 'dipseastories.com', 'literotica.com']) {
     assert.match(hosts, new RegExp(`^0\\.0\\.0\\.0\\s+${site.replace(/\./g, '\\.')}$`, 'm'), site);
     assert.ok(list.has(site), `${site} is in blocklist.json`);
   }
@@ -368,6 +368,17 @@ test('setup says audio erotica sites are held, and the ones people know are', ()
   const mixed = script.match(/const MIXED_STORY_SITES = \[([^\]]+)\]/)[1].match(/[a-z0-9.]+\.(com|org)/g);
   assert.equal(mixed.length, 3);
   for (const site of mixed) assert.ok(!list.has(site), `${site} stays a choice`);
+});
+
+test('setup says "blocked", never "held": nobody there has met a held page yet', () => {
+  const html = read('onboarding.html').replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>/g, '');
+  const code = script.replace(/^\s*\/\/.*$/gm, '');
+  for (const [name, text] of [['onboarding.html', html], ['onboarding.js', code]]) {
+    assert.doesNotMatch(text, /\bheld\b/i, name);
+  }
+  assert.match(code, /'Blocked means you get our page instead of theirs\./);
+  // What it can't do is said where the claim is made.
+  assert.match(code, /'Audio erotica sites are blocked\.', how: '[^']*can’t listen to sound, so audio on other sites isn’t checked\.'/);
 });
 
 // --- The DNS step ------------------------------------------------------------------------

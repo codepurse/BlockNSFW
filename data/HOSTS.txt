@@ -237812,11 +237812,14 @@
 0.0.0.0 xnxx-video-player-all-format.en.softonic.com
 
 # Audio erotica, added 2026-12-16 with the women's and men's paths. Setup says
-# audio erotica sites are held, and these, the best known, weren't on the list.
+# audio erotica sites are blocked, and these, the best known, weren't on the list.
 # Each is an app or host made for it. Sites that mix ordinary stories in
-# (Wattpad, AO3, Inkitt) are not here: setup offers to hold those instead.
+# (Wattpad, AO3, Inkitt) are not here: setup offers to block those instead.
+0.0.0.0 audiodesires.com
+0.0.0.0 eraudica.com
 0.0.0.0 erocast.me
 0.0.0.0 femtasy.com
 0.0.0.0 gwasi.com
+0.0.0.0 hotaudio.net
 0.0.0.0 soundgasm.net
 0.0.0.0 tryquinn.com

@@ -70,7 +70,7 @@ All notable project changes should be documented here going forward.
   off will take, in order. It ends with the plan those answers made. Nothing
   on the page moves by itself: new words come up once, the days and the hours
   you pick fill in once, and with reduced motion nothing moves at all. Picking social feeds offers to hide
-  Reels; picking stories offers to hold Wattpad, AO3 and Inkitt, which have
+  Reels; picking stories offers to block Wattpad, AO3 and Inkitt, which have
   ordinary stories too and so aren't on the blocklist. Hard hours are Risk
   Hours, saved only as setup ends, and it says so if they'd start right away.
   What pulls you in and who knows are not stored. The last step, the network,
@@ -91,8 +91,9 @@ All notable project changes should be documented here going forward.
 
 ### Changed
 
-- **Five audio erotica sites are on the blocklist:** tryquinn.com,
-  femtasy.com, soundgasm.net, gwasi.com and erocast.me.
+- **Eight audio erotica sites are on the blocklist:** tryquinn.com,
+  femtasy.com, soundgasm.net, gwasi.com, erocast.me, hotaudio.net,
+  eraudica.com and audiodesires.com.
 - **Your own blocked page comes with Supporter.** Settings › Blocked page ›
   "Your own page, by address" and "Your own page, as HTML" are Supporter
   extras now, in the store builds (the open-source build keeps them open,
