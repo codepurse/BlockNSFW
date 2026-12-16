@@ -58,7 +58,8 @@
   }
 
   // ---- wizard state --------------------------------------------------------
-  const STEPS = [1, 2, 3, 4, 5, 6, 7];
+  // Who to write to is asked only while shared/written-for.js is open.
+  const STEPS = [1, 2, 3, 4, 5, 6, 7].filter((step) => step !== 1 || self.WrittenFor.OPEN);
   let idx = 0; // 0-based index into STEPS
 
   const els = {
@@ -91,17 +92,32 @@
 
   // Per-step footer configuration.
   const FOOT = {
-    1: { back: false, skip: false, next: 'Continue' },
-    2: { back: true, skip: false, next: 'Save and continue' },
-    3: { back: true, skip: true, next: 'Continue' },
-    4: { back: true, skip: true, next: 'Continue' },
-    5: { back: true, skip: false, next: 'Save and continue' },
-    6: { back: true, skip: false, next: 'Continue' },
-    7: { back: true, skip: true, next: 'Finish setup' }
+    1: { skip: false, next: 'Continue' },
+    2: { skip: false, next: 'Save and continue' },
+    3: { skip: true, next: 'Continue' },
+    4: { skip: true, next: 'Continue' },
+    5: { skip: false, next: 'Save and continue' },
+    6: { skip: false, next: 'Continue' },
+    7: { skip: true, next: 'Finish setup' }
   };
 
+  // The steps are numbered as they're asked. The first one says what this is.
+  function numberSteps() {
+    els.steps().forEach((section) => {
+      const at = STEPS.indexOf(Number(section.dataset.step)) + 1;
+      if (!at) return;
+      section.querySelector('.step-meta .meta-brass').textContent = `0${at}`;
+      section.querySelector('.step-of').textContent = `0${STEPS.length}`;
+      section.querySelector('.step-said').textContent = `Step ${at} of ${STEPS.length}: `;
+    });
+    document.querySelectorAll('[data-step-number]').forEach((node) => {
+      node.textContent = STEPS.indexOf(Number(node.dataset.stepNumber)) + 1;
+    });
+    $('first-lede').hidden = STEPS[0] !== 2;
+  }
+
   // Moves focus to a screen's headline, so keyboard and screen-reader users
-  // start the new screen at its top. The headline carries "Step N of 7".
+  // start the new screen at its top. The headline carries "Step N of 6".
   function focusHeading(section) {
     const heading = section && section.querySelector('h1');
     if (!heading) return;
@@ -140,7 +156,8 @@
       if (on) current = s;
     });
     const cfg = FOOT[step];
-    els.back.hidden = !cfg.back;
+    els.foot.hidden = false;
+    els.back.hidden = idx === 0;
     els.skip.hidden = !cfg.skip;
     els.next.textContent = cfg.next;
     clearPinError();
@@ -230,7 +247,7 @@
       const own = days.filter((d) => d.own).length;
       page.count.textContent = own
         ? `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][own] || own} of your thirty days are written only to ${who}`
-        : 'Thirty days, written to everybody';
+        : self.WrittenFor.OPEN ? 'Thirty days, written to everybody' : 'Thirty days, one page a day';
       Array.from(page.squares.children).forEach((square, i) => {
         square.classList.toggle('is-on', own ? !!days[i].own : i === 0);
       });
@@ -793,6 +810,7 @@
       setTimeout(() => { window.location.href = 'options.html'; }, 150);
     });
 
+    numberSteps();
     render(false);
   }
 

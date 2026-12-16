@@ -353,6 +353,7 @@
       render().then(() => $('line-input').focus());
     });
     $('again').addEventListener('click', startAgain);
+    $('path-for-row').hidden = !WrittenFor.OPEN;
     document.querySelectorAll('input[name="path-for"]').forEach((input) => {
       input.addEventListener('change', () => { if (input.checked) writeTo(input.value); });
     });

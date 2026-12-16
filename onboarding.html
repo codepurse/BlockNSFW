@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="ui/tokens.css" />
   <link rel="stylesheet" href="ui/components.css" />
   <style>
-    /* First-run setup: seven short questions on paper, and beside each one, on
+    /* First-run setup: short questions on paper, and beside each one, on
        the pine, a full page of what the answer changes. What's on it is real:
        the day's own words, the switches themselves, the times as they'll run.
        The last screen is the plan those answers made. */
@@ -842,11 +842,14 @@
       <p class="wordmark">BlockNSFW</p>
     </header>
 
+    <!-- Every step starts hidden: onboarding.js shows the first one, and
+         numbers them, since the first question is asked only while
+         shared/written-for.js is open. -->
     <!-- 1: who it writes to (shared/written-for.js). Words only. -->
-    <section class="step" data-step="1">
+    <section class="step" data-step="1" hidden>
       <div class="ask">
-          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">01</span> / 07 · Who it’s for</p>
-          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 1 of 7: </span>Who should we write to?</h1>
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">01</span> / <span class="step-of">07</span> · Who it’s for</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden step-said">Step 1 of 7: </span>Who should we write to?</h1>
           <p class="lede">BlockNSFW is already on. A few questions make it yours, and you can change any of it later in Settings.</p>
           <p class="lede">This one changes only the words: your thirty days, your Library, and what you read when a page is held. Blocking is the same for everyone.</p>
         <div class="step-body">
@@ -887,8 +890,9 @@
          mixed story sites if they say so. -->
     <section class="step" data-step="2" hidden>
       <div class="ask">
-          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">02</span> / 07 · What pulls you in</p>
-          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 2 of 7: </span>What pulls you in?</h1>
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">02</span> / <span class="step-of">07</span> · What pulls you in</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden step-said">Step 2 of 7: </span>What pulls you in?</h1>
+          <p class="lede" id="first-lede" hidden>BlockNSFW is already on. A few questions make it yours, and you can change any of it later in Settings.</p>
           <p class="lede">Pick any that are true for you. Most are covered already. Picking one shows you how, and turns on anything it still needs.</p>
         <div class="step-body">
           <fieldset class="picks picks-two" id="pull-picks">
@@ -1065,8 +1069,8 @@
          start, and hold everything in place, halfway through it. -->
     <section class="step" data-step="3" hidden>
       <div class="ask">
-          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">03</span> / 07 · Your hard hours</p>
-          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 3 of 7: </span>When is it hardest?</h1>
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">03</span> / <span class="step-of">07</span> · Your hard hours</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden step-said">Step 3 of 7: </span>When is it hardest?</h1>
           <p class="lede">During these hours the filters get stricter, and nothing that loosens protection can change until they end.</p>
         <div class="step-body">
           <fieldset class="picks picks-two" id="hour-picks">
@@ -1121,8 +1125,8 @@
     <!-- 4: does anyone know? Not kept: it only chooses what the plan puts first. -->
     <section class="step" data-step="4" hidden>
       <div class="ask">
-          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">04</span> / 07 · One person</p>
-          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 4 of 7: </span>Does anyone know?</h1>
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">04</span> / <span class="step-of">07</span> · One person</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden step-said">Step 4 of 7: </span>Does anyone know?</h1>
           <p class="lede">There’s no wrong answer. It only decides what we show you first, and it isn’t saved.</p>
         <div class="step-body">
           <fieldset class="picks" id="knows-picks">
@@ -1170,8 +1174,8 @@
     <!-- 5: turning it off (shared/off-lock.js), and the PIN -->
     <section class="step" data-step="5" hidden>
       <div class="ask">
-          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">05</span> / 07 · Turning it off</p>
-          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 5 of 7: </span>Choose how turning it off works.</h1>
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">05</span> / <span class="step-of">07</span> · Turning it off</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden step-said">Step 5 of 7: </span>Choose how turning it off works.</h1>
           <p class="lede">BlockNSFW is meant to take a moment to switch off, so it can’t happen on an impulse. Choose how much. You can make it harder any time; making it easier later asks for your PIN.</p>
         <div class="step-body">
           <div class="field">
@@ -1239,8 +1243,8 @@
          work there (shared/platform.js). -->
     <section class="step" data-step="6" hidden>
       <div class="ask">
-          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">06</span> / 07 · Hard to remove</p>
-          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 6 of 7: </span>Make BlockNSFW hard to remove.</h1>
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">06</span> / <span class="step-of">07</span> · Hard to remove</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden step-said">Step 6 of 7: </span>Make BlockNSFW hard to remove.</h1>
         <p class="lede" data-os="win">Anyone can remove or turn off this extension from the browser in two clicks. Extension Guard, a free app for Windows, closes that gap.</p>
         <p class="lede" data-os="other" hidden>Anyone can remove or turn off this extension from the browser in two clicks. Extension Guard, the app that closes that gap, runs only on Windows for now. Here’s what works on <span class="os-name">this computer</span>.</p>
         <div class="step-body">
@@ -1276,7 +1280,7 @@
           <ul class="list" data-os="other" hidden>
             <li>
               <span>Lock the extensions page</span>
-              <p class="row-desc">With a PIN set (step 5), Settings › Security can make the browser’s extensions page ask for it, so BlockNSFW can’t be turned off there without it.</p>
+              <p class="row-desc">With a PIN set (step <span data-step-number="5">5</span>), Settings › Security can make the browser’s extensions page ask for it, so BlockNSFW can’t be turned off there without it.</p>
             </li>
             <li>
               <span>Lock it in by policy</span>
@@ -1290,8 +1294,8 @@
     <!-- 7: DNS, inside the browser and outside it -->
     <section class="step" data-step="7" hidden>
       <div class="ask">
-          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">07</span> / 07 · Network</p>
-          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden">Step 7 of 7: </span>Block at the network level.</h1>
+          <p class="meta step-meta tnum" aria-hidden="true"><span class="meta-brass">07</span> / <span class="step-of">07</span> · Network</p>
+          <h1 class="title title-page" tabindex="-1"><span class="visually-hidden step-said">Step 7 of 7: </span>Block at the network level.</h1>
           <p class="lede">Sites can be blocked before a page starts to load. Turn it on for this browser here, then for every app on your device.</p>
         <div class="step-body">
           <div class="rows rows-closed">
@@ -1365,7 +1369,7 @@
 
     <p class="visually-hidden" id="announce" role="status" aria-live="polite"></p>
 
-    <div class="wizard-foot" id="foot">
+    <div class="wizard-foot" id="foot" hidden>
       <div class="foot-in">
         <button type="button" class="btn btn-ghost" id="back" hidden>Back</button>
         <div class="foot-end">

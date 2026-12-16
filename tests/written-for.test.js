@@ -25,6 +25,11 @@ function freshDays() {
   return P;
 }
 
+function open(t) {
+  For.OPEN = true;
+  t.after(() => { For.OPEN = false; });
+}
+
 const OWN_DAYS = [1, 7, 12, 15, 17, 18, 19, 22, 23, 24];
 
 function storage(initial = {}) {
@@ -41,7 +46,31 @@ function storage(initial = {}) {
   };
 }
 
-test('everyone unless women or men is chosen, and everyone is stored as nothing', async () => {
+// Closed until someone the pages are written to has read them. Everything
+// below it is tested as it will be once it's open.
+test('closed: nobody is asked, and everything reads as everyone', async () => {
+  assert.equal(For.OPEN, false, 'to open it, follow RELEASE_CHECKLIST.md, then change this line');
+  for (const v of ['women', 'men', 'everyone', undefined]) assert.equal(For.normalize(v), 'everyone');
+  assert.equal(await For.read(storage({ pblocker_written_for: 'women' })), 'everyone', 'a stored choice waits');
+  const s = storage();
+  assert.equal(await For.save(s, 'men'), 'everyone');
+  assert.deepEqual(s.data, {});
+
+  // The pickers are hidden in the page itself, and only an open one is shown.
+  assert.match(read('onboarding.html'), /<section class="step" data-step="1" hidden>/);
+  assert.match(read('onboarding.js'), /\.filter\(\(step\) => step !== 1 \|\| self\.WrittenFor\.OPEN\);/);
+  assert.match(read('path.html'), /id="path-for-row" hidden>/);
+  assert.match(read('path-page.js'), /\$\('path-for-row'\)\.hidden = !WrittenFor\.OPEN;/);
+  assert.match(read('options.html'), /id="written-for-group" hidden>/);
+  assert.match(read('options.js'), /if \(!For \|\| !For\.OPEN \|\| !inputs\.length\) return;\n\s*\$\('written-for-group'\)\.hidden = false;/);
+  // Nothing anyone reads promises it yet.
+  for (const file of ['changelog.html', 'PRIVACY_POLICY.md', 'store-assets/listing.md']) {
+    assert.doesNotMatch(read(file), /written (only )?to women|women’s path|women&rsquo;s path/i, file);
+  }
+});
+
+test('everyone unless women or men is chosen, and everyone is stored as nothing', async (t) => {
+  open(t);
   for (const v of [undefined, null, '', 'everyone', 'Women', 'x', 1, {}]) assert.equal(For.normalize(v), 'everyone');
   assert.equal(For.normalize('women'), 'women');
   assert.equal(For.normalize('men'), 'men');
@@ -177,8 +206,8 @@ test('nothing that blocks knows about the choice', () => {
   }
 });
 
-test('the choice is on the privacy policy, and in the backup with a check on its value', () => {
-  assert.match(read('PRIVACY_POLICY.md'), /written to women or to men/);
+test('the choice goes in the backup with a check on its value, and what isn’t kept is said', () => {
+  assert.match(read('PRIVACY_POLICY.md'), /Two things setup asks are not stored: what pulls you in, and whether anyone\nknows\./);
   const backup = read('shared/backup.js');
   assert.match(backup, /'pblocker_written_for'/);
   assert.match(backup, /key === 'pblocker_written_for'\) return v === 'women' \|\| v === 'men' \? v : undefined;/);
@@ -224,7 +253,12 @@ const script = read('onboarding.js');
 test('setup is seven steps, each with a page of its own', () => {
   const steps = [...onboarding.matchAll(/<section class="step" data-step="(\d)"/g)].map((m) => Number(m[1]));
   assert.deepEqual(steps, [1, 2, 3, 4, 5, 6, 7]);
-  assert.match(script, /const STEPS = \[1, 2, 3, 4, 5, 6, 7\];/);
+  assert.match(script, /const STEPS = \[1, 2, 3, 4, 5, 6, 7\]\.filter\(/);
+  // Numbered as they're asked, wherever a number is said.
+  assert.equal((onboarding.match(/class="step-of"/g) || []).length, 7);
+  assert.equal((onboarding.match(/step-said"/g) || []).length, 7);
+  assert.match(onboarding, /\(step <span data-step-number="5">5<\/span>\)/);
+  assert.equal((onboarding.match(/<section class="step" data-step="\d" hidden>/g) || []).length, 7, 'none shows before setup knows it should run');
   for (const n of steps) {
     const part = onboarding.slice(onboarding.indexOf(`data-step="${n}"`), onboarding.indexOf('</section>', onboarding.indexOf(`data-step="${n}"`)));
     assert.match(part, new RegExp(`Step ${n} of 7: `), `step ${n} says where it is`);

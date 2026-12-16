@@ -1738,7 +1738,8 @@ async function saveRiskHours(enabled, rows) {
 function initWrittenFor() {
   const For = self.WrittenFor;
   const inputs = document.querySelectorAll('input[name="written-for"]');
-  if (!For || !inputs.length) return;
+  if (!For || !For.OPEN || !inputs.length) return;
+  $('written-for-group').hidden = false;
   const show = (who) => {
     inputs.forEach((input) => { input.checked = input.value === who; });
     // The Library's count in the sidebar: the fifteen, and their three.

@@ -112,12 +112,17 @@ Then:
       out in a store build; check that this is what you want, or write them
       in `shared/path-days.js` (days 1 to 7) or
       `extras-private/extras/path-days.js` (days 8 to 30) first
-- [ ] The women's and men's pages are drafts until someone they're written to
-      has read them: at least one woman reads every word written only to
-      women before they ship (`WOMEN` in `shared/path-own-days.js` and
+- [ ] The women's and men's pages are closed (`OPEN: false` in
+      `shared/written-for.js`) until someone they're written to has read
+      them: at least one woman reads every word written only to women before
+      they open (`WOMEN` in `shared/path-own-days.js` and
       `extras-private/extras/path-days.js`, reads 16 to 18 in
       `shared/library-reads.js`, and the two lines in
-      `shared/written-for.js`)
+      `shared/written-for.js`). To open them: set `OPEN` to true, say in
+      the privacy policy that the choice is kept on the device and changes
+      words only, decide what "from someone who has been where you are" says
+      on the path and in the Library for those pages, and add them to the
+      changelog
 - [ ] The Library: the same holds for each read's `mine` lines in
       `shared/library-reads.js`; and check each book note and source there
       still says what the book or study says

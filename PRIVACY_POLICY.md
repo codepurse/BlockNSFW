@@ -1,6 +1,6 @@
 # Privacy Policy for BlockNSFW
 
-**Last Updated:** December 14, 2026
+**Last Updated:** December 16, 2026
 
 ## Overview
 
@@ -93,10 +93,6 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   publication date of the newest published stories, a few short passages
   from them, and when they were fetched. These are other people's published
   stories, not anything about you
-- If you choose it, whether BlockNSFW's words are written to women or to men.
-  It changes ten days of the path, three Library reads and a line on two
-  pages, and is never sent anywhere. The other questions setup asks (what
-  pulls you in, and whether anyone knows) are not stored
 - Your progress on the path (which days you have read and finished), and the
   one-line answers you write there
 - Your evening check-ins (how you slept, your stress, time alone, mood and
@@ -176,6 +172,9 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   never a site or a page), the last five weeks of when you turned back,
   waited a moment out or slipped, and a name for each computer such as
   "Chrome on Windows"
+
+Two things setup asks are not stored: what pulls you in, and whether anyone
+knows. They only decide what setup shows you and which switches it offers.
 
 This locally stored information remains on your device unless you remove it, reset extension data, or uninstall the extension, except for entries that are automatically trimmed or expire as described below.
 
