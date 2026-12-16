@@ -117,7 +117,7 @@
   }
 
   // Moves focus to a screen's headline, so keyboard and screen-reader users
-  // start the new screen at its top. The headline carries "Step N of 6".
+  // start the new screen at its top. The headline carries "Step N of 7".
   function focusHeading(section) {
     const heading = section && section.querySelector('h1');
     if (!heading) return;

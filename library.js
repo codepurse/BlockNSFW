@@ -246,6 +246,10 @@
     renderReads();
     renderBooks();
     $('tags').textContent = `${reads.length} reads · ${L.BOOKS.length} books · free · works offline`;
+    // The author speaks for the fifteen, not for the three written to one of them.
+    $('who-line').textContent = who === 'everyone'
+      ? 'Written by the person who made BlockNSFW, who has been where you are.'
+      : `The ${L.READS.length} for everyone are by the person who made BlockNSFW, who has been where you are. The ${reads.length - L.READS.length} at the top are written to ${who}.`;
   }
 
   // --- One read --------------------------------------------------------------

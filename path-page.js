@@ -219,9 +219,11 @@
     document.title = 'The path · BlockNSFW';
     const now = Date.now();
     const available = Path.available(state, now);
-    $('all-lede').textContent = supporter
-      ? 'One short page a day from someone who has been where you are, and one small thing to do. Thank you for supporting it.'
-      : 'One short page a day from someone who has been where you are, and one small thing to do. Days 1 to 7 are free. Days 8 to 30 come with Supporter.';
+    // The ten own days aren't the author's story, so the line isn't either.
+    const from = who === 'everyone' ? ' from someone who has been where you are' : '';
+    $('all-lede').textContent = `One short page a day${from}, and one small thing to do. ${supporter
+      ? 'Thank you for supporting it.'
+      : 'Days 1 to 7 are free. Days 8 to 30 come with Supporter.'}`;
 
     document.querySelectorAll('input[name="path-for"]').forEach((input) => { input.checked = input.value === who; });
     $('path-for-note').textContent = who === 'everyone'

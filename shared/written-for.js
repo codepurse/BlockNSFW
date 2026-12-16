@@ -10,10 +10,9 @@
 // The choice stays in storage.local on this device. "Everyone" is stored as
 // nothing at all, so the key is there only for someone who chose.
 //
-// OPEN is the one switch for all of it. While it's false nobody is asked,
+// OPEN is the one switch for all of it. Set to false, nobody is asked,
 // everything reads as everyone, and the pages keep their pickers hidden
-// (setup's first question, the path's All 30 days, Settings). It opens once
-// someone the pages are written to has read them (RELEASE_CHECKLIST.md).
+// (setup's first question, the path's All 30 days, Settings).
 //
 // Loaded as a classic <script> in pages and as a CommonJS module in tests.
 
@@ -57,7 +56,7 @@
   }
 
   var exported = {
-    OPEN: false,
+    OPEN: true,
     KEY: KEY,
     CHOICES: CHOICES,
     LABELS: LABELS,

@@ -25,9 +25,9 @@ function freshDays() {
   return P;
 }
 
-function open(t) {
-  For.OPEN = true;
-  t.after(() => { For.OPEN = false; });
+function close(t) {
+  For.OPEN = false;
+  t.after(() => { For.OPEN = true; });
 }
 
 const OWN_DAYS = [1, 7, 12, 15, 17, 18, 19, 22, 23, 24];
@@ -46,10 +46,11 @@ function storage(initial = {}) {
   };
 }
 
-// Closed until someone the pages are written to has read them. Everything
-// below it is tested as it will be once it's open.
-test('closed: nobody is asked, and everything reads as everyone', async () => {
-  assert.equal(For.OPEN, false, 'to open it, follow RELEASE_CHECKLIST.md, then change this line');
+// One switch turns all of it off: nobody is asked, and everything reads as
+// everyone, for someone who already chose too.
+test('it is open, and one switch closes all of it', async (t) => {
+  assert.equal(For.OPEN, true);
+  close(t);
   for (const v of ['women', 'men', 'everyone', undefined]) assert.equal(For.normalize(v), 'everyone');
   assert.equal(await For.read(storage({ pblocker_written_for: 'women' })), 'everyone', 'a stored choice waits');
   const s = storage();
@@ -63,14 +64,21 @@ test('closed: nobody is asked, and everything reads as everyone', async () => {
   assert.match(read('path-page.js'), /\$\('path-for-row'\)\.hidden = !WrittenFor\.OPEN;/);
   assert.match(read('options.html'), /id="written-for-group" hidden>/);
   assert.match(read('options.js'), /if \(!For \|\| !For\.OPEN \|\| !inputs\.length\) return;\n\s*\$\('written-for-group'\)\.hidden = false;/);
-  // Nothing anyone reads promises it yet.
-  for (const file of ['changelog.html', 'PRIVACY_POLICY.md', 'store-assets/listing.md']) {
-    assert.doesNotMatch(read(file), /written (only )?to women|women’s path|women&rsquo;s path/i, file);
-  }
 });
 
-test('everyone unless women or men is chosen, and everyone is stored as nothing', async (t) => {
-  open(t);
+test('the author’s own line is not said of pages that aren’t the author’s story', () => {
+  assert.match(read('path-page.js'), /const from = who === 'everyone' \? ' from someone who has been where you are' : '';/);
+  assert.match(read('library.js'), /\$\('who-line'\)\.textContent = who === 'everyone'/);
+  assert.match(read('library.html'), /id="who-line">Written by the person who made BlockNSFW, who has been where you are\.</);
+});
+
+test('the release notes and the privacy policy say it, and where to change it', () => {
+  assert.match(read('changelog.html'), /A women&rsquo;s path and a men&rsquo;s path/);
+  assert.match(read('changelog.html'), /Customization &rsaquo; Who it&rsquo;s written to/);
+  assert.match(read('PRIVACY_POLICY.md'), /written to women or to men\.\n  It changes ten days of the path/);
+});
+
+test('everyone unless women or men is chosen, and everyone is stored as nothing', async () => {
   for (const v of [undefined, null, '', 'everyone', 'Women', 'x', 1, {}]) assert.equal(For.normalize(v), 'everyone');
   assert.equal(For.normalize('women'), 'women');
   assert.equal(For.normalize('men'), 'men');
