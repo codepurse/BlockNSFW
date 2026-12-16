@@ -110,6 +110,9 @@ All notable project changes should be documented here going forward.
   show whatever is saved.
 - **The 90, 180 and 365-day rewards say "a later version".** The popup and
   the achievements page said "next version", and 2.0.14 doesn't bring them.
+- **Warden's Product Hunt launch moved from 18 December to Tuesday 5 January
+  2027**, 12:01 AM Pacific. The bar at the foot of the Warden banner gives the
+  new date, says Warden is live on the 5th, and goes once that day is over.
 
 ### Fixed
 

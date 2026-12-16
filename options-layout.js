@@ -247,17 +247,17 @@
     route();
   }
 
-  // Warden launches on Product Hunt at 12:01 AM Pacific on Friday 18 December
-  // 2026 (moved from 5 December, then from 16 December). That is PST (UTC-8),
+  // Warden launches on Product Hunt at 12:01 AM Pacific on Tuesday 5 January
+  // 2027 (moved from 5, then 16, then 18 December 2026). That is PST (UTC-8),
   // so 08:01 UTC. A Product Hunt day runs midnight to midnight Pacific, so the
-  // launch day ends at 08:00 UTC on 19 December.
+  // launch day ends at 08:00 UTC on 6 January.
   //
   // Readers are worldwide, and "12:01 AM Pacific" means 4:01 PM on the same
   // day in Manila, 8:01 AM in London and 10:01 PM the evening before in
   // Hawaii. So the launch bar keeps the Pacific time and adds the reader's
-  // own ("12:01 AM Pacific · Dec 18, 4:01 PM your time").
-  var WARDEN_LAUNCH_UTC = Date.UTC(2026, 11, 18, 8, 1);
-  var WARDEN_LAUNCH_DAY_END_UTC = Date.UTC(2026, 11, 19, 8, 0);
+  // own ("12:01 AM Pacific · Jan 5, 4:01 PM your time").
+  var WARDEN_LAUNCH_UTC = Date.UTC(2027, 0, 5, 8, 1);
+  var WARDEN_LAUNCH_DAY_END_UTC = Date.UTC(2027, 0, 6, 8, 0);
 
   // The launch moment in the reader's own time, or '' when that is Pacific
   // time anyway (the bar already says it) or the browser can't format it.
