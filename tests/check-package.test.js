@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const { readZip, check, shipsPublic, MARK } = require('../scripts/check-package.js');
+const { readZip, check, repoState, shipsPublic, MARK } = require('../scripts/check-package.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -159,6 +159,22 @@ test('the real extras each say they are the Supporter extra, so the check can te
 test('only what ships counts as uncommitted before a store package', () => {
   for (const f of ['options.html', 'shared/supporter.js', 'extras/month.js', 'manifest.firefox.json', 'LICENSE', 'data/public-suffixes.txt']) assert.equal(shipsPublic(f), true, f);
   for (const f of ['README.md', 'tests/supporter.test.js', 'scripts/check-package.js', 'RELEASE_NOTES_1.9.0.md', 'data/HOSTS.txt', 'build-chrome.ps1']) assert.equal(shipsPublic(f), false, f);
+});
+
+test('every changed file is seen, the first one listed too', (t) => {
+  const { execFileSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blocknsfw-tree-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { stdio: 'ignore' });
+  git('init');
+  for (const f of ['background.js', 'options.html']) fs.writeFileSync(path.join(dir, f), 'a\n');
+  git('add', '.');
+  git('commit', '-m', 'x');
+  assert.deepEqual(repoState(dir, shipsPublic).changes, []);
+  for (const f of ['background.js', 'options.html']) fs.writeFileSync(path.join(dir, f), 'bb\n');
+  // "git status" lists them as " M background.js": the leading space is part
+  // of the line, and trimming it lost a letter of the first name.
+  assert.deepEqual(repoState(dir, shipsPublic).changes, ['background.js', 'options.html']);
 });
 
 test('both build scripts check the tree before a store package, and every zip after', () => {
