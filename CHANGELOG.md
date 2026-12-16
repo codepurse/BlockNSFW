@@ -113,6 +113,17 @@ All notable project changes should be documented here going forward.
 - **Warden's Product Hunt launch moved from 18 December to Tuesday 5 January
   2027**, 12:01 AM Pacific. The bar at the foot of the Warden banner gives the
   new date, says Warden is live on the 5th, and goes once that day is over.
+- **Mistaken blocks are fixed within about an hour, not 12.** The
+  whitelist (`data/WHITELIST.txt`, about 2 KB) had the blocklist's 12-hour
+  limit; it has its own now, one hour. The blocklist stays at 12 (over 1 MB a
+  download, and it changes about once a week). The age was only looked at when
+  the background started, and it can stay awake for hours while someone
+  browses, so each page check looks at it too, without waiting for it. After a
+  failed try, page checks leave it for 10 minutes. The saved list is written
+  only when it's different, so open tabs don't filter their pages again every
+  hour in Firefox, and when it is different the background drops its saved
+  verdicts. A site that is also on the built-in list still needs a release for
+  its pictures and scripts. The privacy policy says once an hour for this file.
 
 ### Fixed
 

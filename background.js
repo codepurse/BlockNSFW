@@ -765,6 +765,13 @@ const SUBSCRIPTION_MANUAL_RETRY_GAP_MS = 60 * 1000;
 const REMOTE_WHITELIST_URL = 'https://raw.githubusercontent.com/codepurse/BlockNSFW/refs/heads/main/data/WHITELIST.txt';
 const REMOTE_WHITELIST_CACHE_KEY = 'pblocker_remote_whitelist_v1';
 const REMOTE_WHITELIST_META_KEY = 'pblocker_remote_whitelist_meta_v1';
+// Shorter than the blocklist's: this file is how a site held by mistake opens
+// without a release, and it is about 2 KB where the blocklist is over 1 MB.
+const REMOTE_WHITELIST_TTL = 1000 * 60 * 60; // 1 hour
+// After a try that brought nothing, how long page checks leave it alone. On a
+// network that blocks GitHub, every page opened would otherwise ask again.
+const REMOTE_WHITELIST_RETRY_GAP = 1000 * 60 * 10; // 10 minutes
+let remoteWhitelistTriedAt = 0;
 let remoteWhitelistSet = new Set();
 let remoteWhitelistMeta = null;
 let remoteWhitelistPromise = null;
@@ -1820,6 +1827,9 @@ async function loadRemoteWhitelistFromCache() {
   return false;
 }
 
+// Resolves to whether the list differs from the one already saved. The list is
+// only written when it does: Firefox reports a write of the same value as a
+// change, and every open tab filters its page again when this key changes.
 async function storeRemoteWhitelistInCache(domains) {
   const uniqueDomains = Array.from(new Set(domains.map(normalizeDomainForCache).filter(isLikelyDomain)));
   uniqueDomains.sort();
@@ -1828,12 +1838,15 @@ async function storeRemoteWhitelistInCache(domains) {
     version: (remoteWhitelistMeta?.version || 0) + 1,
     domainCount: uniqueDomains.length
   };
-  await browserAPI.storage.local.set({
-    [REMOTE_WHITELIST_CACHE_KEY]: uniqueDomains,
-    [REMOTE_WHITELIST_META_KEY]: meta
-  });
+  const { [REMOTE_WHITELIST_CACHE_KEY]: saved } =
+    await browserAPI.storage.local.get(REMOTE_WHITELIST_CACHE_KEY);
+  const changed = !Array.isArray(saved) || saved.length !== uniqueDomains.length ||
+    uniqueDomains.some((domain, i) => domain !== saved[i]);
+  await browserAPI.storage.local.set(changed
+    ? { [REMOTE_WHITELIST_CACHE_KEY]: uniqueDomains, [REMOTE_WHITELIST_META_KEY]: meta }
+    : { [REMOTE_WHITELIST_META_KEY]: meta });
   remoteWhitelistMeta = meta;
-  return meta;
+  return changed;
 }
 
 async function ensureRemoteWhitelistUpToDate(options = {}) {
@@ -1844,16 +1857,22 @@ async function ensureRemoteWhitelistUpToDate(options = {}) {
     try {
       if (!remoteWhitelistMeta) await loadRemoteWhitelistFromCache();
       const isStale = !remoteWhitelistMeta || !remoteWhitelistMeta.updatedAt ||
-        (Date.now() - remoteWhitelistMeta.updatedAt) > BLOCKLIST_CACHE_TTL || forceRefresh;
+        (Date.now() - remoteWhitelistMeta.updatedAt) > REMOTE_WHITELIST_TTL || forceRefresh;
 
       if (!isStale && remoteWhitelistSet.size > 0) {
         return { meta: remoteWhitelistMeta, domains: Array.from(remoteWhitelistSet) };
       }
 
+      remoteWhitelistTriedAt = Date.now();
       const remoteDomains = await fetchRemoteWhitelist();
       if (remoteDomains.length > 0) {
-        await storeRemoteWhitelistInCache(remoteDomains);
+        const changed = await storeRemoteWhitelistInCache(remoteDomains);
         remoteWhitelistSet = new Set(remoteDomains.map(normalizeDomainForCache).filter(isLikelyDomain));
+        // Verdicts given before this list arrived are out of date now.
+        if (changed) {
+          urlCheckCache.clear();
+          cacheVersion++;
+        }
       }
       console.log(`BlockNSFW: Remote whitelist loaded - ${remoteWhitelistSet.size} domains`);
       return { meta: remoteWhitelistMeta, domains: remoteDomains };
@@ -1866,6 +1885,19 @@ async function ensureRemoteWhitelistUpToDate(options = {}) {
   })();
 
   return remoteWhitelistPromise;
+}
+
+// Start-up is the only other place that looks at the whitelist's age, and the
+// background can stay awake for hours while someone browses. So each page
+// check looks too: a few comparisons, and a download only once the hour is up.
+// Never awaited, so it can't hold up a page.
+function refreshRemoteWhitelistIfDue() {
+  if (remoteWhitelistPromise) return;
+  const now = Date.now();
+  const updatedAt = remoteWhitelistMeta && remoteWhitelistMeta.updatedAt;
+  if (updatedAt && now - updatedAt <= REMOTE_WHITELIST_TTL) return;
+  if (now - remoteWhitelistTriedAt < REMOTE_WHITELIST_RETRY_GAP) return;
+  ensureRemoteWhitelistUpToDate().catch(e => console.warn('BlockNSFW: whitelist refresh failed', e));
 }
 
 // Search engines SafeSearch can't reach, added since this release:
@@ -3287,6 +3319,7 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       try {
         if (!isReady) await initReady;
+        refreshRemoteWhitelistIfDue();
         const blocked = await shouldBlock(message.url);
         sendResponse({ success: true, blocked });
       } catch (error) {

@@ -230,9 +230,11 @@ you provided, on adding it and roughly once a day thereafter.
 ### 3. GitHub-Hosted Blocklist, Whitelist and Version Updates
 
 BlockNSFW downloads its blocklist and whitelist from GitHub-hosted files in
-this project's repository, roughly twice a day, to keep filtering rules
-current. With them comes a short list of search engines SafeSearch can't
-reach, so those can be blocked. On the same schedule it
+this project's repository to keep filtering rules current. The blocklist is
+downloaded roughly twice a day. The whitelist, a small file that opens sites
+blocked by mistake, is downloaded about once an hour while you browse. With
+the blocklist comes a short list of search engines SafeSearch can't
+reach, so those can be blocked. On the blocklist's schedule it also
 fetches a small file listing the latest published version, so it can tell you
 when an update is available. The same
 file can carry Supporter's current offer, such as a founding price, which
