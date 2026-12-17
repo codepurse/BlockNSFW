@@ -2,6 +2,26 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Added
+
+- **Search in Settings.** Ctrl+K (⌘K on a Mac), or the Search box at the top
+  of the sidebar, opens one list of every setting, the pages outside Settings
+  and the Library's reads. It knows the words people use and not only the
+  names on the page ("password" finds the PIN, "incognito" finds private
+  windows, "uninstall" finds Hard to remove), forgives a slip of the
+  keyboard, and says beside each result whether it's on. Enter opens the
+  setting and marks its row for a moment. Before anything is typed it offers
+  Storm Mode and two short reads for a hard moment, then the settings people
+  look for most. A site's address typed there offers to block, whitelist or
+  report it, with the address filled in where that is done. It finds and
+  opens, and never changes a setting, so it is no way round the PIN, the
+  Pact or Storm Mode. What is typed is not stored or sent. Free for everyone.
+  `options-search.js` reads the settings off the page each time it opens, so
+  a new one is found the day it is added; `shared/settings-search.js` holds
+  the other words, the pages and the order of the results.
+
 ## [2.0.14] - 2026-12-16
 
 ### Added

@@ -63,6 +63,7 @@ Main files:
 - `shared/host-keywords.js` - shared smart-blocking keyword list and strict host matcher
 - `popup.html` / `popup.js` - quick toggle, stats, shortcuts
 - `options.html` / `options.js` - full settings UI, whitelist tools, audit/stats access
+- `options-search.js` / `shared/settings-search.js` - the search in Settings (Ctrl+K / ⌘K): its window, and what it finds
 - `blocked.html` / `blocked.js` - blocked page
 - `audit.html` / `audit.js` - audit view
 - `stats.html` / `stats.js` - statistics view

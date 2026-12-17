@@ -242,8 +242,18 @@
     });
     window.addEventListener('popstate', route);
     window.addEventListener('hashchange', route);
+    // Reveal, as a page of its own in the history: Back returns to where the
+    // search was opened (options-search.js).
+    function visit(el) {
+      var section = el && el.closest ? el.closest('.main > .section') : null;
+      if (!section) return false;
+      var name = section.id.replace(/^section-/, '');
+      var hash = '#' + (el !== section && el.id ? el.id : name);
+      if (location.hash !== hash) history.pushState(null, '', hash);
+      return reveal(el);
+    }
     // For options.js: open the section holding a control before focusing it.
-    window.BlockNSFWSettings = { reveal: reveal };
+    window.BlockNSFWSettings = { reveal: reveal, visit: visit };
     route();
   }
 

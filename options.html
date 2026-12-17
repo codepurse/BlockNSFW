@@ -73,6 +73,216 @@
       display: block;
     }
 
+    /* ── Search (options-search.js) ──────────────────────────────────────── */
+
+    /* A button drawn as the field it opens, with its shortcut. */
+    .search-open {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      height: 40px;
+      padding: 0 var(--space-3);
+      border: 1px solid var(--color-rule-3);
+      border-radius: var(--radius-xs);
+      background: var(--color-sheet);
+      color: var(--color-ink-2);
+      font-size: 14px;
+      text-align: left;
+      transition:
+        color var(--dur-state) var(--ease-out-quint),
+        border-color var(--dur-state) var(--ease-out-quint);
+    }
+    .search-open:hover {
+      border-color: var(--color-ink);
+      color: var(--color-ink);
+    }
+    .search-open > span:first-of-type {
+      flex: 1;
+    }
+    .search-keys {
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      font-weight: 500;
+      color: var(--color-ink-2);
+      white-space: nowrap;
+    }
+    /* A touch screen has no Ctrl key to press. */
+    @media (hover: none) and (pointer: coarse) {
+      .search-open .search-keys,
+      .search-hints {
+        display: none;
+      }
+    }
+    /* The window hangs near the top, so the field stays where it is while the
+       list under it grows and shrinks. */
+    .search-scrim {
+      align-items: flex-start;
+      padding-top: min(6.5rem, 12vh);
+    }
+    .search {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 40rem;
+      max-height: calc(100vh - min(6.5rem, 12vh) - var(--space-5));
+      border: 1px solid var(--color-rule-2);
+      border-radius: var(--radius-xs);
+      background: var(--color-sheet);
+      color: var(--color-ink);
+    }
+    .search-field {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: var(--space-3);
+      height: 60px;
+      padding: 0 8px 0 20px;
+      border-bottom: 1px solid var(--color-rule-2);
+      color: var(--color-ink-2);
+    }
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      outline: none;
+      background: none;
+      color: var(--color-ink);
+      font: inherit;
+      font-size: 18px;
+    }
+    .search-input:placeholder-shown {
+      text-overflow: ellipsis;
+    }
+    .search-input::placeholder {
+      color: var(--color-ink-3);
+      opacity: 1;
+    }
+    .search-close {
+      height: 44px;
+      padding: 0 12px;
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      font-weight: 500;
+      color: var(--color-ink-2);
+    }
+    .search-close:hover {
+      color: var(--color-pine-2);
+    }
+    .search-close:focus-visible {
+      outline-offset: -6px;
+    }
+    .search-list {
+      min-height: 0;
+      max-height: 35rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .search-group {
+      padding-bottom: var(--space-2);
+    }
+    .search-title {
+      padding: 12px 20px 6px;
+    }
+    .search-none {
+      padding: 18px 20px 2px;
+      font-size: 14px;
+      color: var(--color-ink-2);
+    }
+    .search-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      min-height: 52px;
+      padding: 7px 20px;
+      scroll-margin-block: var(--space-2);
+      cursor: pointer;
+    }
+    .search-row[aria-selected="true"] {
+      background: var(--color-pine-3);
+    }
+    .search-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .search-name {
+      display: block;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+    .search-name mark {
+      background: none;
+      color: var(--color-pine);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+    .search-where {
+      display: block;
+      margin-top: 1px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--color-ink-2);
+    }
+    /* Ink-2 and not a label's usual ink-3, or brass on the picked row: both
+       are too faint on pine-3. */
+    .search-state {
+      flex: none;
+    }
+    .search-state:not(.meta-brass, .meta-pine),
+    .search-row[aria-selected="true"] .meta-brass {
+      color: var(--color-ink-2);
+    }
+    .search-foot {
+      display: flex;
+      flex: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px var(--space-4);
+      padding: 11px 20px;
+      border-top: 1px solid var(--color-rule);
+      font-size: var(--text-small);
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .search-hints {
+      display: flex;
+      gap: 18px;
+    }
+    .search-hints .search-keys {
+      margin-right: 6px;
+    }
+    /* The setting it opened, marked for a moment: once, then gone. */
+    .is-found {
+      animation: found 2.6s var(--ease-out-quint) both;
+    }
+    .is-found :is(.meta, .switch-state, .field-hint):not(.meta-brass, .meta-pine) {
+      color: var(--color-ink-2);
+    }
+    @keyframes found {
+      0%, 80% {
+        background-color: var(--color-pine-3);
+        box-shadow: -12px 0 0 var(--color-pine-3), 12px 0 0 var(--color-pine-3);
+      }
+      100% {
+        background-color: transparent;
+        box-shadow: -12px 0 0 transparent, 12px 0 0 transparent;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .is-found {
+        background-color: var(--color-pine-3);
+        box-shadow: -12px 0 0 var(--color-pine-3), 12px 0 0 var(--color-pine-3);
+        animation: none;
+      }
+    }
+
     .nav {
       display: grid;
       border-top: 1px solid var(--color-rule);
@@ -4251,6 +4461,12 @@
         </button>
       </div>
 
+      <button type="button" class="search-open" id="search-open" aria-haspopup="dialog" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.5" /><path d="M10.4 10.4l3.1 3.1" /></svg>
+        <span>Search</span>
+        <span class="search-keys" id="search-keys" aria-hidden="true">Ctrl K</span>
+      </button>
+
       <nav class="nav" aria-label="Settings sections">
         <a class="nav-link" href="#section-welcome" data-target="section-welcome"><span class="nav-index">01</span><span>Welcome</span></a>
         <a class="nav-link" href="#section-protection" data-target="section-protection"><span class="nav-index">02</span><span>Protection</span></a>
@@ -6635,6 +6851,29 @@ title/Example Domain/"></textarea>
     </div>
   </div>
 
+  <!-- Search (options-search.js): one list of every setting, page and Library
+       read. It opens what it finds and never changes a setting. -->
+  <div class="dialog-scrim search-scrim" id="search-overlay" hidden>
+    <div class="search" role="dialog" aria-modal="true" aria-label="Search">
+      <div class="search-field">
+        <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.5" /><path d="M10.4 10.4l3.1 3.1" /></svg>
+        <input type="text" class="search-input" id="search-input" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="search-list"
+               aria-label="Search settings, pages and the Library" placeholder="Search settings, pages and the Library"
+               autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" />
+        <button type="button" class="search-close" id="search-close" aria-label="Close search">esc</button>
+      </div>
+      <div class="search-list" id="search-list" role="listbox" aria-label="Results"></div>
+      <div class="search-foot">
+        <span class="search-hints" aria-hidden="true">
+          <span><span class="search-keys">↑ ↓</span>move</span>
+          <span><span class="search-keys">↵</span>open</span>
+        </span>
+        <span>What you search for isn’t kept.</span>
+      </div>
+      <p class="visually-hidden" id="search-count" role="status"></p>
+    </div>
+  </div>
+
   <!-- One notice at a time at the foot of the window: a status for success,
        an alert for a problem. -->
   <div class="notice-region">
@@ -6693,5 +6932,7 @@ title/Example Domain/"></textarea>
   <script src="options-supporter.js"></script>
   <script src="options-backup.js"></script>
   <script src="options-stories.js"></script>
+  <script src="shared/settings-search.js"></script>
+  <script src="options-search.js"></script>
 </body>
 </html>

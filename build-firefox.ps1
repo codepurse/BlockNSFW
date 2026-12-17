@@ -95,6 +95,7 @@ $RuntimeFiles   = @(
     "options-supporter.js",
     "options-backup.js",
     "options-stories.js",
+    "options-search.js",
     "release.html",
     "release.js",
     "community.html",
