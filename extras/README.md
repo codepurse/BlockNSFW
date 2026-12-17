@@ -8,8 +8,8 @@ extras**:
 | `path-days.js` | Days 8 to 30 of the path (days 1 to 7 are free, in `shared/path-days.js`) |
 | `checkin.js` | The evening check-in |
 | `gooddays.js` | Your good days |
-| `month.js` | Your month and Your year |
-| `hardest.js` | When it's hardest |
+| `month.js` | Your month and Your year, and the month and the year on Statistics |
+| `hardest.js` | When it's hardest, and its hours on Statistics |
 | `photo.js` | Choosing a photo for the hard moment, in Settings |
 | `voice.js` | Recording a message in your own voice for the hard moment, in Settings |
 | `sync.js` | Your progress on every computer, through the browser's own sync |

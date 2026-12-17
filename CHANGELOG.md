@@ -22,6 +22,29 @@ All notable project changes should be documented here going forward.
   a new one is found the day it is added; `shared/settings-search.js` holds
   the other words, the pages and the order of the results.
 
+### Changed
+
+- **Statistics is a calendar.** It used to be a list of totals. Now it opens
+  with how you're doing ("16 of 17 days kept in December so far."), and under
+  that the days themselves: a day kept is filled in, and marks on it show
+  each time you turned back at a gateway, waited a moment out, or slipped.
+  Pick any day to read what happened on it. Beside it: your run, your longest
+  run and how far the next achievement is. Under it: the same figures for the
+  week or month before, when it's hardest, one thing to try, and what was
+  stopped. The week is free, with four weeks to look back on. The month and
+  the year are for supporters, and open from the same three buttons; "When
+  it's hardest" shows its hours there too. The most stopped sites' names stay
+  hidden until you ask for them. Time saved, the quote and the list of recent
+  sites are gone from the page; the audit log still lists the last 30 days.
+  `shared/calendar.js` holds the counts and the words, `stats.js` draws the
+  week, and the month and the year come from the Supporter extras.
+
+### Fixed
+
+- **What was stopped now counts under your own day.** Each day's count was
+  kept under the date in London, so a morning in Manila went under the day
+  before (and an evening in New York under the day after), in Statistics and in the long record behind your month.
+
 ## [2.0.14] - 2026-12-16
 
 ### Added

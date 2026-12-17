@@ -8,25 +8,39 @@
   <link rel="stylesheet" href="ui/tokens.css" />
   <link rel="stylesheet" href="ui/components.css" />
   <style>
-    /* Statistics: numbered sections, each a full-width band of its own, so
-       the page changes ground as it goes rather than being one flat field.
-       Inside every band the same 960px column; figures are mono, everything
-       else is sans. */
-    .page {
-      max-width: calc(960px + 2 * var(--space-6));
-      margin-inline: auto;
-      padding-inline: var(--space-6);
+    /* Statistics: a calendar that can be opened. The headline says how the
+       week, the month or the year is going; under it the days themselves, and
+       beside them whatever happened on the one that's picked. A day kept is
+       filled in. A day that wasn't is an empty box, not a red one.
+
+       Then four figures beside the stretch before, when it's hardest with one
+       thing to try, and what was stopped. Nothing moves on its own. */
+    :root {
+      --kept: var(--color-primary);
+      --kept-mark: #dcae52;         /* brass on a filled day: 5.9:1 */
+    }
+    /* In dark a filled day is one step lighter than the buttons, so a month of
+       them stands off the page. */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-scheme="light"]) {
+        --kept: var(--color-primary-hover);
+        --kept-mark: #e6c274;
+      }
+    }
+    :root[data-scheme="dark"] {
+      --kept: var(--color-primary-hover);
+      --kept-mark: #e6c274;
     }
 
-    .page-head {
-      padding-block: var(--space-7) var(--space-6);
+    .page {
+      box-sizing: border-box;
+      max-width: 1184px;
+      margin-inline: auto;
+      padding-inline: clamp(20px, 2.3vw, var(--space-6));
     }
     .back-link {
       gap: 6px;
       padding: var(--space-1) 0;
-    }
-    .page-title {
-      margin-top: var(--space-4);
     }
     .page-alert {
       margin-top: var(--space-3);
@@ -34,311 +48,880 @@
       font-weight: 500;
     }
 
-    .section {
-      padding-block: var(--space-7);
-    }
-    .week-row {
+    /* --- The head -------------------------------------------------------- */
+    .st-head {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-2) var(--space-6);
-      margin-top: var(--space-5);
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-5) var(--space-7);
+      padding-top: var(--space-6);
     }
-    .section.band-sheet {
-      border-block: 1px solid var(--color-rule);
+    .st-said {
+      flex: 999 1 420px;
+      min-width: 0;
     }
-    .section-head {
-      margin-bottom: var(--space-5);
+    .st-title {
+      margin: 20px 0 0;
+      max-width: 21em;
+      font-size: clamp(34px, 4vw, 52px);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    .st-lede {
+      margin: 14px 0 0;
+      max-width: var(--measure);
+      font-size: 17px;
+      color: var(--color-ink-2);
+    }
+    .st-views {
+      display: flex;
+      flex: none;
+      border: 1px solid var(--color-rule-3);
+      border-radius: var(--radius-xs);
+    }
+    .st-views > button {
+      min-width: 88px;
+      min-height: 44px;
+      padding: 0 var(--space-4);
+      border: 0;
+      background: none;
+      color: var(--color-ink);
+      font-size: 15px;
+      font-weight: 500;
+      transition:
+        background-color var(--dur-state) var(--ease-out-quint),
+        color var(--dur-state) var(--ease-out-quint);
+    }
+    .st-views > button:hover {
+      background: var(--color-recess);
+    }
+    .st-views > button[aria-pressed="true"] {
+      background: var(--color-ink);
+      color: var(--color-paper);
     }
 
-    /* Records in two columns where there is room, one where there isn't.
-       Every record is ruled above and below, and each overlaps the next by
-       its own hairline, so a column always closes on one rule. */
-    .record-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      column-gap: var(--space-7);
+    /* --- The calendar and the day beside it -------------------------------- */
+    .st-record {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 40px 56px;
+      margin-top: 40px;
+    }
+    .st-main {
+      flex: 999 1 560px;
+      min-width: 0;
+      border-top: 1px solid var(--color-ink);
+    }
+    .st-side {
+      flex: 1 1 300px;
+      min-width: 0;
+      border-top: 1px solid var(--color-ink);
+    }
+    .st-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      min-height: 56px;
+    }
+    .st-period {
       margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
     }
-    .record-grid > .record {
-      margin-bottom: -1px;
-      border-block: 1px solid var(--color-rule);
+    .st-steps {
+      display: flex;
+      gap: var(--space-1);
+      margin-right: -12px;
     }
-    @media (min-width: 45rem) {
-      .record-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    .record-label {
-      display: block;
-      font-size: var(--text-row);
-      line-height: 1.35;
+    .st-steps > button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      background: none;
       color: var(--color-ink);
     }
-    .record-desc {
-      display: block;
-      margin-top: 2px;
+    .st-steps > button:disabled {
+      opacity: 0.3;
+    }
+
+    .cal-mark {
+      flex: none;
+      width: 13px;
+      height: 16px;
+      fill: none;
+      stroke: var(--color-brass);
+      stroke-width: 1.75;
+    }
+    .cal-day:disabled,
+    .cal-row:disabled,
+    .cal-month:disabled {
+      cursor: default;
+    }
+
+    /* The month: a week to a row. */
+    .cal {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .cal-head {
+      padding: 2px 0 6px 10px;
+      color: var(--color-ink-3);
+    }
+    .cal-day {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      min-width: 0;
+      height: clamp(58px, 7.2vw, 88px);
+      padding: 8px 0 9px 10px;
+      border: 1px solid var(--color-rule-3);
+      border-radius: var(--radius-xs);
+      background: none;
+      color: var(--color-ink);
+    }
+    .cal-day.is-kept {
+      border-color: var(--kept);
+      background: var(--kept);
+      color: var(--color-on-primary);
+    }
+    .cal-day.is-kept .cal-mark {
+      stroke: var(--kept-mark);
+    }
+    .cal-day:disabled {
+      border-color: var(--color-rule);
+      color: var(--color-ink-3);
+    }
+    .cal-day[aria-pressed="true"] {
+      box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-ink);
+    }
+    /* The day's number, and "today" after it where there's room. */
+    .cal-date {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 7px;
+      width: 100%;
+      height: 14px;
+      overflow: hidden;
+      font-family: var(--font-mono);
       font-size: 13px;
-      line-height: 1.45;
+      font-weight: 500;
+      line-height: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cal-marks {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 16px;
+    }
+
+    /* The week: a day to a row, midnight to midnight, on a line that is thick
+       where the day was kept. */
+    .cal-week {
+      display: grid;
+    }
+    .cal-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      align-items: end;
+      gap: var(--space-4);
+      width: 100%;
+      height: 62px;
+      padding: 0 0 13px;
+      border: 0;
+      border-top: 1px solid var(--color-rule);
+      background: none;
+      color: var(--color-ink);
+      text-align: left;
+    }
+    .cal-row[aria-pressed="true"] {
+      background: var(--color-sheet);
+    }
+    .cal-row[aria-pressed="true"] .cal-row-name {
+      font-weight: 600;
+    }
+    .cal-row:disabled {
+      color: var(--color-ink-3);
+    }
+    .cal-row-name {
+      padding-left: 10px;
+      font-size: 15px;
+      line-height: 1;
+    }
+    .cal-track {
+      position: relative;
+      display: block;
+      height: 36px;
+      margin-right: 10px;
+    }
+    .cal-line {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      box-sizing: border-box;
+      height: 6px;
+      border: 1px solid var(--color-rule-3);
+    }
+    .is-kept .cal-line {
+      border-color: var(--kept);
+      background: var(--kept);
+    }
+    .cal-row:disabled .cal-line {
+      border-color: var(--color-rule);
+    }
+    .cal-track .cal-mark {
+      position: absolute;
+      bottom: 8px;
+      width: 15px;
+      height: 26px;
+    }
+    .cal-scale {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 10px 0 108px;
+      border-top: 1px solid var(--color-rule);
+      font-family: var(--font-mono);
+      font-size: 12px;
       color: var(--color-ink-2);
     }
 
-    /* The last seven days as seven pine bars on one baseline, oldest first.
-       Each day reads as "Thu, Oct 2: 9 blocks"; the drawing is only the
-       picture of it. */
-    .week-chart {
-      --plot: 196px;
-      position: relative;
+    /* The year: a month to a row, a day to a square. */
+    .cal-year {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: var(--space-4);
-      margin: 0;
+      gap: 2px;
+    }
+    .cal-month {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) 28px;
+      align-items: center;
+      gap: var(--space-3);
+      width: 100%;
+      padding: 5px 0;
+      border: 0;
+      background: none;
+      color: var(--color-ink);
+      font-size: 14px;
+      text-align: left;
+    }
+    .cal-month:not(:disabled):hover {
+      background: var(--color-sheet);
+    }
+    .cal-month:disabled {
+      color: var(--color-ink-3);
+    }
+    .cal-cells {
+      display: grid;
+      grid-template-columns: repeat(31, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .cal-cell {
+      box-sizing: border-box;
+      aspect-ratio: 1;
+      border: 1px solid var(--color-rule);
+      border-radius: 1px;
+    }
+    .cal-cell.is-broken {
+      border-color: var(--color-rule-3);
+    }
+    .cal-cell.is-kept {
+      border-color: var(--kept);
+      background: var(--kept);
+    }
+    .cal-count {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .st-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      margin: 18px 0 0;
       padding: 0;
+      font-size: 13px;
+      color: var(--color-ink-2);
       list-style: none;
     }
-    .week-chart::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: var(--plot);
-      border-top: 1px solid var(--color-rule-2);
-    }
-    .week-day {
-      display: flex;
-      flex-direction: column;
+    .st-legend li,
+    #legend-marks {
+      display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
+      gap: 8px;
     }
-    .week-name {
-      order: 2;
-      margin-top: 10px;
-      text-align: center;
+    #legend-marks {
+      gap: 8px 24px;
     }
-    .week-day.is-today .week-name {
+    #legend-marks > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .swatch {
+      box-sizing: border-box;
+      width: 12px;
+      height: 12px;
+      border: 1px solid var(--color-rule-3);
+      border-radius: 1px;
+    }
+    .swatch.is-kept {
+      border-color: var(--kept);
+      background: var(--kept);
+    }
+    .st-note {
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: var(--color-ink-2);
+    }
+    .st-letter {
+      margin: 12px 0 0;
+    }
+
+    .day-ago {
+      margin: 20px 0 0;
+      color: var(--color-ink-3);
+    }
+    .day-name {
+      margin: 8px 0 0;
+      font-size: 28px;
+      line-height: 1.15;
+    }
+    .day-state {
+      margin: 8px 0 0;
+      font-weight: 500;
+      color: var(--color-brass);
+    }
+    .day-state.is-kept {
       color: var(--color-pine);
     }
-    .week-plot {
-      order: 1;
+    .day-rows {
+      margin-top: 20px;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .day-row {
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--space-3);
+      margin: 0;
+      padding: 11px 0;
+      border-top: 1px solid var(--color-rule);
+    }
+    .day-when,
+    .run-value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-ink-2);
+    }
+    .day-note {
+      margin: 16px 0 0;
+      color: var(--color-ink-2);
+    }
+
+    .runs {
+      margin: 40px 0 0;
+      border-top: 1px solid var(--color-rule-2);
+    }
+    .run {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: 11px 0;
+    }
+    .run + .run {
+      border-top: 1px solid var(--color-rule);
+    }
+    .run dt,
+    .run dd {
+      margin: 0;
+    }
+    .run-value {
+      flex: none;
+      font-size: 14px;
+      color: var(--color-ink);
+      white-space: nowrap;
+    }
+    .bar-track {
+      display: block;
+      height: 6px;
+      background: var(--color-rule);
+    }
+    .bar-fill {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: var(--kept);
+    }
+    .run-more {
+      margin: 12px 0 0;
+    }
+
+    /* --- Four figures beside the stretch before ------------------------------ */
+    .figures {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      margin: 48px 0 0;
+      border-top: 1px solid var(--color-rule-2);
+    }
+    .figure {
+      display: flex;
+      flex-direction: column;
+      padding: 20px 24px 22px 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .figure dt {
+      color: var(--color-ink-2);
+    }
+    .figure dd {
+      margin: 6px 0 0;
+    }
+    .figure-n {
+      font-family: var(--font-display);
+      font-size: 44px;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+    }
+    .figure-was {
+      font-size: 13px;
+      color: var(--color-ink-2);
+    }
+
+    /* --- Month and year without Supporter -------------------------------------- */
+    .st-locked {
+      margin-top: 40px;
+      padding: 48px 0 8px;
+      border-top: 1px solid var(--color-ink);
+    }
+    .st-locked .meta {
+      margin: 0;
+      color: var(--color-brass);
+    }
+    .st-locked h2 {
+      margin: 14px 0 0;
+      max-width: 24em;
+      font-size: 30px;
+      line-height: 1.2;
+    }
+    .st-locked p:not(.meta) {
+      margin: 12px 0 0;
+      max-width: var(--measure);
+      color: var(--color-ink-2);
+    }
+    .st-locked .btn {
+      margin-top: 24px;
+    }
+
+    /* --- When it's hardest, and one thing to try --------------------------------- */
+    .st-hard {
+      margin-top: 56px;
+      border-block: 1px solid var(--color-rule);
+    }
+    .st-hard .page {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 48px 56px;
+      padding-block: 52px 56px;
+    }
+    .st-h2 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+    }
+    .st-text {
+      margin: 10px 0 0;
+      max-width: var(--measure);
+      color: var(--color-ink-2);
+    }
+    .hard-main {
+      flex: 999 1 520px;
+      min-width: 0;
+    }
+    .hard-main .arrow-link {
+      margin-top: 16px;
+    }
+    .hours {
+      margin-top: 28px;
+    }
+    .hours-plot {
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      align-items: end;
+      gap: 2px;
+      height: 132px;
+      border-bottom: 1px solid var(--color-rule-3);
+    }
+    .hour {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      gap: var(--space-2);
-      width: 100%;
-      height: var(--plot);
+      gap: 5px;
+      height: 100%;
     }
-    .week-count {
+    .hour-count {
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12px;
       line-height: 1;
-      font-variant-numeric: tabular-nums;
-      font-feature-settings: "tnum" 1;
       color: var(--color-ink-2);
     }
-    .week-bar {
+    .hour-bar {
       display: block;
       width: 100%;
-      max-width: 56px;
-      background: var(--color-pine);
+      max-width: 24px;
+      background: var(--color-rule-3);
+    }
+    .hour-bar.is-hard {
+      background: var(--color-brass);
+    }
+    .hour:hover .hour-bar:not(.is-hard) {
+      background: var(--color-ink-3);
+    }
+    .hours-scale {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--color-ink-2);
+    }
+    .try {
+      box-sizing: border-box;
+      flex: 1 1 320px;
+      align-self: flex-start;
+      min-width: 0;
+      padding: 28px;
+    }
+    .try .meta {
+      margin: 0;
+      color: var(--color-band-signal);
+    }
+    .try-text {
+      margin: 14px 0 0;
+      font-family: var(--font-display);
+      font-size: 24px;
+      line-height: 1.28;
+    }
+    .try-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-top: 22px;
+    }
+    .try-actions .btn-text {
+      color: var(--color-on-band);
+    }
+    .try-done {
+      margin: 22px 0 0;
+      color: var(--color-on-band-2);
     }
 
-    .site-list {
-      max-width: var(--measure);
+    /* --- What was stopped ------------------------------------------------------------ */
+    .st-stopped {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px 56px;
+      padding-block: 52px 56px;
+    }
+    .stopped-said {
+      flex: 1 1 340px;
+      min-width: 0;
+    }
+    .stopped-list {
+      flex: 999 1 460px;
+      min-width: 0;
+      margin: 0;
+    }
+    .kind {
+      display: grid;
+      grid-template-columns: 128px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-4);
+      box-sizing: border-box;
+      min-height: 44px;
+      padding-block: 6px;
+      border-top: 1px solid var(--color-rule);
+    }
+    .kind dt,
+    .kind dd {
+      margin: 0;
+    }
+    .kind-bar {
+      height: 12px;
+    }
+    .kind-n {
+      min-width: 56px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .sites-open {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      width: 100%;
+      min-height: 48px;
+      padding: 8px 0;
+      border: 0;
+      border-block: 1px solid var(--color-rule);
+      background: none;
+      color: var(--color-ink);
+      font-size: 15px;
+      text-align: left;
+    }
+    .sites-open .quiet {
+      color: var(--color-ink-2);
+    }
+    .sites-word {
+      color: var(--color-pine-2);
+      font-weight: 500;
+    }
+    #top-sites {
+      margin: 0;
+      padding: 0;
+      border-top: 0;
+      list-style: none;
     }
     .domain-count {
       flex: none;
       font-family: var(--font-mono);
       font-size: 13px;
       font-variant-numeric: tabular-nums;
-      font-feature-settings: "tnum" 1;
       color: var(--color-ink-2);
       white-space: nowrap;
     }
 
-    .quote {
-      margin-block: 0;
-      padding-block: var(--space-7) var(--space-6);
+    .st-more {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-6);
+      padding-block: var(--space-5);
+      border-top: 1px solid var(--color-rule);
     }
-    .quote-text {
-      margin: 0;
-      max-width: var(--measure);
-      font-family: var(--font-display);
-      font-style: italic;
-      font-size: 20px;
-      line-height: 1.45;
-      color: var(--color-ink-2);
-      text-wrap: balance;
-    }
-    .quote-author {
-      margin-top: var(--space-2);
-    }
-
     .page-foot {
       padding-bottom: var(--space-7);
     }
 
     @media (max-width: 40rem) {
-      .page {
-        padding-inline: var(--space-4);
+      .st-views {
+        width: 100%;
       }
-      .page-head {
-        padding-top: var(--space-6);
+      .st-views > button {
+        flex: 1;
+        min-width: 0;
       }
-      .section {
-        padding-block: var(--space-6);
+      .cal {
+        gap: 4px;
       }
-      .week-chart {
-        --plot: 160px;
-        gap: var(--space-2);
+      .cal-day,
+      .cal-head {
+        padding-left: 6px;
+      }
+      .cal-marks {
+        gap: 1px;
+      }
+      .cal-marks .cal-mark {
+        width: 11px;
+      }
+      .cal-cells {
+        gap: 2px;
+      }
+      .cal-row {
+        grid-template-columns: 68px minmax(0, 1fr);
+        gap: var(--space-3);
+      }
+      .cal-scale {
+        padding-left: 80px;
+        font-size: 11px;
+      }
+      .kind {
+        grid-template-columns: 112px minmax(0, 1fr) auto;
+        gap: var(--space-3);
       }
     }
   </style>
 </head>
 <body>
   <main>
-    <header class="page page-head">
-      <a class="arrow-link meta back-link" href="options.html">
-        <svg class="icon icon-12 icon-left" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
-        Settings
-      </a>
-      <h1 class="title title-page page-title">Statistics</h1>
+    <div class="page">
       <p class="notice page-alert" id="stats-alert" role="alert"></p>
-    </header>
+    </div>
 
-    <!-- Shown only while a run of protection is under way. -->
-    <section class="section band-sheet" id="protection-section" aria-labelledby="protection-head" hidden>
+    <div id="st-page" hidden>
       <div class="page">
-        <h2 class="section-head" id="protection-head"><span class="index">01</span>Protection</h2>
-        <dl class="record-grid">
-          <div class="record">
-            <dt class="record-label">
-              Days kept
-              <span class="record-desc" id="days-kept-desc">Protection on all day and no slip, in the last 30 days</span>
-            </dt>
-            <dd class="record-value" id="days-kept">0 of 0</dd>
+        <header class="st-head">
+          <div class="st-said">
+            <a class="arrow-link meta back-link" href="options.html">
+              <svg class="icon icon-12 icon-left" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
+              Settings
+            </a>
+            <h1 class="title st-title" id="st-head"></h1>
+            <p class="st-lede" id="st-lede"></p>
           </div>
-          <div class="record">
-            <dt class="record-label">
-              Current run
-              <span class="record-desc" id="streak-start-date"></span>
-            </dt>
-            <dd class="record-value" id="current-streak">0</dd>
+          <div class="st-views" role="group" aria-label="Show">
+            <button type="button" data-view="week" aria-pressed="false">Week</button>
+            <button type="button" data-view="month" aria-pressed="false">Month</button>
+            <button type="button" data-view="year" aria-pressed="false">Year</button>
           </div>
-          <div class="record">
-            <dt class="record-label">Longest run</dt>
-            <dd class="record-value" id="longest-streak">0 days</dd>
-          </div>
-          <div class="record" id="kept-moments-record" hidden>
-            <dt class="record-label">
-              Moments waited out
-              <span class="record-desc">From the blocked page’s “I’m OK now”</span>
-            </dt>
-            <dd class="record-value" id="kept-moments">0</dd>
-          </div>
-          <div class="record" id="gateway-stops-record" hidden>
-            <dt class="record-label">
-              Stopped at the door
-              <span class="record-desc" id="gateway-stops-desc">Times you chose “Not tonight” on a gateway</span>
-            </dt>
-            <dd class="record-value" id="gateway-stops">0</dd>
-          </div>
-        </dl>
-        <p class="week-row">
-          <a class="arrow-link" href="milestone.html">
-            Kept days and achievements
-            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
-          </a>
-          <a class="arrow-link" href="week.html">
-            Read your week
-            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
-          </a>
-          <a class="arrow-link" href="month.html">
-            Your month
-            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
-          </a>
-          <a class="arrow-link" href="hardest.html">
-            When it’s hardest
-            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
-          </a>
-          <a class="arrow-link" href="gooddays.html">
-            Your good days
-            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
-          </a>
-          <a class="arrow-link" href="path.html">
-            The path
-            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
-          </a>
-        </p>
-      </div>
-    </section>
+        </header>
 
-    <section class="section" aria-labelledby="totals-head">
-      <div class="page">
-        <h2 class="section-head" id="totals-head"><span class="index">02</span>Totals</h2>
-        <dl class="record-grid">
-          <div class="record">
-            <dt class="record-label">Blocks in total</dt>
-            <dd class="record-value" id="total-blocked">0</dd>
+        <!-- The month and the year, for anyone without Supporter. -->
+        <section class="st-locked" id="st-locked" aria-labelledby="locked-head" hidden>
+          <p class="meta">Supporter</p>
+          <h2 class="title" id="locked-head">Every month on a calendar, and the whole year on one page.</h2>
+          <p id="locked-text">Open any day to see what happened, and how this month compares with the one before. Your week stays free, and blocking is the same either way.</p>
+          <a class="btn btn-primary" id="locked-go" href="options.html?from=month#supporter">See Supporter</a>
+        </section>
+
+        <section class="st-record" id="st-record" aria-label="Your days">
+          <div class="st-main">
+            <div class="st-bar">
+              <h2 class="title st-period" id="st-period"></h2>
+              <div class="st-steps">
+                <button type="button" id="st-back" aria-label="Earlier">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
+                </button>
+                <button type="button" id="st-next" aria-label="Later">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
+                </button>
+              </div>
+            </div>
+            <div id="st-calendar" role="group" aria-labelledby="st-period"></div>
+            <ul class="st-legend">
+              <li><span class="swatch is-kept" aria-hidden="true"></span>A day kept</li>
+              <li><span class="swatch" aria-hidden="true"></span>A day not kept</li>
+              <li id="legend-marks">
+                <span><svg class="cal-mark" viewBox="0 0 13 16" aria-hidden="true" focusable="false"><path d="M1.5 16V6.5a5 5 0 0 1 10 0V16" /></svg>Turned back at a gateway</span>
+                <span><svg class="cal-mark" viewBox="0 0 13 16" aria-hidden="true" focusable="false"><path d="M1.5 16V11a5 5 0 0 1 10 0V16" /></svg>Waited it out</span>
+                <span><svg class="cal-mark" viewBox="0 0 13 16" aria-hidden="true" focusable="false"><path d="M6.5 16V7.5M6.5 2a2.5 2.5 0 1 0 .01 0" /></svg>A slip</span>
+              </li>
+              <li id="legend-year" hidden>Pick a month to open it</li>
+            </ul>
+            <p class="st-note" id="st-note" hidden></p>
+            <p class="st-letter"><a class="arrow-link" id="st-letter" href="week.html"><span id="st-letter-text">Read it as a letter</span>
+              <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a></p>
           </div>
-          <div class="record">
-            <dt class="record-label">Sites blocked</dt>
-            <dd class="record-value" id="websites-blocked">0</dd>
+
+          <div class="st-side">
+            <div id="st-day" aria-live="polite">
+              <p class="meta day-ago" id="day-ago"></p>
+              <h2 class="title day-name" id="day-name"></h2>
+              <p class="day-state" id="day-state"></p>
+              <div class="day-rows" id="day-rows"></div>
+              <p class="day-note" id="day-note" hidden>It cost one day, not the count. <a class="link" href="library.html#read-one-slip-is-not-the-story">Read: One slip is not the story</a></p>
+            </div>
+            <dl class="runs">
+              <div class="run"><dt id="kept-30-name">Kept in the last 30 days</dt><dd class="run-value" id="kept-30">0 of 0</dd></div>
+              <div class="run"><dt>This run</dt><dd class="run-value" id="current-streak">0 days</dd></div>
+              <div class="run"><dt>Longest run</dt><dd class="run-value" id="longest-streak">0 days</dd></div>
+              <div class="run"><dt id="next-name">To your next achievement</dt><dd class="run-value" id="next-left"></dd></div>
+            </dl>
+            <span class="bar-track" aria-hidden="true"><span class="bar-fill" id="next-bar"></span></span>
+            <p class="run-more"><a class="arrow-link" href="milestone.html">Your achievements
+              <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a></p>
           </div>
-          <div class="record">
-            <dt class="record-label">Images blocked</dt>
-            <dd class="record-value" id="images-filtered">0</dd>
-          </div>
-          <div class="record">
-            <dt class="record-label">Search results blocked</dt>
-            <dd class="record-value" id="search-filtered">0</dd>
-          </div>
-          <div class="record">
-            <dt>
-              <span class="record-label">Time saved</span>
-              <span class="record-desc">Estimated at <span class="mono tnum">5</span> minutes a block</span>
-            </dt>
-            <dd class="record-value" id="time-saved">0m</dd>
-          </div>
+        </section>
+
+        <dl class="figures" id="st-figures" aria-label="Beside the stretch before">
+          <div class="figure"><dt>Days kept</dt><dd class="figure-n" id="fig-kept">0</dd><dd class="figure-was" id="fig-kept-was"></dd></div>
+          <div class="figure"><dt>Turned back at a gateway</dt><dd class="figure-n" id="fig-stops">0</dd><dd class="figure-was" id="fig-stops-was"></dd></div>
+          <div class="figure"><dt>Moments waited out</dt><dd class="figure-n" id="fig-waited">0</dd><dd class="figure-was" id="fig-waited-was"></dd></div>
+          <div class="figure"><dt>Stopped before you saw it</dt><dd class="figure-n" id="fig-blocks">0</dd><dd class="figure-was" id="fig-blocks-was"></dd></div>
         </dl>
       </div>
-    </section>
 
-    <section class="section band-sheet" aria-labelledby="week-head">
+      <section class="st-hard band-sheet" aria-labelledby="hard-head">
+        <div class="page">
+          <div class="hard-main">
+            <h2 class="title st-h2" id="hard-head">When is it hardest?</h2>
+            <p class="st-text" id="hard-text">Supporter shows the hours and the days your hard moments come, over the whole year.</p>
+            <p class="st-text" id="hard-place" hidden></p>
+            <div class="hours" id="hours" role="img" hidden>
+              <div class="hours-plot" id="hours-plot"></div>
+              <div class="hours-scale" id="hours-scale"></div>
+            </div>
+            <p id="hard-more" hidden><a class="arrow-link" href="hardest.html">See it by weekday too
+              <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a></p>
+            <p id="hard-supporter" hidden><a class="arrow-link" href="options.html?from=hardest#supporter">See Supporter
+              <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a></p>
+          </div>
+          <section class="try band-pine" id="st-try" aria-labelledby="try-head" hidden>
+            <h3 class="meta" id="try-head">One thing to try</h3>
+            <p class="try-text" id="try-text"></p>
+            <div class="try-actions" id="try-actions">
+              <button type="button" class="btn btn-primary" id="try-go" hidden></button>
+              <a class="btn btn-primary" id="try-link" href="options.html" hidden></a>
+              <button type="button" class="btn btn-text" id="try-later">Not now</button>
+            </div>
+            <p class="try-done" id="try-done" role="status" hidden></p>
+          </section>
+        </div>
+      </section>
+
       <div class="page">
-        <h2 class="section-head" id="week-head"><span class="index">03</span>Last 7 days</h2>
-        <ol class="week-chart" id="week-list" aria-labelledby="week-head"></ol>
+        <section class="st-stopped" aria-labelledby="stopped-head">
+          <div class="stopped-said">
+            <h2 class="title st-h2" id="stopped-head"></h2>
+            <p class="st-text" id="stopped-text"></p>
+          </div>
+          <div class="stopped-list">
+            <dl class="stopped-list">
+              <div class="kind"><dt>Pictures</dt><dd class="kind-bar" aria-hidden="true"><span class="bar-fill" id="images-bar"></span></dd><dd class="kind-n" id="images-filtered">0</dd></div>
+              <div class="kind"><dt>Search results</dt><dd class="kind-bar" aria-hidden="true"><span class="bar-fill" id="search-bar"></span></dd><dd class="kind-n" id="search-filtered">0</dd></div>
+              <div class="kind"><dt>Sites</dt><dd class="kind-bar" aria-hidden="true"><span class="bar-fill" id="websites-bar"></span></dd><dd class="kind-n" id="websites-blocked">0</dd></div>
+              <div class="kind" id="others-row" hidden><dt>Videos and posts</dt><dd class="kind-bar" aria-hidden="true"><span class="bar-fill" id="others-bar"></span></dd><dd class="kind-n" id="others-blocked">0</dd></div>
+            </dl>
+            <button type="button" class="sites-open" id="sites-open" aria-expanded="false" aria-controls="top-sites" hidden>
+              <span>Most stopped sites <span class="quiet">· names stay hidden until you ask</span></span>
+              <span class="sites-word" id="sites-word">Show</span>
+            </button>
+            <ol class="domain-list" id="top-sites" hidden></ol>
+          </div>
+        </section>
+
+        <nav class="st-more" aria-label="More about your days">
+          <a class="arrow-link" href="gooddays.html">Your good days
+            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a>
+          <a class="arrow-link" href="path.html">The path
+            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a>
+          <a class="arrow-link" href="audit.html">What was stopped lately, in the audit log
+            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a>
+        </nav>
+
+        <footer class="meta page-foot">BlockNSFW · monolab</footer>
       </div>
-    </section>
-
-    <section class="section" aria-labelledby="top-head">
-      <div class="page">
-        <h2 class="section-head" id="top-head"><span class="index">04</span>Most blocked sites</h2>
-        <ol class="domain-list site-list" id="top-sites">
-          <li class="domain-empty">Nothing has been blocked yet.</li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section band-sheet" aria-labelledby="recent-head">
-      <div class="page">
-        <h2 class="section-head" id="recent-head"><span class="index">05</span>Recent</h2>
-        <ol class="domain-list site-list" id="activity-list">
-          <li class="domain-empty">No recent blocks.</li>
-        </ol>
-      </div>
-    </section>
-
-    <figure class="page quote">
-      <blockquote class="quote-text" id="quote-text">The secret of change is to focus all of your energy not on fighting the old, but on building the new.</blockquote>
-      <figcaption class="meta quote-author" id="quote-author">— Socrates</figcaption>
-    </figure>
-
-    <footer class="page meta page-foot">BlockNSFW · monolab</footer>
+    </div>
   </main>
 
   <script src="shared/moments.js"></script>
   <script src="shared/gateways.js"></script>
+  <script src="shared/boost.js"></script>
+  <script src="shared/weekly.js"></script>
   <script src="shared/ledger.js"></script>
   <script src="shared/progress.js"></script>
+  <script src="shared/milestones.js"></script>
+  <script src="shared/supporter.js"></script>
+  <script src="shared/calendar.js"></script>
+  <!-- The month and the year, and the hours: Supporter extras. The
+       open-source build's copies are empty, and the page says so. -->
+  <script src="extras/month.js"></script>
+  <script src="extras/hardest.js"></script>
   <script src="stats.js"></script>
 </body>
 </html>

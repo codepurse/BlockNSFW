@@ -46,6 +46,7 @@ test('the pages load the extras they use, and nothing of the extras is left outs
     'path.html': ['extras/path-days.js'],
     'gooddays.html': ['extras/checkin.js', 'extras/gooddays.js'],
     'month.html': ['extras/month.js'],
+    'stats.html': ['extras/month.js', 'extras/hardest.js'],
     'milestone.html': ['extras/extras.js', 'extras/keepsake.js', 'extras/rewards.js', 'extras/person.js'],
     'focus.html': ['extras/extras.js', 'extras/rewards.js'],
     'capsule.html': ['extras/extras.js', 'extras/rewards.js'],

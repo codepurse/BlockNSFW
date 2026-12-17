@@ -1,368 +1,599 @@
-const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
-
-const SETTINGS_KEY = 'pblocker_settings';
-const BLOCKED_STATS_KEY = 'pblocker_stats';
-const DAILY_STATS_KEY = 'pblocker_daily_stats';
-const STREAK_START_KEY = 'pblocker_streak_start';
-const LONGEST_STREAK_KEY = 'pblocker_longest_streak';
-const AUDIT_BLOCKED_KEY = 'pblocker_audit_blocked';
-const TOP_DOMAINS_KEY = 'pblocker_top_domains';
-const DAILY_HISTORY_KEY = 'pblocker_daily_history';
-
-const MOTIVATIONAL_QUOTES = [
-  { text: "The secret of change is to focus all of your energy not on fighting the old, but on building the new.", author: "Socrates" },
-  { text: "Every moment is a fresh beginning.", author: "T.S. Eliot" },
-  { text: "Success is the sum of small efforts repeated day in and day out.", author: "Robert Collier" },
-  { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
-  { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
-  { text: "It does not matter how slowly you go as long as you do not stop.", author: "Confucius" },
-  { text: "The best time to plant a tree was 20 years ago. The second best time is now.", author: "Chinese Proverb" },
-  { text: "Your limitation—it's only your imagination.", author: "Unknown" },
-  { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
-  { text: "The harder you work for something, the greater you'll feel when you achieve it.", author: "Unknown" },
-  { text: "Dreams don't work unless you do.", author: "John C. Maxwell" },
-  { text: "Do something today that your future self will thank you for.", author: "Sean Patrick Flanery" }
-];
-
-const AVG_TIME_PER_BLOCK_MINUTES = 5;
-const TOP_SITES_LIMIT = 10;
-const RECENT_LIMIT = 20;
-
-const LOAD_FAILED = 'That didn’t load. Reload the page to try again.';
-
-function $(id) { return document.getElementById(id); }
-
-// Exact figures with the reader's own separators: 12,345 rather than 12.3K.
-function formatNumber(num) {
-  const n = Number(num) || 0;
-  try { return n.toLocaleString(); } catch (_) { return String(n); }
-}
-
-function formatDays(days) {
-  return `${formatNumber(days)} ${days === 1 ? 'day' : 'days'}`;
-}
-
-function formatTimeSaved(minutes) {
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours < 24) return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
-  const days = Math.floor(hours / 24);
-  const remainingHours = hours % 24;
-  return remainingHours > 0 ? `${days}d ${remainingHours}h` : `${days}d`;
-}
-
-function formatDate(date) {
-  return new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-function getDaysBetween(date1, date2) {
-  const oneDay = 24 * 60 * 60 * 1000;
-  return Math.round(Math.abs((date2 - date1) / oneDay));
-}
-
-function getRandomQuote() {
-  return MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)];
-}
-
-async function getStats() {
-  const { [BLOCKED_STATS_KEY]: stats } = await browserAPI.storage.local.get(BLOCKED_STATS_KEY);
-  return stats || { blockedCount: 0, websiteBlockedCount: 0, imageBlockedCount: 0, searchResultBlockedCount: 0 };
-}
-
-async function getStreakData() {
-  const { [STREAK_START_KEY]: streakStart, [LONGEST_STREAK_KEY]: longestStreak } =
-    await browserAPI.storage.local.get([STREAK_START_KEY, LONGEST_STREAK_KEY]);
-  return {
-    streakStart: streakStart || null,
-    longestStreak: longestStreak || 0
-  };
-}
-
-async function getTopDomains() {
-  const { [TOP_DOMAINS_KEY]: topDomains } = await browserAPI.storage.local.get(TOP_DOMAINS_KEY);
-  return topDomains || {};
-}
-
-async function getDailyHistory() {
-  const { [DAILY_HISTORY_KEY]: history } = await browserAPI.storage.local.get(DAILY_HISTORY_KEY);
-  return history || {};
-}
-
-async function getRecentActivity() {
-  const { [AUDIT_BLOCKED_KEY]: blockedLog } = await browserAPI.storage.local.get(AUDIT_BLOCKED_KEY);
-  return blockedLog || [];
-}
-
-// The hostname of a blocked page and nothing else: never its scheme, path,
-// query or fragment, which can say what the page was.
-function extractDomain(url) {
-  let host = '';
-  try {
-    host = new URL(url).hostname;
-  } catch (_) {
-    host = String(url || '').trim()
-      .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
-      .split(/[\/?#]/)[0]
-      .replace(/^[^@]*@/, '')
-      .replace(/:\d*$/, '');
-  }
-  return host.replace(/^www\./i, '');
-}
-
-// --- Building rows ------------------------------------------------------------
+// stats.js: Statistics, as a calendar.
 //
-// Every value is set with textContent. Hostnames come from storage that pages
-// fed, so none of it is ever parsed as markup.
+// The page leads with the days: a week for everyone, a month and a year for
+// supporters (the grids come from extras/month.js), and whatever happened on
+// the day that's picked. Under it: four figures beside the stretch before,
+// when it's hardest (extras/hardest.js), one thing to try, and what was
+// stopped. shared/calendar.js has the counts and the words; this reads
+// storage and draws. Everything stays on the device.
 
-function make(tag, className, text) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
+(function () {
+  'use strict';
 
-function timeElement(timestamp, text, className) {
-  const el = make('time', className, text);
-  try { el.setAttribute('datetime', new Date(timestamp).toISOString()); } catch (_) {}
-  return el;
-}
+  const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
+  const { Ledger, Moments, Gateways, Boost, Weekly, Progress, Milestones, Calendar, Supporter } = globalThis;
 
-function emptyItem(text) {
-  return make('li', 'domain-empty', text);
-}
+  const STATS_KEY = 'pblocker_stats';
+  const TOP_DOMAINS_KEY = 'pblocker_top_domains';
+  const STREAK_START_KEY = 'pblocker_streak_start';
+  const LONGEST_STREAK_KEY = 'pblocker_longest_streak';
 
-function hostRow(host, side) {
-  const row = make('li', 'domain-row');
-  const main = make('div', 'domain-main');
-  const name = make('span', 'domain', host || 'Unknown site');
-  if (host) name.title = host;
-  main.appendChild(name);
-  row.appendChild(main);
-  row.appendChild(side);
-  return row;
-}
+  const TOP_SITES_LIMIT = 10;
+  const DAY = 24 * 60 * 60 * 1000;
+  // Moments keep their exact times for 35 days; a day that old may be missing
+  // some of them. That covers every week the calendar can show.
+  const TIMES_DAYS = 34;
+  const VIEWS = ['week', 'month', 'year'];
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const LOAD_FAILED = 'That didn’t load. Reload the page to try again.';
 
-// --- Sections -----------------------------------------------------------------
+  const $ = (id) => document.getElementById(id);
 
-// Days kept leads (shared/moments.js): one bad night costs one day of the
-// last 30, where a streak would have gone back to zero. The current run and
-// the longest one are still there, second.
-async function getKeptData() {
-  const Moments = globalThis.Moments;
-  if (!Moments) return null;
-  const Gateways = globalThis.Gateways;
-  const Progress = globalThis.Progress;
-  const store = await browserAPI.storage.local.get([
-    Moments.SLIPS_KEY, Moments.FIRST_SEEN_KEY, Moments.KEPT_KEY, 'pblocker_audit_disabled', 'pblocker_settings',
-    Gateways ? Gateways.STOPS_KEY : 'pblocker_gateway_stops', Progress ? Progress.ELSEWHERE_KEY : 'pblocker_elsewhere'
-  ]);
-  const settings = store.pblocker_settings || {};
-  const stops = Gateways ? Gateways.normalizeStops(store[Gateways.STOPS_KEY]) : { total: 0 };
-  // Your other computers (shared/progress.js), from a backup or sync.
-  const others = Progress ? Progress.others(Progress.normalizeElsewhere(store[Progress.ELSEWHERE_KEY])) : null;
-  return {
-    days: Moments.daysKept({
-      now: Date.now(),
-      firstSeen: store[Moments.FIRST_SEEN_KEY],
-      slips: store[Moments.SLIPS_KEY],
-      disabledLog: store.pblocker_audit_disabled,
-      currentlyEnabled: settings.enabled !== false,
-      others
-    }),
-    moments: Moments.normalizeKept(store[Moments.KEPT_KEY]).count + (others ? others.counts.kept : 0),
-    stops: stops.total + (others ? others.counts.stops : 0),
-    stopPattern: Gateways ? Gateways.pattern(stops) : null
+  // --- Words for numbers and dates ---------------------------------------------
+
+  // Exact figures with the reader's own separators: 12,345 rather than 12.3K.
+  const formatNumber = (n) => (Number(n) || 0).toLocaleString();
+  const plural = (n, one, many) => `${formatNumber(n)} ${n === 1 ? one : many}`;
+  const dateText = (ms, opts) => new Date(ms).toLocaleDateString([], opts);
+  const longDay = (ms) => dateText(ms, { weekday: 'long', month: 'long', day: 'numeric' });
+  const monthName = (ms, year) => dateText(ms, year ? { month: 'long', year: 'numeric' } : { month: 'long' });
+  const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // A time never breaks between its number and its AM or PM.
+  const NBSP = String.fromCharCode(160);
+  const whole = (s) => String(s).replace(/(\d) (?=[ap]\.?m)/gi, `$1${NBSP}`);
+  const hourName = (h) => h === 0 ? 'midnight' : h === 12 ? 'noon' : new Date(2026, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+
+  // --- Building ------------------------------------------------------------------
+  //
+  // Every value is set with textContent. Hostnames come from storage that pages
+  // fed, so none of it is ever parsed as markup.
+
+  function make(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  // Your week's three lines, small: turned back (an arch), waited out (a lower
+  // one), a slip (a line that goes through).
+  const MARKS = {
+    stop: 'M1.5 16V6.5a5 5 0 0 1 10 0V16',
+    kept: 'M1.5 16V11a5 5 0 0 1 10 0V16',
+    slip: 'M6.5 16V7.5M6.5 2a2.5 2.5 0 1 0 .01 0'
   };
-}
-
-function hourLabel(hour) {
-  const d = new Date();
-  d.setHours(hour, 0, 0, 0);
-  return d.toLocaleTimeString([], { hour: 'numeric' });
-}
-
-function renderStreak(streakData, kept) {
-  const section = $('protection-section');
-  if (!section) return;
-
-  if (!streakData.streakStart && !kept) {
-    section.hidden = true;
-    return;
+  // The same three, taller, standing on a day's line in the week.
+  const TALL_MARKS = {
+    stop: 'M2 26V8a5.5 5.5 0 0 1 11 0V26',
+    kept: 'M2 26V17a5.5 5.5 0 0 1 11 0V26',
+    slip: 'M7.5 26V7M7.5 1.5a2.75 2.75 0 1 0 .01 0'
+  };
+  function mark(type, tall) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', tall ? '0 0 15 26' : '0 0 13 16');
+    svg.setAttribute('class', 'cal-mark');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', (tall ? TALL_MARKS : MARKS)[type]);
+    svg.appendChild(path);
+    return svg;
   }
 
-  section.hidden = false;
-  const currentStreak = streakData.streakStart ? getDaysBetween(streakData.streakStart, Date.now()) : 0;
-  $('current-streak').textContent = formatDays(currentStreak);
-  $('longest-streak').textContent = formatDays(streakData.longestStreak || currentStreak);
-  $('streak-start-date').textContent = streakData.streakStart ? `Since ${formatDate(streakData.streakStart)}` : '';
+  // --- What the page is showing ----------------------------------------------------
 
-  if (kept) {
-    $('days-kept').textContent = `${formatNumber(kept.days.kept)} of ${formatNumber(kept.days.counted)}`;
-    $('days-kept-desc').textContent = kept.days.counted >= 30
-      ? 'Protection on all day and no slip, in the last 30 days'
-      : 'Protection on all day and no slip, since you started';
-    const moments = $('kept-moments-record');
-    if (moments) moments.hidden = kept.moments === 0;
-    $('kept-moments').textContent = formatNumber(kept.moments);
+  const now = Date.now();
+  const today = Ledger.startOfDay(now);
+  const data = {};
+  const state = { view: 'week', week: Weekly.weekStart(now, Weekly.MONDAY), month: Ledger.monthStart(now), year: new Date(now).getFullYear(), day: Ledger.dayKey(now) };
 
-    // Times someone chose Not tonight on a gateway's pause.
-    const stopsRecord = $('gateway-stops-record');
-    if (stopsRecord) {
-      stopsRecord.hidden = !kept.stops;
-      $('gateway-stops').textContent = formatNumber(kept.stops || 0);
-      $('gateway-stops-desc').textContent = kept.stopPattern
-        ? `Most often at ${kept.stopPattern.name}, around ${hourLabel(kept.stopPattern.hour)}`
-        : 'Times you chose “Not tonight” on a gateway';
+  // "December 14 – 20", or "14–20 December", the way the reader's dates go.
+  function rangeText(from, to) {
+    try {
+      return new Intl.DateTimeFormat([], { day: 'numeric', month: 'long' }).formatRange(new Date(from), new Date(to));
+    } catch (_) {
+      return `${dateText(from, { day: 'numeric', month: 'long' })} to ${dateText(to, { day: 'numeric', month: 'long' })}`;
     }
   }
-}
 
-function renderStats(stats) {
-  $('total-blocked').textContent = formatNumber(stats.blockedCount || 0);
-  $('websites-blocked').textContent = formatNumber(stats.websiteBlockedCount || 0);
-  // The on-device AI's blurs are counted apart from the keyword filter's.
-  $('images-filtered').textContent = formatNumber((stats.imageBlockedCount || 0) + (stats.aiImageBlockedCount || 0));
-  $('search-filtered').textContent = formatNumber(stats.searchResultBlockedCount || 0);
+  const daysBetween = (from, to) => Ledger.days(data.ledger, data.sources, now, from, to);
+  // The last midnight of a stretch that ends where the next one starts.
+  const lastOf = (next) => Ledger.addDays(next, -1);
 
-  const timeSavedMinutes = (stats.blockedCount || 0) * AVG_TIME_PER_BLOCK_MINUTES;
-  $('time-saved').textContent = formatTimeSaved(timeSavedMinutes);
-}
-
-// The last seven days, oldest first, as seven bars on one baseline. Each day
-// is read as its name and date, then its blocks; the bar is only the picture
-// of the figure above it, so it is hidden from screen readers.
-const WEEK_BAR_MAX = 156;
-
-function renderChart(dailyHistory) {
-  const list = $('week-list');
-  if (!list) return;
-
-  const today = new Date();
-  const days = [];
-
-  for (let i = 6; i >= 0; i--) {
-    const date = new Date(today);
-    date.setDate(date.getDate() - i);
-    const dateKey = date.toISOString().slice(0, 10);
-    days.push({ date, isToday: i === 0, value: dailyHistory[dateKey] || 0 });
-  }
-
-  const most = Math.max(1, ...days.map(day => day.value));
-
-  list.replaceChildren(...days.map(({ date, isToday, value }) => {
-    const item = make('li', isToday ? 'week-day is-today' : 'week-day');
-
-    const name = make('span', 'meta week-name', date.toLocaleDateString('en-US', { weekday: 'short' }));
-    name.appendChild(make('span', 'visually-hidden', `, ${formatDate(date)}: `));
-
-    const plot = make('span', 'week-plot');
-    const count = make('span', 'week-count', formatNumber(value));
-    count.appendChild(make('span', 'visually-hidden', value === 1 ? ' block' : ' blocks'));
-    plot.appendChild(count);
-    if (value > 0) {
-      const bar = make('span', 'week-bar');
-      bar.setAttribute('aria-hidden', 'true');
-      bar.style.height = `${Math.max(2, Math.round((value / most) * WEEK_BAR_MAX))}px`;
-      plot.appendChild(bar);
+  // The stretch on show: its days, the one before it, and how to name both.
+  function stretch() {
+    const firstSeen = data.sources.firstSeen || now;
+    if (state.view === 'year') {
+      const from = new Date(state.year, 0, 1).getTime();
+      const prev = new Date(state.year - 1, 0, 1).getTime();
+      const known = state.year > new Date(firstSeen).getFullYear();
+      return {
+        days: daysBetween(from, new Date(state.year, 11, 31).getTime()),
+        before: known ? daysBetween(prev, lastOf(from)) : [],
+        partial: state.year === new Date(now).getFullYear(),
+        name: String(state.year), title: String(state.year), was: `in ${state.year - 1}`, none: `since ${dateText(firstSeen, { month: 'long', day: 'numeric' })}`,
+        back: known, next: state.year < new Date(now).getFullYear(),
+        letter: self.StatsCalendar && { href: `month.html?y=${state.year}`, text: 'Read your year' }
+      };
     }
-
-    item.appendChild(name);
-    item.appendChild(plot);
-    return item;
-  }));
-}
-
-function renderTopDomains(topDomains) {
-  const container = $('top-sites');
-  const entries = Object.entries(topDomains).sort((a, b) => b[1] - a[1]).slice(0, TOP_SITES_LIMIT);
-
-  if (entries.length === 0) {
-    container.replaceChildren(emptyItem('Nothing has been blocked yet.'));
-    return;
+    if (state.view === 'month') {
+      const end = Ledger.addMonths(state.month, 1);
+      const prev = Ledger.addMonths(state.month, -1);
+      const known = state.month > Ledger.monthStart(firstSeen);
+      return {
+        days: daysBetween(state.month, lastOf(end)),
+        before: known ? daysBetween(prev, lastOf(state.month)) : [],
+        partial: state.month === Ledger.monthStart(now),
+        name: monthName(state.month, state.month < new Date(new Date(now).getFullYear(), 0, 1).getTime()),
+        title: monthName(state.month, true), was: `in ${monthName(prev)}`, none: 'your first month',
+        back: known, next: state.month < Ledger.monthStart(now),
+        letter: { href: `month.html?m=${Ledger.monthKey(state.month)}`, text: 'Read it as a letter' }
+      };
+    }
+    const span = Weekly.range(now, Weekly.MONDAY, firstSeen);
+    const prev = Ledger.addDays(state.week, -7);
+    const end = Ledger.addDays(state.week, 6);
+    return {
+      days: daysBetween(state.week, end),
+      before: daysBetween(prev, lastOf(state.week)),
+      partial: state.week === span.newest,
+      name: '', title: rangeText(state.week, end),
+      was: 'the week before', none: 'your first week',
+      back: state.week > span.oldest, next: state.week < span.newest,
+      letter: { href: `week.html?w=${Ledger.dayKey(state.week)}`, text: 'Read it as a letter' }
+    };
   }
 
-  container.replaceChildren(...entries.map(([domain, count]) => {
-    const n = Number(count) || 0;
-    const tally = make('span', 'domain-count', `${formatNumber(n)} ${n === 1 ? 'block' : 'blocks'}`);
-    return hostRow(String(domain), tally);
-  }));
-}
+  // --- The calendar ------------------------------------------------------------------
 
-function renderRecentActivity(activity) {
-  const container = $('activity-list');
-  const items = Array.isArray(activity) ? activity : [];
-
-  if (items.length === 0) {
-    container.replaceChildren(emptyItem('No recent blocks.'));
-    return;
+  // Said to a screen reader for a day: "Saturday, December 5. A hard day.
+  // Turned back 2 times."
+  const STATE_WORDS = { kept: 'Kept', hard: 'A hard day', off: 'Not kept', ahead: 'Still to come', before: 'Before you started', unknown: 'Not recorded' };
+  function dayLabel(day) {
+    const e = day.entry || { g: 0, w: 0 };
+    const more = [];
+    if (e.g) more.push(`turned back ${plural(e.g, 'time', 'times')}`);
+    if (e.w) more.push(`waited out ${plural(e.w, 'moment', 'moments')}`);
+    return `${longDay(day.start)}. ${STATE_WORDS[Calendar.stateOf(day)]}${more.length ? `, ${more.join(', ')}` : ''}.`;
   }
 
-  const recentItems = items.slice(-RECENT_LIMIT).reverse();
+  // The moments of a day with their times, while the times are kept; null for
+  // an older day, which has its counts and hours only.
+  function eventsOf(day) {
+    if (day.start < Ledger.addDays(today, -TIMES_DAYS)) return null;
+    const week = Weekly.collect({ now, ...data.sources }, Weekly.weekStart(day.start, Weekly.MONDAY));
+    const same = week.days.find((d) => Ledger.dayKey(d.start) === day.key);
+    return same ? same.events : [];
+  }
 
-  container.replaceChildren(...recentItems.map(item => {
-    const domain = extractDomain(item && item.url);
-    const when = timeElement(item && item.timestamp, getTimeAgo(item && item.timestamp), 'domain-count');
-    return hostRow(domain, when);
-  }));
-}
+  // Seven days by the hour, midnight to midnight, each on its own line: a
+  // thick one for a day kept.
+  function weekRows(days) {
+    const box = make('div', 'cal-week');
+    days.forEach((day) => {
+      const row = make('button', `cal-row is-${day.status}`);
+      row.type = 'button';
+      row.setAttribute('aria-label', dayLabel(day));
+      row.appendChild(make('span', 'cal-row-name', `${dateText(day.start, { weekday: 'short' })} ${new Date(day.start).getDate()}`));
+      const track = make('span', 'cal-track');
+      track.appendChild(make('span', 'cal-line'));
+      if (day.status === 'kept' || day.status === 'broken') {
+        row.dataset.day = day.key;
+        (eventsOf(day) || []).forEach((e) => {
+          const m = mark(e.type, true);
+          const at = new Date(e.at);
+          m.style.left = `calc((100% - 15px) * ${((at.getHours() + at.getMinutes() / 60) / 24).toFixed(4)})`;
+          track.appendChild(m);
+        });
+      } else {
+        row.disabled = true;
+      }
+      row.appendChild(track);
+      box.appendChild(row);
+    });
+    const scale = make('div', 'cal-scale');
+    ['midnight', hourName(6), 'noon', hourName(18), 'midnight'].forEach((t) => scale.appendChild(make('span', '', t)));
+    scale.setAttribute('aria-hidden', 'true');
+    box.appendChild(scale);
+    return box;
+  }
 
-function getTimeAgo(timestamp) {
-  const seconds = Math.floor((Date.now() - timestamp) / 1000);
+  // Which day is picked, on whatever is drawn. One day takes the Tab key and
+  // the arrows move between them.
+  function markPicked() {
+    const days = [...$('st-calendar').querySelectorAll('[data-day]')];
+    const picked = days.find((b) => b.dataset.day === state.day) || days[days.length - 1];
+    days.forEach((b) => {
+      b.setAttribute('aria-pressed', String(b === picked && b.dataset.day === state.day));
+      b.tabIndex = b === picked ? 0 : -1;
+    });
+  }
 
-  if (seconds < 60) return 'Just now';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
-  return formatDate(timestamp);
-}
+  function pickDay(key) {
+    state.day = key;
+    markPicked();
+    renderDay();
+  }
 
-function renderQuote() {
-  const quote = getRandomQuote();
-  $('quote-text').textContent = quote.text;
-  $('quote-author').textContent = `— ${quote.author}`;
-}
+  function onCalendarKey(e) {
+    const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: state.view === 'month' ? -7 : -1, ArrowDown: state.view === 'month' ? 7 : 1 };
+    const step = steps[e.key];
+    const from = e.target.closest && e.target.closest('[data-day]');
+    if (!step || !from || e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = Ledger.dayKey(Ledger.addDays(Ledger.parseKey(from.dataset.day), step));
+    const to = $('st-calendar').querySelector(`[data-day="${key}"]`);
+    e.preventDefault();
+    if (!to) return;
+    pickDay(key);
+    to.focus();
+  }
 
-// The index numerals count the sections on show, so hiding Protection never
-// leaves the page starting at 02.
-function numberSections() {
-  let n = 0;
-  document.querySelectorAll('.section').forEach((section) => {
-    if (section.hidden) return;
-    n += 1;
-    const index = section.querySelector('.index');
-    if (index) index.textContent = String(n).padStart(2, '0');
-  });
-}
+  function renderDay() {
+    const start = Ledger.parseKey(state.day);
+    const day = daysBetween(start, start)[0];
+    const ago = Math.round((today - start) / DAY);
+    const events = eventsOf(day);
+    const told = Calendar.story(day, events, events ? data.sources.off : null, { now, nameFor: Gateways.nameFor });
 
-function showAlert(message) {
-  const el = $('stats-alert');
-  if (el) el.textContent = message || '';
-}
+    $('day-ago').textContent = ago === 0 ? 'Today so far' : ago === 1 ? 'Yesterday' : `${formatNumber(ago)} days ago`;
+    $('day-name').textContent = longDay(start);
+    const word = $('day-state');
+    word.textContent = told.state === 'kept' && ago === 0 ? 'Kept so far' : STATE_WORDS[told.state];
+    word.className = `day-state is-${told.state}`;
 
-async function init() {
-  try {
-    const [stats, streakData, topDomains, dailyHistory, recentActivity, kept] = await Promise.all([
-      getStats(),
-      getStreakData(),
-      getTopDomains(),
-      getDailyHistory(),
-      getRecentActivity(),
-      getKeptData().catch(() => null)
+    const rows = told.rows.map((r) => {
+      const row = make('p', 'day-row');
+      row.appendChild(make('span', 'day-when', r.at === null ? '' : clock(r.at)));
+      row.appendChild(make('span', '', r.until ? `${r.text} until ${clock(r.until)}` : r.text));
+      return row;
+    });
+    if (told.hours.length) {
+      const names = told.hours.map(hourName);
+      const last = names.pop();
+      const row = make('p', 'day-row');
+      row.appendChild(make('span', 'day-when', 'Around'));
+      row.appendChild(make('span', '', names.length ? `${names.join(', ')} and ${last}` : last));
+      rows.push(row);
+    }
+    const all = make('p', 'day-row');
+    all.appendChild(make('span', 'day-when', ago === 0 ? 'So far' : 'All day'));
+    all.appendChild(make('span', '', told.blocks
+      ? `${plural(told.blocks, 'page, picture or result', 'pages, pictures and results')} stopped`
+      : 'Nothing needed stopping'));
+    rows.push(all);
+    $('day-rows').replaceChildren(...rows);
+    $('day-note').hidden = told.state !== 'hard';
+  }
+
+  function renderCalendar() {
+    const s = stretch();
+    const fresh = Calendar.isNew(data.sources.firstSeen, now) && s.partial;
+    // A first week that runs over a Monday is still one first week.
+    const counted = fresh ? daysBetween(Ledger.startOfDay(data.sources.firstSeen || now), today) : s.days;
+    const sum = Calendar.summarize(counted);
+    const before = fresh ? null : Calendar.summarize(s.before);
+    const o = { view: state.view, partial: s.partial, fresh, name: s.name, day: longDay, row: s.partial ? Calendar.rowSince(counted) : 0 };
+
+    $('st-head').textContent = Calendar.headline(sum, o);
+    $('st-lede').textContent = Calendar.lede(sum, o);
+    $('st-period').textContent = s.title;
+    $('st-back').disabled = !s.back;
+    $('st-next').disabled = !s.next;
+
+    const extra = self.StatsCalendar;
+    const box = $('st-calendar');
+    box.className = `st-calendar is-${state.view}`;
+    if (state.view === 'month') box.replaceChildren(extra.monthGrid({ doc: document, days: s.days, today: Ledger.dayKey(now), mark, label: dayLabel }));
+    else if (state.view === 'year') box.replaceChildren(extra.yearGrid({ doc: document, days: s.days, year: state.year, onMonth: openMonth }));
+    else box.replaceChildren(weekRows(s.days));
+
+    // The day beside it: today while it's in the stretch, else its last day.
+    const seen = s.days.filter((d) => d.status === 'kept' || d.status === 'broken');
+    if (!seen.some((d) => d.key === state.day)) state.day = (seen[seen.length - 1] || { key: Ledger.dayKey(now) }).key;
+    markPicked();
+    renderDay();
+
+    $('legend-marks').hidden = state.view === 'year';
+    $('legend-year').hidden = state.view !== 'year';
+    const firstKnown = s.days.find((d) => d.status === 'kept' || d.status === 'broken');
+    $('st-note').hidden = !sum.unknown;
+    $('st-note').textContent = firstKnown
+      ? `The daily record began on ${dateText(firstKnown.start, { month: 'long', day: 'numeric' })}, so the days before it aren’t counted.`
+      : 'These days came before the daily record began, so they aren’t counted.';
+    $('st-letter').href = s.letter.href;
+    $('st-letter-text').textContent = s.letter.text;
+
+    Calendar.figures(sum, before, { was: s.was, none: s.none }).forEach((f) => {
+      $(`fig-${f.id}`).textContent = formatNumber(f.n);
+      $(`fig-${f.id}-was`).textContent = f.was;
+    });
+  }
+
+  // Month and Year without Supporter, or in the open-source build.
+  function renderLocked() {
+    const kept = data.kept;
+    $('st-head').textContent = kept.counted >= 30
+      ? `${formatNumber(kept.kept)} of the last 30 days kept.`
+      : Calendar.headline(kept, { fresh: true });
+    $('st-lede').textContent = `This run is ${plural(data.run, 'day', 'days')}. Your longest is ${formatNumber(data.longest)}.`;
+    if (!self.StatsCalendar) {
+      $('locked-text').textContent = 'The month and the year are Supporter extras. They come with BlockNSFW from the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons. This is the open-source build, which has every protection but not the extras.';
+      $('locked-go').hidden = true;
+    }
+  }
+
+  function render() {
+    const open = state.view === 'week' || (data.supporter && !!self.StatsCalendar);
+    document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+    $('st-record').hidden = !open;
+    $('st-figures').hidden = !open;
+    $('st-locked').hidden = open;
+    if (open) renderCalendar();
+    else renderLocked();
+  }
+
+  function show(view) {
+    state.view = view;
+    // No day can be picked in a year, so it has today beside it.
+    if (view === 'year') state.day = Ledger.dayKey(now);
+    // So a reload, or Back from a letter, returns to the same view.
+    try { history.replaceState(null, '', `#${view}`); } catch (_) {}
+    render();
+  }
+
+  // The button that moved the calendar keeps the focus, unless it just
+  // reached the end and can't take it: then its neighbour does.
+  function step(n) {
+    if (state.view === 'year') state.year += n;
+    else if (state.view === 'month') state.month = Ledger.addMonths(state.month, n);
+    else state.week = Ledger.addDays(state.week, 7 * n);
+    render();
+    const used = $(n < 0 ? 'st-back' : 'st-next');
+    if (used.disabled) $(n < 0 ? 'st-next' : 'st-back').focus();
+  }
+
+  function openMonth(start) {
+    state.month = start;
+    show('month');
+    const day = $('st-calendar').querySelector('[data-day][tabindex="0"]');
+    if (day) day.focus();
+  }
+
+  // --- Runs and the next achievement ----------------------------------------------------
+
+  function renderRuns() {
+    $('kept-30').textContent = `${formatNumber(data.kept.kept)} of ${formatNumber(data.kept.counted)}`;
+    $('kept-30-name').textContent = data.kept.counted >= 30 ? 'Kept in the last 30 days' : 'Kept since you started';
+    $('current-streak').textContent = plural(data.run, 'day', 'days');
+    $('longest-streak').textContent = plural(data.longest, 'day', 'days');
+    const next = Milestones.nextStep(data.total);
+    $('next-name').textContent = `To your next achievement, ${next === 1 ? 'your first kept day' : `${formatNumber(next)} kept days`}`;
+    $('next-left').textContent = plural(next - data.total, 'day', 'days');
+    $('next-bar').style.width = `${(data.total / next * 100).toFixed(1)}%`;
+  }
+
+  // --- When it's hardest, and one thing to try ------------------------------------------
+
+  const BAR_MAX = 108;
+
+  // The year's hard moments by hour, noon to noon so a night stays whole. The
+  // two hours that hold the most are brass and say how many.
+  function drawHours(byHour, start) {
+    const most = Math.max(1, ...byHour);
+    const bars = [];
+    for (let i = 0; i < 24; i++) {
+      const h = (12 + i) % 24;
+      const hard = h === start || h === (start + 1) % 24;
+      const slot = make('span', 'hour');
+      slot.title = `${hourName(h)}: ${plural(byHour[h], 'hard moment', 'hard moments')}`;
+      if (hard) slot.appendChild(make('span', 'hour-count', formatNumber(byHour[h])));
+      const bar = make('span', hard ? 'hour-bar is-hard' : 'hour-bar');
+      bar.style.height = `${byHour[h] ? Math.max(2, Math.round(byHour[h] / most * BAR_MAX)) : 0}px`;
+      slot.appendChild(bar);
+      bars.push(slot);
+    }
+    $('hours-plot').replaceChildren(...bars);
+    $('hours-scale').replaceChildren(...['noon', hourName(18), 'midnight', hourName(6), 'noon'].map((t) => make('span', '', t)));
+  }
+
+  function renderHardest() {
+    const map = self.HardestMap;
+    let suggestion = null;
+    if (data.supporter && map) {
+      const from = Math.max(Ledger.addDays(today, -364), Ledger.startOfDay(data.sources.firstSeen || now));
+      const counted = map.count(daysBetween(from, today));
+      const told = map.tell(counted, { risk: data.risk, format: Boost.formatMinutes });
+      $('hard-head').textContent = whole(told.headline);
+      $('hard-text').textContent = whole(told.lede);
+      $('hard-more').hidden = !told.ready;
+      $('hours').hidden = !told.ready;
+      if (told.ready) {
+        drawHours(told.window.byHour, told.window.start);
+        $('hours').setAttribute('aria-label', `${told.headline} ${told.lede}`);
+        suggestion = told.suggestion;
+      }
+    } else if (!map) {
+      $('hard-text').textContent = 'The hours and the days your hard moments come, over a whole year, are a Supporter extra. This is the open-source build, which has every protection but not the extras.';
+    } else {
+      $('hard-supporter').hidden = false;
+    }
+    // Free, and here for everyone: where they turn back most.
+    const pattern = Gateways.pattern(data.stops);
+    if (pattern) {
+      const place = pattern.name === 'this site' ? '' : ` at ${pattern.name},`;
+      $('hard-place').textContent = `You turn back most often${place} around ${hourName(pattern.hour)}.`;
+      $('hard-place').hidden = false;
+    }
+    renderTry(suggestion);
+  }
+
+  // The newest week that gives a reason: this one, or the one before.
+  function weekSuggestion() {
+    const names = {};
+    Gateways.BUILT_IN.forEach((g) => { names[g.id] = g.name; });
+    const thisWeek = Weekly.weekStart(now, Weekly.MONDAY);
+    for (const start of [thisWeek, Weekly.addDays(thisWeek, -7)]) {
+      const week = Weekly.collect({ now, ...data.sources }, start);
+      const told = Weekly.tell(week, { partial: start === thisWeek, risk: data.risk, gatewaysOn: data.gateways.on, names, format: Boost.formatMinutes });
+      if (told.suggestion) return told.suggestion;
+    }
+    return null;
+  }
+
+  // Only ever makes protection wider, and says so when something changed
+  // since the page was read. The same two changes Your week offers.
+  async function apply(s) {
+    if (s.kind === 'risk') {
+      const { [Boost.RISK_KEY]: stored } = await browserAPI.storage.local.get(Boost.RISK_KEY);
+      if (!Weekly.covers(s.risk, Boost.normalizeRisk(stored))) return 'Your risk hours changed since this was written. See Settings › Security.';
+      await browserAPI.storage.local.set({ [Boost.RISK_KEY]: s.risk });
+      try { await browserAPI.runtime.sendMessage({ type: 'boost_reconcile' }); } catch (_) {}
+      return `Done. Your risk hours are now ${Boost.formatMinutes(s.risk.start)} to ${Boost.formatMinutes(s.risk.end)}, every day.`;
+    }
+    const { pblocker_settings: settings } = await browserAPI.storage.local.get('pblocker_settings');
+    // Never write a settings object of one key: everything else would read as
+    // unset. The background always stores the defaults first.
+    if (!settings || typeof settings !== 'object') return 'Open Settings › Protection to add it.';
+    const on = Gateways.normalizeSettings(settings).on;
+    if (!on.includes(s.id)) on.push(s.id);
+    await browserAPI.storage.local.set({ pblocker_settings: { ...settings, gateways: on } });
+    return `Done. ${Gateways.nameFor(s.id)} now asks you to pause first.`;
+  }
+
+  function renderTry(hardest) {
+    const s = Calendar.suggest(hardest, weekSuggestion(), { words: data.hasWords, gateways: data.gateways.on.length + (data.gateways.custom || []).length > 0, risk: data.risk.enabled });
+    if (!s) return;
+    $('try-text').textContent = whole(s.text);
+    const go = $('try-go');
+    const link = $('try-link');
+    if (s.kind === 'risk' || s.kind === 'gateway') {
+      go.textContent = s.label;
+      go.hidden = false;
+      go.addEventListener('click', async () => {
+        if (go.getAttribute('aria-busy') === 'true') return;
+        go.setAttribute('aria-busy', 'true');
+        let said;
+        try { said = await apply(s); } catch (_) { said = 'That didn’t save. Try again from Settings.'; }
+        $('try-actions').hidden = true;
+        $('try-done').textContent = whole(said);
+        $('try-done').hidden = false;
+      });
+    } else {
+      link.href = s.href || 'options.html#risk-group';
+      link.textContent = s.label || 'Open risk hours';
+      link.hidden = false;
+    }
+    $('try-later').addEventListener('click', () => { $('st-try').hidden = true; });
+    $('st-try').hidden = false;
+  }
+
+  // --- What was stopped -------------------------------------------------------------------
+
+  function renderStopped(stats, topDomains) {
+    const total = stats.blockedCount || 0;
+    const sites = stats.websiteBlockedCount || 0;
+    const results = stats.searchResultBlockedCount || 0;
+    // The on-device AI's blurs are counted apart from the keyword filter's.
+    $('images-filtered').textContent = formatNumber((stats.imageBlockedCount || 0) + (stats.aiImageBlockedCount || 0));
+    const pictures = (stats.imageBlockedCount || 0) + (stats.aiImageBlockedCount || 0);
+    const rest = Math.max(0, total - pictures - results - sites);
+    $('search-filtered').textContent = formatNumber(results);
+    $('websites-blocked').textContent = formatNumber(sites);
+    $('others-blocked').textContent = formatNumber(rest);
+    $('others-row').hidden = rest === 0;
+
+    $('stopped-head').textContent = total ? `${plural(total, 'thing', 'things')} stopped.` : 'Nothing stopped yet.';
+    $('stopped-text').textContent = !total
+      ? 'Pages, pictures and search results count here as they’re stopped.'
+      : `In all, on this computer.${pictures * 2 > total ? ' Most of it was pictures you never saw.' : ''}`;
+    const most = Math.max(1, pictures, results, sites, rest);
+    [['images-bar', pictures], ['search-bar', results], ['websites-bar', sites], ['others-bar', rest]].forEach(([id, n]) => {
+      $(id).style.width = `${n ? Math.max(0.5, n / most * 100).toFixed(1) : 0}%`;
+    });
+
+    const top = Object.entries(topDomains).sort((a, b) => b[1] - a[1]).slice(0, TOP_SITES_LIMIT);
+    $('sites-open').hidden = top.length === 0;
+    $('sites-open').addEventListener('click', () => {
+      const list = $('top-sites');
+      const opening = list.hidden;
+      // The names are only put on the page when someone asks for them.
+      list.replaceChildren(...(opening ? top.map(([domain, n]) => {
+        const row = make('li', 'domain-row');
+        const main = make('div', 'domain-main');
+        const name = make('span', 'domain', String(domain));
+        name.title = String(domain);
+        main.appendChild(name);
+        row.append(main, make('span', 'domain-count', plural(Number(n) || 0, 'time', 'times')));
+        return row;
+      }) : []));
+      list.hidden = !opening;
+      $('sites-open').setAttribute('aria-expanded', String(opening));
+      $('sites-word').textContent = opening ? 'Hide' : 'Show';
+    });
+  }
+
+  // --- Reading storage --------------------------------------------------------------------
+
+  async function read() {
+    const get = (keys) => browserAPI.storage.local.get(keys);
+    try { data.supporter = (await Supporter.status(browserAPI.storage.local)).supporter === true; } catch (_) { data.supporter = false; }
+
+    const [own, store, counted] = await Promise.all([
+      Ledger.readSources(get, Moments, Gateways, now),
+      get([Ledger.KEY, Boost.RISK_KEY, Progress.ELSEWHERE_KEY, Gateways.STOPS_KEY, Moments.WORDS_KEY, 'pblocker_settings',
+        STATS_KEY, TOP_DOMAINS_KEY, STREAK_START_KEY, LONGEST_STREAK_KEY, 'pblocker_audit_disabled']),
+      Milestones.read(get, Ledger, Moments, Gateways, now)
     ]);
-
-    renderStreak(streakData, kept);
-    renderStats(stats);
-    renderChart(dailyHistory);
-    renderTopDomains(topDomains);
-    renderRecentActivity(recentActivity);
-    renderQuote();
-    numberSections();
-
-  } catch (error) {
-    console.error('BlockNSFW stats: Error loading data', error);
-    showAlert(LOAD_FAILED);
+    const settings = store.pblocker_settings || {};
+    // Your other computers (shared/progress.js), from a backup or sync: added
+    // for showing only. The background keeps this computer's own record.
+    const others = Progress.others(Progress.normalizeElsewhere(store[Progress.ELSEWHERE_KEY]));
+    data.sources = Progress.combineSources(own, others);
+    data.ledger = Progress.combineLedger(Ledger.rollup(store[Ledger.KEY], own, now).ledger, others);
+    data.kept = Moments.daysKept({
+      now, firstSeen: own.firstSeen, slips: own.slips,
+      disabledLog: store.pblocker_audit_disabled, currentlyEnabled: settings.enabled !== false, others
+    });
+    data.total = Milestones.picture(counted.tally, counted.daysOf, counted.firstSeen, counted.runStart, now).n;
+    const runStart = Number(store[STREAK_START_KEY]) || 0;
+    data.run = runStart ? Math.max(0, Math.round((now - runStart) / DAY)) : 0;
+    data.longest = Math.max(data.run, Number(store[LONGEST_STREAK_KEY]) || 0);
+    data.risk = Boost.normalizeRisk(store[Boost.RISK_KEY]);
+    data.gateways = Gateways.normalizeSettings(settings);
+    data.stops = store[Gateways.STOPS_KEY];
+    data.hasWords = Moments.hasWords(store[Moments.WORDS_KEY]);
+    return { stats: store[STATS_KEY] || {}, topDomains: store[TOP_DOMAINS_KEY] || {} };
   }
-}
 
-document.addEventListener('DOMContentLoaded', init);
+  async function init() {
+    try {
+      const { stats, topDomains } = await read();
+      const asked = location.hash.slice(1);
+      const whole = data.supporter && self.StatsCalendar && !Calendar.isNew(data.sources.firstSeen, now);
+      state.view = VIEWS.includes(asked) ? asked : whole ? 'month' : 'week';
+
+      document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+      $('st-back').addEventListener('click', () => step(-1));
+      $('st-next').addEventListener('click', () => step(1));
+      $('st-calendar').addEventListener('click', (e) => {
+        const day = e.target.closest('[data-day]');
+        if (day) pickDay(day.dataset.day);
+      });
+      $('st-calendar').addEventListener('keydown', onCalendarKey);
+      window.addEventListener('hashchange', () => {
+        const view = location.hash.slice(1);
+        if (VIEWS.includes(view) && view !== state.view) { state.view = view; render(); }
+      });
+
+      render();
+      renderRuns();
+      renderHardest();
+      renderStopped(stats, topDomains);
+      $('st-page').hidden = false;
+    } catch (error) {
+      console.error('BlockNSFW stats: Error loading data', error);
+      $('stats-alert').textContent = LOAD_FAILED;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

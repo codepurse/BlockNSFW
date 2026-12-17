@@ -23,7 +23,7 @@ This project keeps runtime simple: no bundler, no framework, browser-native page
    - `options.html` / `options.js` for full settings and admin-style controls
    - `blocked.html` / `blocked.js` for blocked-page experience
    - `audit.html` / `audit.js` for audit history
-   - `stats.html` / `stats.js` for usage and blocking stats
+   - `stats.html` / `stats.js` for Statistics: the days on a calendar (counts and words in `shared/calendar.js`; the month and the year are Supporter extras)
 
 ## Data Storage
 

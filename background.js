@@ -518,6 +518,13 @@ const LONGEST_STREAK_KEY = 'pblocker_longest_streak';
 const TOP_DOMAINS_KEY = 'pblocker_top_domains';
 const DAILY_HISTORY_KEY = 'pblocker_daily_history';
 
+// A day as the person's own calendar has it, 'YYYY-MM-DD': the key the long
+// record (shared/ledger.js) looks a day's blocks up by. An ISO date is the
+// day in London, which put a morning in Manila under the day before.
+function localDay(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 // Default settings
 const DEFAULT_SETTINGS = {
   enabled: true,
@@ -2235,7 +2242,7 @@ function queueBlockEvent(type, { url = '', title = '', reason = '', tabId, count
     }
     const domain = auditDomainFor(url);
     if (domain) pendingBlocks.domains[domain] = (pendingBlocks.domains[domain] || 0) + 1;
-    const day = new Date().toISOString().slice(0, 10);
+    const day = localDay(new Date());
     pendingBlocks.days[day] = (pendingBlocks.days[day] || 0) + 1;
   }
 
@@ -2337,7 +2344,7 @@ async function commitPendingBlocks() {
   }
   const historyCutoff = new Date();
   historyCutoff.setDate(historyCutoff.getDate() - 30);
-  const historyCutoffKey = historyCutoff.toISOString().slice(0, 10);
+  const historyCutoffKey = localDay(historyCutoff);
   for (const day of Object.keys(history)) {
     if (day < historyCutoffKey) delete history[day];
   }
