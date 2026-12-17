@@ -1,5 +1,5 @@
 // shared/library-reads.js
-// The Library's words: fifteen short reads in five topics, and six books,
+// The Library's words: twenty short reads in five topics, and six books,
 // plus three reads written only to women and three only to men (OWN), shown
 // as a topic of their own to someone who chose that (shared/written-for.js).
 // library.js draws the page and keeps which reads are done; nothing here
@@ -7,6 +7,9 @@
 //
 // Each read: n, slug, topic, title, dek (the line under the title), body,
 // story with storyAfter, mine, tryThis, links, further and sources.
+//   n          its own number, for good: what someone has read is kept by it,
+//              so a new read takes the next free one wherever it goes in
+//              the list. The place shown on the page is counted there.
 //   body       paragraphs: a string, or { lead, text } for one that opens
 //              with a few words in bold.
 //   story      the prompt for the author's own lines; storyAfter is how many
@@ -103,6 +106,29 @@
       sources: []
     },
 
+    {
+      n: 22,
+      slug: 'how-long-does-it-take',
+      topic: 'understanding',
+      title: 'How long does it take?',
+      dek: 'There’s no magic number of days. Here’s what’s known, and what to look at instead.',
+      body: [
+        'Sooner or later everyone asks. Is it twenty-one days? Thirty? Online you’ll often see ninety, as if something in you resets on the last one.',
+        'There isn’t a number like that. Ninety is a round number that caught on in forums, and there’s no good evidence that anything special happens on that day. Twenty-one is older, and no better supported.',
+        'What researchers have measured is how long a new habit takes to feel automatic. In one British study, people chose one small thing to eat, drink or do at the same point every day. For a typical person it took about two months. For some it was under three weeks, and for others the estimate ran past eight months. Missing a single day made no real difference.',
+        'That study was about starting something, not stopping something, so don’t borrow its number either. What’s worth keeping is the shape of it. It varies a lot from person to person, it comes on gradually, and one missed day doesn’t undo it.',
+        { heading: 'What to look at instead' },
+        'Counting down to a finish line has a cost. If day ninety comes and you still get urges, you feel cheated. If you slip on day eighty, you feel robbed. So ask better questions. Are the urges further apart than they were? Do they pass sooner? When a bad night is coming, do you notice earlier? Those can change long before anything feels finished.',
+        'The honest answer is: probably longer than you’d like. But you’re likely to notice it getting easier well before you could say it’s over.'
+      ],
+      story: 'When it started to feel easier for you, and what changed first.',
+      storyAfter: 4,
+      tryThis: 'Write down roughly how often the pull came this week. Do it again in a month, and compare the two.',
+      links: [{ label: 'Starting again without starting over', read: 9 }],
+      further: [{ day: 14, title: 'Two weeks in' }],
+      sources: ['Lally, van Jaarsveld, Potts and Wardle, “How are habits formed: Modelling habit formation in the real world”, European Journal of Social Psychology (2010).']
+    },
+
     // --- In the hard moment --------------------------------------------------
     {
       n: 4,
@@ -164,6 +190,31 @@
       tryThis: 'Look at your next free day. Write down its three anchors now.',
       links: [RISK_HOURS],
       further: [{ day: 13, title: 'Sleep, food, moving' }],
+      sources: []
+    },
+
+    {
+      n: 23,
+      slug: 'if-youve-already-started',
+      topic: 'moment',
+      title: 'If you’ve already started',
+      dek: 'You can still stop, even now. Halfway is a better place to stop than the end.',
+      body: [
+        'Maybe there’s a tab open in another window. Maybe you’ve been scrolling for ten minutes and you know where it’s going. A thought tends to turn up right here: it’s too late now, so you may as well finish.',
+        'It isn’t too late. That thought treats tonight as one thing that has already happened. It’s really a lot of small ones, and the next one hasn’t happened yet.',
+        'So don’t decide about the whole night. Do these four things, in this order.',
+        { lead: 'Close it.', text: 'All of it, not just the one tab. Don’t save anything for later, and don’t tidy up first. If that feels like too much, turn the screen off or face down. That counts.' },
+        { lead: 'Stand up.', text: 'Do it before you feel ready. Your body can leave before your mind agrees.' },
+        { lead: 'Go where there’s light, or people.', text: 'The kitchen, the hallway, outside. Leave the phone or the laptop behind.' },
+        { lead: 'Give it ten minutes.', text: 'You’re wound up, and that takes a little while to settle. It’s uncomfortable. It isn’t dangerous, and it passes.' },
+        'Afterwards you may feel two things at once: annoyed that you started, and a bit surprised that you stopped. Hold on to the second one. A night where you stopped halfway isn’t a failed night. You did the part that feels impossible from the inside, and now you know it isn’t.',
+        'If it’s still loud, don’t leave it to willpower. Storm Mode, in BlockNSFW’s popup, puts every protection at its strongest for one, four or twelve hours, and it can’t be stopped early.'
+      ],
+      story: 'A time you stopped halfway, and what made it possible.',
+      storyAfter: 7,
+      tryThis: 'Close it now, before you read anything else here. Then stand up.',
+      links: [{ label: 'Open Storm Mode', href: 'options.html#storm-group' }],
+      further: [{ day: 16, title: 'The voice that bargains' }],
       sources: []
     },
 
@@ -232,6 +283,33 @@
       sources: []
     },
 
+    {
+      n: 24,
+      slug: 'when-it-keeps-happening',
+      topic: 'slip',
+      title: 'When it keeps happening',
+      dek: 'If it’s the fourth time this month, you don’t need more guilt. You need a different plan.',
+      body: [
+        'One slip is an event. But maybe this isn’t one. Maybe it’s most weekends, or every few days, and you’ve stopped believing yourself when you say “last time”.',
+        'When slips repeat, it’s easy to decide you don’t care enough. Look at the plan before you look at yourself. Often it has the same gap in it every time, and you keep falling through the same gap.',
+        { heading: 'Find the gap' },
+        'Take your last three slips and put them side by side. Leave out how you felt about them. You only want the facts: what time, which device, which room, what the day had been like, how it started. If something shows up twice, that’s your gap. Fix that one thing, and fix it so it still holds when you’re tired: the device out of the room, the site blocked, a wait before anything can be switched off.',
+        'Then turn it into an if and a then. “I’ll be stronger next time” gives you nothing to do. “If I’m still up at midnight, then the phone goes in the kitchen” does. Across many studies, people who plan this way follow through more often than people who only mean to.',
+        { heading: 'When to bring someone in' },
+        'If you’ve changed the plan a few times and it still keeps happening, or it’s costing you sleep, work, money or someone you love, ask for help now. It isn’t a last resort. In one small trial, men who had twelve sessions of a talking therapy were watching 93 percent less by the end. Men still on the waiting list were watching 21 percent less. It was only 28 people, so don’t lean on the exact figures, but it shows this can be worked on.',
+        'You don’t need a speech. Write to a doctor or a counsellor: “I’m trying to stop watching porn and I can’t do it alone. Is that something you can help with?” If they can’t, ask who can. If you’ve been low for weeks, tell them that too. And if you’re ever thinking of ending your life, contact a crisis line or emergency services now.'
+      ],
+      story: 'A stretch when it kept happening, and what finally changed.',
+      storyAfter: 2,
+      tryThis: 'Write your last three slips on one line each: time, device, room. Circle whatever shows up twice.',
+      links: [{ label: 'Open After a slip', href: 'morning.html' }],
+      further: [{ day: 8, title: 'Make it harder, on purpose' }],
+      sources: [
+        'Gollwitzer and Sheeran, “Implementation intentions and goal achievement: A meta-analysis of effects and processes”, Advances in Experimental Social Psychology (2006).',
+        'Crosby and Twohig, “Acceptance and commitment therapy for problematic internet pornography use: A randomized trial”, Behavior Therapy (2016).'
+      ]
+    },
+
     // --- Other people --------------------------------------------------------
     {
       n: 10,
@@ -294,6 +372,30 @@
       sources: []
     },
 
+    {
+      n: 25,
+      slug: 'for-parents',
+      topic: 'people',
+      title: 'For parents: before you say anything',
+      dek: 'You found something on your child’s screen. What to say first, and what to leave out.',
+      body: [
+        'Maybe you saw it in the history. Maybe a teacher rang, or another parent did. You may be shocked, angry, or worried that you missed something. If nobody is in danger, give yourself an hour before you say a word. How the first conversation goes often decides whether there’s a second one.',
+        'It helps to know how common this is. In a US survey of 13 to 17 year olds, 73 percent had watched porn online, and the average age they first saw it was 12. More than half had come across it by accident. It doesn’t mean something is wrong with your child, or with you.',
+        { lead: 'Start calm, and keep it short.', text: '“I saw something on the laptop. You’re not in trouble. Can we talk about it for five minutes?” In the car or on a walk is easier than across a table.' },
+        { lead: 'Ask before you tell.', text: '“How did you come across it? Did any of it upset you, or confuse you?” Then wait. You’ll learn more from a quiet minute than from a long talk.' },
+        { lead: 'Say what it is.', text: 'It’s made for adults, and it’s acted. It doesn’t show how people who care about each other behave, and it isn’t a guide to what anyone will expect of them.' },
+        { lead: 'Leave out the disgust.', text: '“What’s wrong with you?” doesn’t stop it. It teaches them to hide it better, and then you’re the last person they’d come to with something worse.' },
+        'Something worse does happen. If an adult has been talking to them about sex, or anyone has asked them for pictures or sent them some, tell them it isn’t their fault. Keep the messages, don’t pass any pictures on, and contact the police or a child protection helpline where you live.',
+        'Blocking helps too, above all with the accidents. Set a PIN they don’t know, and tell them the block is there and why. A block they know about is a house rule. One they discover feels like spying. It only covers the browser it’s in, and it won’t cover a friend’s phone, so talking still has to do most of the work.'
+      ],
+      story: 'How the adults around you handled it when you were young, and what would have helped.',
+      storyAfter: 2,
+      tryThis: 'Write down your first sentence. Then take out anything that sounds like an accusation.',
+      links: [{ label: 'The read written for teenagers', read: 13 }, { label: 'Set a PIN', href: 'options.html#section-security' }],
+      further: [],
+      sources: ['Common Sense Media, “Teens and Pornography” (2022).']
+    },
+
     // --- Your life -----------------------------------------------------------
     {
       n: 13,
@@ -350,6 +452,29 @@
       storyAfter: 4,
       tryThis: 'Choose one evening this week, and put one thing in it now, before the evening arrives.',
       further: [{ day: 20, title: 'What you want instead' }],
+      sources: []
+    },
+    {
+      n: 26,
+      slug: 'if-your-work-is-on-a-screen',
+      topic: 'life',
+      title: 'If your work is on a screen',
+      dek: 'When the thing you need for work or school is the same thing that pulls you in.',
+      body: [
+        '“Stay off the computer” is no use when the computer is your job, or your degree. You sit in front of the open door for hours a day, often alone, often bored, and you have to keep walking past it.',
+        'So the aim isn’t less screen. It’s a screen that’s for one thing at a time.',
+        { lead: 'Give work its own place.', text: 'Use a separate browser profile, or a separate account on the computer, with only what the work needs in it. No personal logins, no feeds, no old bookmarks. Add BlockNSFW there too, because each profile has its own extensions.' },
+        { lead: 'Work where someone could walk past.', text: 'A library, a shared room, a desk that faces the door. If you live alone, open the curtains, or join an online study room with your camera on.' },
+        { lead: 'Watch the gaps.', text: 'It often starts in one: a file is loading, a task is too hard or too dull, or you’ve just finished and don’t know what to do next. Decide now what a gap is for. Stand up, fill a glass, look out of the window.' },
+        { lead: 'End the day on purpose.', text: 'Close the lid, and put the laptop in a bag or another room. A work day that never quite ends turns into an evening alone with a screen.' },
+        'If it has happened on a work or school computer, you may be carrying a fear about that as well. You can’t change last month. From today, keep anything private off that machine, and if it belongs to someone else, ask whether you can add a blocker to it. Plenty of people use one just to concentrate.',
+        'And if the work itself is making you miserable, notice that too. Hours of boredom or stress are a lot to sit through every day. A small change there may help more than another rule here.'
+      ],
+      story: 'What it was like to work on the same screen, and what you changed.',
+      storyAfter: 2,
+      tryThis: 'Make a separate browser profile for work or school today, and put only what you need in it.',
+      links: [RISK_HOURS],
+      further: [{ day: 10, title: 'Bored is not an emergency' }],
       sources: []
     }
   ];
@@ -523,11 +648,12 @@
   }
 
   function byN(n) {
-    return ALL[n - 1] || null;
+    for (var i = 0; i < ALL.length; i++) if (ALL[i].n === n) return ALL[i];
+    return null;
   }
 
   // The topics and reads as one person sees them: theirs first, if they
-  // chose who it writes to, then the fifteen.
+  // chose who it writes to, then the twenty.
   function topicsFor(who) {
     return OWN_TOPICS[who] ? [OWN_TOPICS[who]].concat(TOPICS) : TOPICS;
   }

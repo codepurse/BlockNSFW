@@ -3,7 +3,7 @@
 // one read at a time (#read-<slug>). The words are in shared/library-reads.js;
 // this keeps only which reads are marked read, on this computer. Someone who
 // chose who it writes to (shared/written-for.js) sees three more reads, as a
-// first topic of their own; everyone else sees the fifteen.
+// first topic of their own; everyone else sees the twenty.
 
 (function () {
   'use strict';
@@ -246,7 +246,7 @@
     renderReads();
     renderBooks();
     $('tags').textContent = `${reads.length} reads · ${L.BOOKS.length} books · free · works offline`;
-    // The author speaks for the fifteen, not for the three written to one of them.
+    // The author speaks for the twenty, not for the three written to one of them.
     $('who-line').textContent = who === 'everyone'
       ? 'Written by the person who made BlockNSFW, who has been where you are.'
       : `The ${L.READS.length} for everyone are by the person who made BlockNSFW, who has been where you are. The ${reads.length - L.READS.length} at the top are written to ${who}.`;

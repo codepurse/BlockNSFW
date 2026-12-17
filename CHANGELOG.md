@@ -76,6 +76,12 @@ All notable project changes should be documented here going forward.
   What pulls you in and who knows are not stored. The last step, the network,
   recommends turning on the DNS check, and says why and what the DNS service
   sees. The switch still starts off: turning it on is a choice.
+- **Five more reads in the Library.** One in each topic: how long it takes
+  (there's no magic number), stopping when you've already started, when slips
+  keep happening and when to bring someone in, what a parent can say first,
+  and working on the same screen that pulls you in. That makes twenty for
+  everyone, each with its drawing. A read keeps its number for good, so what
+  someone has already read stays marked.
 - **A women's path and a men's path.** Ten of the thirty days (1, 7, 12, 15,
   17, 18, 19, 22, 23 and 24), three Library reads, a line on a held page and
   one after a slip can be written only to women, or only to men. Days 1 and 7

@@ -150,7 +150,7 @@ test('a shared day with words stands when the own day has none', () => {
 test('three reads each, a topic of their own, first, and only for them', () => {
   assert.equal(L.OWN.length, 6);
   L.OWN.forEach((r, i) => assert.equal(r.n, 16 + i));
-  assert.deepEqual(L.ALL.map((r) => r.n), Array.from({ length: 21 }, (_, i) => i + 1));
+  assert.deepEqual(L.ALL.map((r) => r.n).sort((a, b) => a - b), Array.from({ length: 26 }, (_, i) => i + 1));
   const slugs = L.ALL.map((r) => r.slug);
   assert.equal(new Set(slugs).size, slugs.length);
 
@@ -158,7 +158,7 @@ test('three reads each, a topic of their own, first, and only for them', () => {
   assert.equal(L.topicsFor('everyone'), L.TOPICS);
   for (const who of ['women', 'men']) {
     const reads = L.readsFor(who);
-    assert.equal(reads.length, 18);
+    assert.equal(reads.length, 23);
     assert.deepEqual(reads.slice(0, 3).map((r) => r.topic), [who, who, who]);
     assert.equal(L.topicsFor(who)[0].id, who);
     assert.equal(L.inTopic(who).length, 3);

@@ -47,7 +47,7 @@ test('the Library, Statistics and Changelog are one list', () => {
   const list = markup.slice(markup.indexOf('class="sidebar-list"'), markup.indexOf('</div>', markup.indexOf('class="sidebar-list"')));
   const rows = [...list.matchAll(/<a href="([^"]+)" class="sidebar-row"><span>([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(rows, [['library.html', 'Library'], ['stats.html', 'Statistics'], ['changelog.html', 'Changelog']]);
-  assert.match(list, /15 reads/);
+  assert.match(list, /20 reads/);
 });
 
 test('beyond this browser: the Android app, Sieve and Buy me a coffee, a short line each', () => {

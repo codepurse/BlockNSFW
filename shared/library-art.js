@@ -1,7 +1,7 @@
 // shared/library-art.js
-// The Library's drawings: one small picture for each of the fifteen reads
-// and the six written only to women or to men, and the shelf for when every read is done. Flat shapes on a 240 x 160
-// grid, so the same drawing works as a list thumbnail, at the top of a read,
+// The Library's drawings: one small picture for each of the twenty reads
+// and the six written only to women or to men, and the shelf for when every
+// read is done. Flat shapes on a 240 x 160 grid, so the same drawing works as a list thumbnail, at the top of a read,
 // and large in the page's band.
 //
 // A shape is [tag, classes, attributes]. Classes name colours, never values:
@@ -77,6 +77,23 @@
     shapes.push(floor(32, 208));
     shapes.push(['path', 'f-sand', { d: star(56, 34, 5) }]);
     shapes.push(['path', 'f-sand', { d: star(186, 50, 4) }]);
+    return shapes;
+  }
+
+  // 24: nine boards, one of them missing, and the one that goes there.
+  function fence() {
+    var shapes = [
+      ['rect', 'f-mid', { x: 34, y: 72, width: 172, height: 6 }],
+      ['rect', 'f-mid', { x: 34, y: 106, width: 172, height: 6 }]
+    ];
+    for (var k = 0; k < 9; k++) {
+      var x = 38 + 19 * k;
+      var board = 'M' + x + ' 132 V58 L' + (x + 6) + ' 50 L' + (x + 12) + ' 58 V132 Z';
+      if (k !== 5) shapes.push(['path', 'f-deep', { d: board }]);
+      else shapes.push(['path', 'o s-gold', { d: board, 'stroke-width': 2, 'stroke-dasharray': '4 4' }]);
+    }
+    shapes.push(['path', 'f-gold', { d: 'M164 132 L186.9 61.6 L183.7 52.1 L175.5 57.9 L152.6 128.3 Z' }]);
+    shapes.push(floor(26, 214));
     return shapes;
   }
 
@@ -283,6 +300,70 @@
       ['path', 'f-sand', { d: 'M146 50 L164 58 L174 106 L164 108 L158 84 V122 H134 V84 L130 110 L120 108 L128 58 Z' }],
       ['path', 'o s-deep', { d: 'M94 62 V126', 'stroke-width': 1.5 }],
       ['path', 'o s-deep', { d: 'M146 62 V120', 'stroke-width': 1.5 }]
+    ],
+    // 22 How long does it take?: the same seeds, the same day, each at its
+    // own height.
+    22: [
+      floor(32, 208),
+      ['path', 'o s-mid', { d: 'M56 131 V112 M88 131 V84 M120 131 V102 M152 131 V58 M184 131 V94', 'stroke-width': 3.5 }],
+      ['path', 'f-sage', { d: 'M56 116 C47 115 43 108 44 102 C52 103 57 109 56 116 Z' }],
+      ['path', 'f-mid', { d: 'M56 112 C58 104 64 100 70 101 C70 108 64 113 56 112 Z' }],
+      ['path', 'f-sage', { d: 'M88 110 C78 109 73 101 74 94 C83 95 89 102 88 110 Z' }],
+      ['path', 'f-mid', { d: 'M88 100 C90 91 97 86 104 87 C104 95 97 101 88 100 Z' }],
+      ['path', 'f-sage', { d: 'M88 86 C79 84 76 76 78 69 C86 71 90 78 88 86 Z' }],
+      ['path', 'f-sage', { d: 'M120 118 C111 117 107 110 108 104 C116 105 121 111 120 118 Z' }],
+      ['path', 'f-mid', { d: 'M120 104 C122 96 128 92 135 93 C135 100 128 105 120 104 Z' }],
+      ['path', 'f-sage', { d: 'M152 112 C142 111 137 103 138 96 C147 97 153 104 152 112 Z' }],
+      ['path', 'f-mid', { d: 'M152 98 C154 89 161 84 168 85 C168 93 161 99 152 98 Z' }],
+      ['path', 'f-sage', { d: 'M152 82 C143 80 139 72 141 65 C149 67 154 74 152 82 Z' }],
+      ['circle', 'f-gold', { cx: 152, cy: 50, r: 10 }],
+      ['circle', 'f-sand', { cx: 152, cy: 50, r: 4 }],
+      ['path', 'f-sage', { d: 'M184 116 C175 115 171 108 172 102 C180 103 185 109 184 116 Z' }],
+      ['path', 'f-mid', { d: 'M184 98 C186 90 192 86 199 87 C199 94 192 99 184 98 Z' }]
+    ],
+    // 23 If you've already started: a row of dominoes. Some fell, and the
+    // next one didn't.
+    23: [
+      floor(28, 214),
+      ['path', 'f-mid', { d: 'M88 131 L140 131 L140 121 L88 121 Z' }],
+      ['path', 'f-deep', { d: 'M68 131 L114.3 107.4 L109.8 98.5 L63.5 122.1 Z' }],
+      ['path', 'f-mid', { d: 'M48 131 L93 105 L88 96.3 L43 122.3 Z' }],
+      ['path', 'o s-sage', { d: 'M70.5 118 L65.5 109.3 M91.2 119.2 L86.6 110.3 M114 131 L114 121', 'stroke-width': 2 }],
+      ['rect', 'f-gold', { x: 152, y: 79, width: 10, height: 52, rx: 1 }],
+      ['rect', 'f-gold', { x: 172, y: 79, width: 10, height: 52, rx: 1 }],
+      ['rect', 'f-gold', { x: 192, y: 79, width: 10, height: 52, rx: 1 }],
+      ['path', 'o s-paper', { d: 'M152 105 H162 M172 105 H182 M192 105 H202', 'stroke-width': 2 }]
+    ],
+    // 24 When it keeps happening: a fence with one gap, and the board that
+    // fits it.
+    24: fence(),
+    // 25 For parents: two pairs of boots by the same door.
+    25: [
+      floor(36, 204),
+      ['rect', 'f-sage', { x: 48, y: 128, width: 144, height: 6, rx: 2 }],
+      ['path', 'f-mid', { d: 'M76 48 H98 V108 C108 110 116 114 116 128 H76 Z' }],
+      ['path', 'f-deep', { d: 'M60 48 H82 V108 C92 110 100 114 100 128 H60 Z' }],
+      ['path', 'o s-sand', { d: 'M60 58 H82', 'stroke-width': 3 }],
+      ['path', 'o s-ink', { d: 'M60 125 H100', 'stroke-width': 3 }],
+      ['path', 'f-sand', { d: 'M150 88 H164 V115 C171 116 177 120 177 128 H150 Z' }],
+      ['path', 'f-gold', { d: 'M138 88 H152 V115 C159 116 165 120 165 128 H138 Z' }],
+      ['path', 'o s-paper', { d: 'M138 95 H152', 'stroke-width': 2.5 }],
+      ['path', 'o s-deep', { d: 'M138 126 H165', 'stroke-width': 2.5 }]
+    ],
+    // 26 If your work is on a screen: a desk that faces the window.
+    26: [
+      ['rect', 'f-paper', { x: 62, y: 24, width: 116, height: 66, rx: 2 }],
+      ['circle', 'f-gold', { cx: 148, cy: 48, r: 10 }],
+      ['path', 'f-sage', { d: 'M62 90 V76 C80 64 100 66 118 74 C138 82 158 76 178 68 V90 Z' }],
+      ['path', 'o s-mid', { d: 'M120 24 V90', 'stroke-width': 3 }],
+      ['rect', 'o s-mid', { x: 62, y: 24, width: 116, height: 66, rx: 2, 'stroke-width': 4 }],
+      ['rect', 'f-deep', { x: 40, y: 112, width: 160, height: 7, rx: 2 }],
+      ['path', 'o s-deep', { d: 'M54 118 V134 M186 118 V134', 'stroke-width': 5 }],
+      ['rect', 'f-deep', { x: 92, y: 72, width: 56, height: 36, rx: 3 }],
+      ['rect', 'f-night', { x: 97, y: 77, width: 46, height: 26, rx: 1 }],
+      ['path', 'o s-sand', { d: 'M103 85 H130 M103 93 H121', 'stroke-width': 2.5 }],
+      ['rect', 'f-mid', { x: 84, y: 107, width: 72, height: 5, rx: 2 }],
+      ['rect', 'f-gold', { x: 168, y: 99, width: 12, height: 13, rx: 2 }]
     ],
     // Every read done: the shelf.
     shelf: [

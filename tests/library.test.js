@@ -1,4 +1,4 @@
-// The Library: fifteen short reads in five topics, and six books. Free for
+// The Library: twenty short reads in five topics, and six books. Free for
 // everyone, so its words ship in the public repository and every build.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,9 +9,18 @@ const L = require('../shared/library-reads.js');
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
-test('fifteen reads, numbered in order, each with its own address', () => {
-  assert.equal(L.READS.length, 15);
-  L.READS.forEach((r, i) => assert.equal(r.n, i + 1, `read ${i + 1} is numbered ${r.n}`));
+test('twenty reads, each with its own address and a number it keeps', () => {
+  assert.equal(L.READS.length, 20);
+  // What someone has read is saved by number, so the first fifteen keep
+  // theirs, and a new read takes the next free one wherever it is listed.
+  const numbers = L.ALL.map((r) => r.n).sort((a, b) => a - b);
+  assert.deepEqual(numbers, Array.from({ length: L.ALL.length }, (_, i) => i + 1), 'no number is missing or used twice');
+  const first = ['why-willpower-runs-out', 'is-it-an-addiction', 'the-flat-weeks', 'if-its-late', 'five-things-to-do-instead',
+    'the-empty-weekend', 'one-slip-is-not-the-story', 'shame-keeps-the-loop-going', 'starting-again', 'telling-someone',
+    'if-your-partner-found-out', 'for-partners', 'if-youre-a-teenager', 'if-faith-is-part-of-your-life', 'the-evenings-you-get-back'];
+  first.forEach((slug, i) => assert.equal(L.bySlug(slug).n, i + 1, slug));
+  for (const r of L.ALL) assert.equal(L.byN(r.n), r, `byN finds read ${r.n}`);
+  assert.equal(L.byN(99), null);
   const slugs = L.READS.map((r) => r.slug);
   assert.equal(new Set(slugs).size, slugs.length, 'slugs are unique');
   slugs.forEach((s) => assert.match(s, /^[a-z0-9-]+$/, `${s} fits #read-<slug>`));
@@ -20,11 +29,11 @@ test('fifteen reads, numbered in order, each with its own address', () => {
   assert.equal(L.byN(15).slug, 'the-evenings-you-get-back');
 });
 
-test('five topics of three, in the order the list shows them', () => {
+test('five topics of four, in the order the list shows them', () => {
   assert.equal(L.TOPICS.length, 5);
   L.TOPICS.forEach((t) => {
     assert.ok(t.name && t.about, `${t.id} has a name and a line`);
-    assert.equal(L.inTopic(t.id).length, 3, `${t.id} has three reads`);
+    assert.equal(L.inTopic(t.id).length, 4, `${t.id} has four reads`);
   });
   // Reads run topic by topic, so "Next" walks one topic before the next.
   const order = L.READS.map((r) => L.TOPICS.findIndex((t) => t.id === r.topic));
@@ -87,6 +96,19 @@ test('the path days a read points to are called what the path calls them', () =>
       assert.equal(f.title, PathDays.DAYS[f.day - 1].title, `read ${r.n} names day ${f.day}`);
     }
   }
+});
+
+test('a number from a study comes with the study', () => {
+  for (const r of L.READS) {
+    if (/\d percent|\d in 100|survey|trial|British study/.test(JSON.stringify(r.body))) assert.ok(r.sources.length, `read ${r.n} says where its numbers are from`);
+  }
+});
+
+test('the counts written outside the Library are the Library’s', () => {
+  assert.match(read('options.html'), new RegExp(`sidebar-row-count">${L.READS.length} reads `));
+  assert.ok(read('options.js').includes(`${'$'}{who === 'everyone' ? ${L.READS.length} : ${L.readsFor('women').length}} reads `));
+  assert.equal(L.readsFor('men').length, L.readsFor('women').length);
+  assert.match(read('library.html'), new RegExp(`id="tags">${L.READS.length} reads · ${L.BOOKS.length} books`));
 });
 
 test('six books, each with a plain note and a tag', () => {

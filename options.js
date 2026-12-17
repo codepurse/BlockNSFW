@@ -1742,9 +1742,9 @@ function initWrittenFor() {
   $('written-for-group').hidden = false;
   const show = (who) => {
     inputs.forEach((input) => { input.checked = input.value === who; });
-    // The Library's count in the sidebar: the fifteen, and their three.
+    // The Library's count in the sidebar: the twenty, and their three.
     const reads = document.querySelector('a.sidebar-row[href="library.html"] .sidebar-row-count');
-    if (reads && reads.firstChild) reads.firstChild.textContent = `${who === 'everyone' ? 15 : 18} reads `;
+    if (reads && reads.firstChild) reads.firstChild.textContent = `${who === 'everyone' ? 20 : 23} reads `;
     $('written-for-desc').textContent = who === 'everyone'
       ? 'The thirty days and the Library as they are for everybody.'
       : `Ten of your thirty days, three reads in your Library, a line on a held page until you write your own words, and a line after a slip are written only to ${who}. Days 8 to 30 come with Supporter. Kept on this device.`;

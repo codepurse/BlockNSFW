@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="ui/tokens.css" />
   <link rel="stylesheet" href="ui/components.css" />
   <style>
-    /* The Library: fifteen short reads for the hard parts, in five topics,
+    /* The Library: twenty short reads for the hard parts, in five topics,
        and six books. Two views on one page. The list opens on its one deep
        band, the read to start with (or the next one not read), then the
        same centred column as Community stories: the title across, the
@@ -259,6 +259,8 @@
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
+      /* Ten to a row. */
+      max-width: 136px;
       margin-top: var(--space-3);
     }
     .progress-mark {
@@ -757,7 +759,7 @@
         <header class="page-head">
           <h1 class="title title-page">Library</h1>
           <p class="lede">Short reads for the hard parts. A few minutes each, in any order, whenever you need one. Nothing here asks you to be perfect.</p>
-          <p class="meta tags" id="tags">15 reads · 6 books · free · works offline</p>
+          <p class="meta tags" id="tags">20 reads · 6 books · free · works offline</p>
         </header>
 
         <nav class="topics" aria-labelledby="topics-head">
@@ -765,7 +767,7 @@
           <ol class="topic-list" id="topic-list"></ol>
           <div class="progress">
             <p class="meta">Read so far</p>
-            <p class="progress-count tnum" id="progress-count">0 <span>of 15</span></p>
+            <p class="progress-count tnum" id="progress-count">0 <span>of 20</span></p>
             <div class="progress-marks" id="progress-marks" aria-hidden="true"></div>
             <p class="progress-note">Kept on this computer only.</p>
           </div>
