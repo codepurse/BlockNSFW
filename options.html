@@ -1722,6 +1722,7 @@
     html[data-holiday-read] #holiday-card > :not(.welcome-strip),
     html[data-pass-read] #pass-card > :not(.welcome-strip),
     html[data-story-read] #story-card > :not(.welcome-strip),
+    html[data-x-read] #x-card > :not(.welcome-strip),
     html[data-dev-message-read] #dev-message-card > :not(.welcome-strip),
     html[data-whats-new-read] #whats-new-card > :not(.welcome-strip) {
       display: none;
@@ -1731,6 +1732,7 @@
     html[data-holiday-read] #holiday-card > .welcome-strip,
     html[data-pass-read] #pass-card > .welcome-strip,
     html[data-story-read] #story-card > .welcome-strip,
+    html[data-x-read] #x-card > .welcome-strip,
     html[data-dev-message-read] #dev-message-card > .welcome-strip,
     html[data-whats-new-read] #whats-new-card > .welcome-strip {
       display: flex;
@@ -1898,7 +1900,8 @@
        wider one. A hidden card (out of its days) still counts as the sibling
        here, so each gap holds whichever cards are showing. */
     #dev-message-card + #story-card,
-    #story-card + #letter-back-card,
+    #story-card + #x-card,
+    #x-card + #letter-back-card,
     #letter-back-card + #holiday-card,
     #holiday-card + #release-card {
       margin-top: var(--space-4);
@@ -2463,6 +2466,95 @@
     }
     @media (max-width: 640px) {
       #story-card {
+        padding: var(--space-5);
+      }
+    }
+
+    /* On X: the maker's social account. Paper like Your story, but short:
+       the words on the left, the button and a plain line for anyone who
+       stays off X on the right, under the words when the card is narrow.
+       options-layout.js folds it. */
+    #x-card {
+      padding: 24px 32px 22px;
+      border: 1px solid var(--color-rule);
+      container-type: inline-size;
+    }
+    html[data-x-read] #x-card {
+      padding: 14px var(--space-5);
+    }
+    #x-card .welcome-strip-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .x-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 17rem;
+      column-gap: 48px;
+      align-items: center;
+      padding-right: var(--space-5);
+    }
+    .x-kicker .x-name {
+      color: var(--color-brass);
+    }
+    .x-title {
+      margin-top: var(--space-2);
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--color-ink);
+      text-wrap: balance;
+    }
+    .x-title em {
+      font-style: italic;
+    }
+    .x-title:focus {
+      outline: none;
+    }
+    .x-lede {
+      margin-top: var(--space-2);
+      max-width: 34rem;
+      font-size: 14px;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+    .x-actions .btn {
+      min-height: 36px;
+      padding-inline: var(--space-4);
+      font-size: 14px;
+      gap: 8px;
+    }
+    .x-logo {
+      width: 14px;
+      height: 14px;
+      flex: none;
+      fill: currentColor;
+    }
+    .x-terms {
+      margin-top: var(--space-3);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--color-ink-3);
+      text-wrap: pretty;
+    }
+    .x-dismiss {
+      position: absolute;
+      top: var(--space-2);
+      right: var(--space-2);
+      z-index: 1;
+    }
+    @container (max-width: 44rem) {
+      .x-band {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-4);
+        padding-right: 0;
+      }
+    }
+    @media (max-width: 640px) {
+      #x-card {
         padding: var(--space-5);
       }
     }
@@ -4720,6 +4812,34 @@
             </div>
           </div>
           <button type="button" class="icon-btn story-dismiss" data-welcome="ack" aria-label="Hide this message">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+          </button>
+        </div>
+
+        <!-- On X: the maker's first social account, @madebyalfon, made in
+             December 2026. A short card on paper after Your story: what gets
+             posted there and one button to the profile. X carries a lot of
+             what people here are trying to stay away from, so it says plainly
+             that nobody needs it, and that every update is in the Changelog
+             too. Its × folds it to one line for good (options-layout.js). -->
+        <div class="welcome-card band-sheet" id="x-card">
+          <button type="button" class="welcome-strip" data-welcome="open">
+            <span class="welcome-strip-title">On X</span>
+            <span class="welcome-strip-meta">@madebyalfon · how BlockNSFW is built, and what’s next</span>
+            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
+          </button>
+          <div class="x-band">
+            <div class="x-text">
+              <p class="meta x-kicker"><span class="x-name">On X</span> · from the maker</p>
+              <h3 class="x-title" data-welcome="heading" tabindex="-1">I’m on X now. <em>Come say hi.</em></h3>
+              <p class="x-lede">I’ve made my first social account. I’ll post how BlockNSFW is built, what’s coming next, and fixes as they ship. You can tell me what to build, too.</p>
+            </div>
+            <div class="x-actions">
+              <a class="btn btn-primary btn-sm" id="x-follow" href="https://x.com/madebyalfon" target="_blank" rel="noopener noreferrer"><svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>Follow @madebyalfon</a>
+              <p class="x-terms">If X is a hard place for you, you don’t need it. Every update is in the <a class="link" href="changelog.html" target="_blank" rel="noopener">Changelog</a> too.</p>
+            </div>
+          </div>
+          <button type="button" class="icon-btn x-dismiss" data-welcome="ack" aria-label="Hide this message">
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
           </button>
         </div>

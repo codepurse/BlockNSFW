@@ -106,6 +106,10 @@
     // shows from the first visit; its × folds it to one line for good, and
     // its strip opens it again for that visit.
     { card: 'story-card', attr: 'data-story-read', key: 'pblocker_story_ask_read', shows: '1' },
+    // On X: the maker's social account, @madebyalfon. It shows from the
+    // first visit; its × folds it to one line for good, and its strip opens
+    // it again for that visit.
+    { card: 'x-card', attr: 'data-x-read', key: 'pblocker_x_card_read', shows: '1' },
     // Pass It On. Hidden in options.html while the Christmas note is there.
     // Its × folds it for good.
     { card: 'pass-card', attr: 'data-pass-read', key: 'pblocker_pass_it_on_read', shows: '1' },
