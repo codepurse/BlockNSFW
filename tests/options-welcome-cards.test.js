@@ -118,11 +118,11 @@ test('the banner opens on every visit, whatever an earlier build stored', () => 
   assert.ok(!('data-dev-message-read' in atFirstPaint));
 });
 
-test('Warden leads Welcome, then Your story, On X, the letter back, the Christmas note, the 2.0 card, Pass It On and What’s New', () => {
+test('Warden leads Welcome, then On X, Your story, the letter back, the Christmas note, the 2.0 card, Pass It On and What’s New', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   const section = html.slice(html.indexOf('id="section-welcome"'), html.indexOf('id="section-protection"'));
   const order = [...section.matchAll(/<div class="welcome-card[^"]*" id="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['dev-message-card', 'story-card', 'x-card', 'letter-back-card', 'holiday-card', 'release-card', 'pass-card', 'whats-new-card']);
+  assert.deepEqual(order, ['dev-message-card', 'x-card', 'story-card', 'letter-back-card', 'holiday-card', 'release-card', 'pass-card', 'whats-new-card']);
 });
 
 // On X: the maker's first social account, @madebyalfon.
@@ -130,7 +130,7 @@ function xCard() {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   const start = html.indexOf('<div class="welcome-card band-sheet" id="x-card">');
   assert.ok(start > 0, 'On X is in Welcome, on paper');
-  return html.slice(start, html.indexOf('id="letter-back-card"', start)).replace(/<!--[\s\S]*?-->/g, '');
+  return html.slice(start, html.indexOf('id="story-card"', start)).replace(/<!--[\s\S]*?-->/g, '');
 }
 
 test('On X shows in full from the first visit; its × folds it for good, and its strip opens it again', () => {
@@ -164,7 +164,7 @@ test('On X folds like the other cards and keeps the band gaps on both sides', ()
   assert.match(html, /html\[data-x-read\] #x-card > :not\(\.welcome-strip\),/);
   assert.match(html, /html\[data-x-read\] #x-card > \.welcome-strip,/);
   assert.match(html, /html\[data-x-read\] #x-card \{\s*padding: 14px var\(--space-5\);/);
-  assert.match(html, /#story-card \+ #x-card,\s*#x-card \+ #letter-back-card,/);
+  assert.match(html, /#dev-message-card \+ #x-card,\s*#x-card \+ #story-card,/);
 });
 
 // Your story: an ask for how BlockNSFW has helped, by email, to share on the
@@ -315,7 +315,7 @@ test('the bands under Warden keep the band gap, whichever of them are in their d
   assert.match(html, /html\[data-letter-back-gone\] #letter-back-card,\s*html\[data-holiday-gone\] #holiday-card \{\s*display: none;/);
   // A hidden card still counts as the sibling, so the chain holds the gap
   // under Warden when the letter back, the note, or both are out of days.
-  assert.match(html, /#dev-message-card \+ #story-card,\s*#story-card \+ #x-card,\s*#x-card \+ #letter-back-card,\s*#letter-back-card \+ #holiday-card,\s*#holiday-card \+ #release-card \{\s*margin-top: var\(--space-4\);/);
+  assert.match(html, /#dev-message-card \+ #x-card,\s*#x-card \+ #story-card,\s*#story-card \+ #letter-back-card,\s*#letter-back-card \+ #holiday-card,\s*#holiday-card \+ #release-card \{\s*margin-top: var\(--space-4\);/);
   assert.ok(!/data-(letter-back|holiday)-gone\][^{]*\+/.test(html), 'no gap rule waits on a card being gone');
 });
 

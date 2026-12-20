@@ -21,7 +21,7 @@ All notable project changes should be documented here going forward.
   `options-search.js` reads the settings off the page each time it opens, so
   a new one is found the day it is added; `shared/settings-search.js` holds
   the other words, the pages and the order of the results.
-- **On X.** A short card in Settings › Welcome, after Your story, says the
+- **On X.** A short card in Settings › Welcome, second, right under Warden, says the
   maker is on X now (@madebyalfon): how BlockNSFW is built, what's coming
   next, and fixes as they ship, with one button to the profile. X carries a
   lot of what people here stay away from, so it says plainly that nobody

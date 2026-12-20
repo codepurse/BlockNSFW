@@ -1899,9 +1899,9 @@
        under it keep a smaller one, and What's New, after the last band, a
        wider one. A hidden card (out of its days) still counts as the sibling
        here, so each gap holds whichever cards are showing. */
-    #dev-message-card + #story-card,
-    #story-card + #x-card,
-    #x-card + #letter-back-card,
+    #dev-message-card + #x-card,
+    #x-card + #story-card,
+    #story-card + #letter-back-card,
     #letter-back-card + #holiday-card,
     #holiday-card + #release-card {
       margin-top: var(--space-4);
@@ -4775,13 +4775,42 @@
           </button>
         </div>
 
+        <!-- On X: the maker's first social account, @madebyalfon, made in
+             December 2026. A short card on paper, second on Welcome, straight
+             after Warden, as the maker asked: what gets posted there and one
+             button to the profile. X carries a lot of
+             what people here are trying to stay away from, so it says plainly
+             that nobody needs it, and that every update is in the Changelog
+             too. Its × folds it to one line for good (options-layout.js). -->
+        <div class="welcome-card band-sheet" id="x-card">
+          <button type="button" class="welcome-strip" data-welcome="open">
+            <span class="welcome-strip-title">On X</span>
+            <span class="welcome-strip-meta">@madebyalfon · how BlockNSFW is built, and what’s next</span>
+            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
+          </button>
+          <div class="x-band">
+            <div class="x-text">
+              <p class="meta x-kicker"><span class="x-name">On X</span> · from the maker</p>
+              <h3 class="x-title" data-welcome="heading" tabindex="-1">I’m on X now. <em>Come say hi.</em></h3>
+              <p class="x-lede">I’ve made my first social account. I’ll post how BlockNSFW is built, what’s coming next, and fixes as they ship. You can tell me what to build, too.</p>
+            </div>
+            <div class="x-actions">
+              <a class="btn btn-primary btn-sm" id="x-follow" href="https://x.com/madebyalfon" target="_blank" rel="noopener noreferrer"><svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>Follow @madebyalfon</a>
+              <p class="x-terms">If X is a hard place for you, you don’t need it. Every update is in the <a class="link" href="changelog.html" target="_blank" rel="noopener">Changelog</a> too.</p>
+            </div>
+          </div>
+          <button type="button" class="icon-btn x-dismiss" data-welcome="ack" aria-label="Hide this message">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+          </button>
+        </div>
+
         <!-- Your story: an ask for how BlockNSFW has helped, by email, to share
              on the BlockNSFW website. A video is welcome and so is writing; no
              name or face is needed. Nothing goes up without the writer's yes,
              and nothing is promised in return. The button opens an email with
-             the three questions already in it. It comes straight after Warden,
-             so it is on the first screen, as the maker asked. It sits on
-             paper, not ink: the one card here that asks the reader to write.
+             the three questions already in it. It comes after Warden and On
+             X, so it is still near the first screen, as the maker asked. It
+             sits on paper, not ink: the card here that asks the reader to write.
              Its × folds it for good (options-layout.js). -->
         <div class="welcome-card band-sheet" id="story-card">
           <button type="button" class="welcome-strip" data-welcome="open">
@@ -4812,34 +4841,6 @@
             </div>
           </div>
           <button type="button" class="icon-btn story-dismiss" data-welcome="ack" aria-label="Hide this message">
-            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
-          </button>
-        </div>
-
-        <!-- On X: the maker's first social account, @madebyalfon, made in
-             December 2026. A short card on paper after Your story: what gets
-             posted there and one button to the profile. X carries a lot of
-             what people here are trying to stay away from, so it says plainly
-             that nobody needs it, and that every update is in the Changelog
-             too. Its × folds it to one line for good (options-layout.js). -->
-        <div class="welcome-card band-sheet" id="x-card">
-          <button type="button" class="welcome-strip" data-welcome="open">
-            <span class="welcome-strip-title">On X</span>
-            <span class="welcome-strip-meta">@madebyalfon · how BlockNSFW is built, and what’s next</span>
-            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
-          </button>
-          <div class="x-band">
-            <div class="x-text">
-              <p class="meta x-kicker"><span class="x-name">On X</span> · from the maker</p>
-              <h3 class="x-title" data-welcome="heading" tabindex="-1">I’m on X now. <em>Come say hi.</em></h3>
-              <p class="x-lede">I’ve made my first social account. I’ll post how BlockNSFW is built, what’s coming next, and fixes as they ship. You can tell me what to build, too.</p>
-            </div>
-            <div class="x-actions">
-              <a class="btn btn-primary btn-sm" id="x-follow" href="https://x.com/madebyalfon" target="_blank" rel="noopener noreferrer"><svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>Follow @madebyalfon</a>
-              <p class="x-terms">If X is a hard place for you, you don’t need it. Every update is in the <a class="link" href="changelog.html" target="_blank" rel="noopener">Changelog</a> too.</p>
-            </div>
-          </div>
-          <button type="button" class="icon-btn x-dismiss" data-welcome="ack" aria-label="Hide this message">
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
           </button>
         </div>
