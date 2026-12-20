@@ -1,6 +1,6 @@
 # Adult AI sites to review
 
-_Written by the curation pipeline on 2026-12-13 11:14 UTC. Marks you make here are kept when it runs again._
+_Written by the curation pipeline on 2026-12-20 03:16 UTC. Marks you make here are kept when it runs again._
 
 Sites the blocklists we follow (Block List Project, StevenBlack) carry that look like
 adult AI services: nudify, undress and deepfake tools, sex chat and companion apps,
@@ -19,7 +19,7 @@ two lists have it. Check those too.
 Lists: BLP Block List Project, SB StevenBlack, HZ HaGeZi NSFW, OI OISD NSFW
 (HZ and OI are only read for this; nothing is copied from them).
 
-Left off: 54 sites with no address. They come back here if they return.
+Left off: 53 sites with no address. They come back here if they return.
 
 ## Nudify, undress or deepfake
 
@@ -88,6 +88,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [x] `nudifying.com` · BLP OI · Cloudflare blocks
 - [x] `undress-girl.com` · BLP OI · Cloudflare blocks
 - [x] `undress.su` · BLP OI · Cloudflare blocks
+- [ ] `undressaitool.com` · BLP OI · Cloudflare blocks
 - [x] `undressjess.com` · BLP OI · Cloudflare blocks
 - [x] `undressme.ai` · BLP HZ · Cloudflare blocks
 - [x] `undressme.net` · BLP HZ · Cloudflare blocks
@@ -113,12 +114,12 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `nudify.org` · BLP · Cloudflare blocks
 - [ ] `takeyaclothesoff.tumblr.com` · BLP · Cloudflare blocks
 - [ ] `teens-undressed.com` · BLP · Cloudflare blocks
-- [ ] `undressaitool.com` · BLP · Cloudflare blocks
 - [ ] `undressedimagination.tumblr.com` · BLP · Cloudflare blocks
 - [ ] `undressly.app` · BLP · Cloudflare blocks
 - [ ] `aideepnude.com` · BLP HZ OI · Cloudflare allows
 - [ ] `nudify.info` · BLP HZ OI · Cloudflare allows
 - [ ] `undress.zone` · BLP HZ OI · Cloudflare allows
+- [ ] `undressai.art` · BLP HZ OI · Cloudflare allows
 - [ ] `ainude.best` · BLP HZ · Cloudflare allows
 - [ ] `ainudes.io` · BLP OI · Cloudflare allows
 - [ ] `braundress.net` · BLP HZ · Cloudflare allows
@@ -143,7 +144,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `undress.photo` · BLP HZ · Cloudflare allows
 - [ ] `undress.show` · BLP HZ · Cloudflare allows
 - [ ] `undress.vip` · BLP HZ · Cloudflare allows
-- [ ] `undressai.site` · BLP OI · no address
+- [ ] `undressai.site` · BLP OI · Cloudflare allows
 - [ ] `undressai.tools` · BLP HZ · Cloudflare allows
 - [ ] `undressapp.com` · BLP OI · Cloudflare allows
 - [ ] `undressapp.vip` · BLP HZ · Cloudflare allows
@@ -170,7 +171,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `deepnudeai.tools` · BLP · Cloudflare allows
 - [ ] `dressedundressedgirls.tumblr.com` · BLP · Cloudflare allows
 - [ ] `flawlessly-undressed.tumblr.com` · BLP · Cloudflare allows
-- [ ] `ideepfakes.com` · BLP · Cloudflare allows
+- [ ] `ideepfakes.com` · BLP · Cloudflare not asked
 - [ ] `intellectualhomosexual-undressed.tumblr.com` · BLP · Cloudflare allows
 - [ ] `meundressed.tumblr.com` · BLP · Cloudflare allows
 - [ ] `mrdeepfakes.top` · BLP · Cloudflare allows
@@ -178,8 +179,8 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `nudify.vip` · BLP · Cloudflare allows
 - [ ] `nudifyingai.com` · BLP · Cloudflare allows
 - [ ] `sweetundressingundressingmadness.tumblr.com` · BLP · Cloudflare allows
+- [ ] `undress-ai.ai` · BLP · Cloudflare allows
 - [ ] `undress-me-anywhere-qa.tumblr.com` · BLP · Cloudflare allows
-- [ ] `undressai.art` · BLP · Cloudflare allows
 - [ ] `undressai.co` · BLP · Cloudflare allows
 - [ ] `undressed-amateurs.tumblr.com` · BLP · Cloudflare allows
 - [ ] `undressed-folks.tumblr.com` · BLP · Cloudflare allows
@@ -268,7 +269,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `elainaeroticcompanion.com` · BLP · Cloudflare allows
 - [ ] `essexgpt.xyz` · BLP · Cloudflare allows
 - [ ] `humanoidsexbot.com` · BLP · Cloudflare allows
-- [ ] `nsfwchatai.ai` · BLP · Cloudflare allows
+- [ ] `nsfwchatai.ai` · BLP · Cloudflare not asked
 - [ ] `privatesexbot.com` · BLP · Cloudflare allows
 - [ ] `pulsexbot.com` · BLP · Cloudflare allows
 - [ ] `sexbot.adult` · BLP · Cloudflare allows
@@ -328,7 +329,6 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `aisexlove.club` · BLP OI · Cloudflare allows
 - [ ] `aisexmex.com` · BLP OI · Cloudflare allows
 - [ ] `aisexrank.top` · BLP OI · Cloudflare allows
-- [ ] `aisextube.com` · BLP HZ · Cloudflare allows
 - [ ] `aisexy.ai` · BLP OI · Cloudflare allows
 - [ ] `aisexy.shop` · BLP OI · Cloudflare allows
 - [ ] `aisexygf.com` · BLP OI · Cloudflare allows
@@ -368,6 +368,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `aisextbot.com` · BLP · Cloudflare allows
 - [ ] `aisextoyreviews.com` · BLP · Cloudflare allows
 - [ ] `aisextoys.xyz` · BLP · Cloudflare allows
+- [ ] `aisextube.com` · BLP · Cloudflare allows
 - [ ] `aisexychat.com` · BLP · Cloudflare allows
 - [ ] `aisexyimg.com` · BLP · Cloudflare allows
 - [ ] `basexai.xyz` · BLP · Cloudflare allows
@@ -530,6 +531,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `dreamle.ai` · BLP HZ OI · Cloudflare allows
 - [ ] `easyerp.ai` · BLP HZ OI · Cloudflare allows
 - [ ] `erosmate.ai` · BLP HZ OI · Cloudflare allows
+- [ ] `faceswaptool.ai` · BLP HZ OI · Cloudflare allows
 - [ ] `fantasy.ai` · BLP HZ OI · Cloudflare allows
 - [ ] `fantasygf.ai` · SB BLP HZ · Cloudflare allows
 - [ ] `fluxfun.ai` · BLP HZ OI · Cloudflare allows
@@ -556,6 +558,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `pinku.ai` · BLP HZ OI · Cloudflare allows
 - [ ] `playshot.ai` · BLP HZ OI · Cloudflare allows
 - [ ] `rabu.ai` · BLP HZ OI · Cloudflare allows
+- [ ] `rprp.ai` · BLP HZ OI · Cloudflare allows
 - [ ] `sauci.ai` · BLP HZ OI · Cloudflare allows
 - [ ] `secretcrush.ai` · BLP HZ OI · Cloudflare allows
 - [ ] `selira.ai` · BLP HZ OI · Cloudflare allows
@@ -610,9 +613,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `dreampress.ai` · BLP HZ · Cloudflare allows
 - [ ] `dreamswipe.ai` · BLP OI · Cloudflare allows
 - [ ] `dreemy.ai` · BLP HZ · Cloudflare allows
-- [ ] `erosai.ai` · BLP HZ · no address
 - [ ] `eroticfantasies.ai` · BLP OI · Cloudflare allows
-- [ ] `faceswaptool.ai` · BLP HZ · Cloudflare allows
 - [ ] `facy.ai` · BLP HZ · Cloudflare allows
 - [ ] `falcons.ai` · BLP HZ · Cloudflare allows
 - [ ] `fallfor.ai` · BLP HZ · Cloudflare allows
@@ -631,7 +632,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `hornyspace.ai` · BLP OI · Cloudflare allows
 - [ ] `hot.ai` · BLP OI · Cloudflare allows
 - [ ] `hotimage.ai` · BLP OI · Cloudflare allows
-- [ ] `hottalks.ai` · BLP HZ · Cloudflare allows
+- [ ] `hottalks.ai` · BLP HZ · Cloudflare not asked
 - [ ] `hubbby.ai` · BLP OI · Cloudflare allows
 - [ ] `iamhorny.ai` · BLP OI · Cloudflare allows
 - [ ] `kindroid.ai` · BLP HZ · Cloudflare allows
@@ -649,7 +650,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `mydirty.ai` · BLP OI · Cloudflare allows
 - [ ] `mysentient.ai` · BLP HZ · Cloudflare allows
 - [ ] `mysexpartner.ai` · BLP OI · Cloudflare allows
-- [ ] `naughtygf.ai` · BLP HZ · Cloudflare allows
+- [ ] `naughtygf.ai` · BLP HZ · no address
 - [ ] `nomi.ai` · BLP HZ · Cloudflare allows
 - [ ] `nsfwaichat.ai` · BLP HZ · Cloudflare allows
 - [ ] `nsfwc.ai` · BLP HZ · Cloudflare allows
@@ -669,7 +670,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `pixelbunny.ai` · BLP HZ · Cloudflare allows
 - [ ] `pixeldojo.ai` · BLP HZ · Cloudflare allows
 - [ ] `pixelhaha.ai` · BLP OI · Cloudflare allows
-- [ ] `playbox.ai` · BLP HZ · no address
+- [ ] `playbox.ai` · BLP HZ · Cloudflare allows
 - [ ] `pocketgirlfriend.ai` · BLP OI · Cloudflare allows
 - [ ] `pocketromance.ai` · BLP OI · Cloudflare allows
 - [ ] `poly.ai` · BLP HZ · Cloudflare allows
@@ -678,7 +679,6 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `robotcompanion.ai` · BLP HZ · Cloudflare allows
 - [ ] `rochat.ai` · BLP HZ · Cloudflare allows
 - [ ] `rosychat.ai` · BLP HZ · Cloudflare allows
-- [ ] `rprp.ai` · BLP OI · Cloudflare allows
 - [ ] `rushchat.ai` · BLP HZ · Cloudflare allows
 - [ ] `seaart.ai` · BLP HZ · Cloudflare allows
 - [ ] `sex8.ai` · BLP OI · Cloudflare allows
@@ -706,7 +706,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `amigay.ai` · BLP · Cloudflare allows
 - [ ] `analytics.jst.ai` · SB · Cloudflare allows
 - [ ] `api.native.ai` · SB · no address
-- [ ] `api.omnilocal.ai` · SB · no address
+- [ ] `api.omnilocal.ai` · SB · Cloudflare allows
 - [ ] `bikinioff.ai` · BLP · Cloudflare allows
 - [ ] `bitiplex.ai` · SB · Cloudflare allows
 - [ ] `bondagent.ai` · BLP · Cloudflare allows
@@ -724,6 +724,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `dirtyjob.ai` · BLP · Cloudflare allows
 - [ ] `douchu.ai` · BLP · Cloudflare allows
 - [ ] `eduloo.ai` · BLP · Cloudflare allows
+- [ ] `erosai.ai` · BLP · no address
 - [ ] `essex.univalley.ai` · BLP · Cloudflare allows
 - [ ] `essexuat.univalley.ai` · BLP · Cloudflare allows
 - [ ] `evaapp.ai` · BLP · Cloudflare allows
@@ -779,7 +780,7 @@ Left off: 54 sites with no address. They come back here if they return.
 - [ ] `static.omnilocal.ai` · SB · no address
 - [ ] `static.returngo.ai` · SB · Cloudflare allows
 - [ ] `stats.lab.zalo.ai` · SB · Cloudflare allows
-- [ ] `stripchats.ai` · SB · Cloudflare allows
+- [ ] `stripchats.ai` · SB · Cloudflare not asked
 - [ ] `tag.wknd.ai` · SB · Cloudflare allows
 - [ ] `talkdirty.ai` · BLP · Cloudflare allows
 - [ ] `threadgay.ai` · BLP · Cloudflare allows
