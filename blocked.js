@@ -5,17 +5,13 @@ function getParam(name) {
   return u.searchParams.get(name);
 }
 
-// The detail normally arrives through session storage under a random key, so
-// the address of the blocked site never enters this page's URL — and so never
-// enters browser history, omnibox suggestions, or Chrome's history sync.
-// content.js used to put it in the query string, which meant `location.replace`
-// kept the adult URL out of history and then wrote a history entry containing
-// it anyway. See stashBlockedDetail() in content.js.
+// The detail arrives through session storage under a random key, or in Firefox
+// through the background, so the address of the blocked site never enters this
+// page's URL, where the address bar shows it. content.js used to put it in the
+// query string. See stashBlockedDetail() in content.js.
 //
-// The query-string form is still read, for three cases that all still occur: a
-// custom blocked page (someone else's document, which cannot read our
-// storage), a browser without session storage, and a redirect already in
-// flight when the extension updated.
+// The query-string form is still read, for a tab left open or restored from
+// before that.
 const detailKey = getParam('k') || '';
 
 let url = getParam('url') || 'Unknown URL';
@@ -23,18 +19,17 @@ let reason = getParam('reason') || '';
 let matched = getParam('matched') || '';
 let score = getParam('score') || '';
 // The user's own blocklist entry or blocked word that matched, as they wrote
-// it. Only ever read from session storage (loadStashedDetail): never from the
-// address, which any site can set, since this page is web-accessible.
+// it. Only ever read by its key (loadStashedDetail): never from the address,
+// which any site can set, since this page is web-accessible.
 let rule = '';
 // How far back the page before the held one is: see goBack.
 let backSteps = 1;
-// Whether the detail came from session storage, which only the extension can
-// write. The query string is any website's to set, so only a stashed detail
-// may offer the one-tap report (renderReport).
+// Whether the detail came by its key, which only the extension can leave. The
+// query string is any website's to set, so only a stashed detail may offer the
+// one-tap report (renderReport).
 let detailTrusted = false;
 // `mode` is deliberately not read from the query string any more — see the
-// plain-HTML branch at the bottom of this file. content.js still sends it, so
-// older copies of the blocked page keep working during an update.
+// plain-HTML branch at the bottom of this file.
 
 // The settings page's Preview button opens ?preview=<design>. It can only pick
 // one of the registry's designs, and it shows a placeholder address, never a
@@ -314,8 +309,12 @@ function renderDetail() {
     }
   }
 
-  // Classic names the door and draws it; a design draws its own picture.
-  if (document.documentElement.dataset.theme) return;
+  // Classic names the door and draws it; a design draws its own picture,
+  // unless it is made of this page's own parts (Yours): then the time and the
+  // drawing are filled in for it, and the headline stays theirs.
+  const design = document.documentElement.dataset.theme;
+  const own = !!design && BlockedThemes.get(design).own === true;
+  if (design && !own) return;
   const meta = document.getElementById('held-meta');
   const time = document.getElementById('held-time');
   const source = document.getElementById('held-source');
@@ -330,7 +329,7 @@ function renderDetail() {
   }
   if (!reasonMeta.layer) return;
   const title = document.getElementById('blocked-title');
-  if (title) title.textContent = `Held at the ${ORDINALS[reasonMeta.layer - 1]} door.`;
+  if (title && !own) title.textContent = `Held at the ${ORDINALS[reasonMeta.layer - 1]} door.`;
   drawDoors(reasonMeta.layer, reasonMeta.sourceLabel);
 }
 
@@ -445,24 +444,33 @@ function drawDoors(held, label) {
  * message rather than a wrong one — because a blocked page that fails to
  * appear is far worse than one missing its reason line.
  *
+ * In Firefox content.js has no session storage to write to, so the background
+ * holds the record; it has it before this page can ask.
+ *
  * The record is deleted after reading. It exists only to survive one
  * navigation.
  */
 async function loadStashedDetail() {
   const area = browserAPI.storage && browserAPI.storage.session;
-  if (!detailKey || !area) return false;
+  if (!detailKey) return false;
+  // Where content scripts can be let in, they left it there themselves.
+  const heldByBackground = !area || typeof area.setAccessLevel !== 'function';
 
-  for (const waitMs of [0, 60, 180]) {
+  for (const waitMs of heldByBackground ? [0] : [0, 60, 180]) {
     if (waitMs) await new Promise(done => setTimeout(done, waitMs));
     let record;
     try {
-      const stored = await area.get(detailKey);
+      const stored = area ? await area.get(detailKey) : null;
       record = stored && stored[detailKey];
     } catch (_) {
       return false;
     }
+    if (record) {
+      try { area.remove(detailKey); } catch (_) {}
+    } else if (heldByBackground) {
+      record = await askForDetail();
+    }
     if (!record) continue;
-    try { area.remove(detailKey); } catch (_) {}
 
     url = typeof record.url === 'string' && record.url ? record.url : url;
     reason = typeof record.reason === 'string' ? record.reason : reason;
@@ -475,6 +483,25 @@ async function loadStashedDetail() {
     return true;
   }
   return false;
+}
+
+// The background may be asleep, so this can take a moment; the limit is only so
+// the page always appears.
+const DETAIL_ASK_LIMIT_MS = 4000;
+
+async function askForDetail() {
+  let timer;
+  try {
+    const reply = await Promise.race([
+      browserAPI.runtime.sendMessage({ type: 'block_detail_wanted', key: detailKey }),
+      new Promise(done => { timer = setTimeout(() => done(null), DETAIL_ASK_LIMIT_MS); })
+    ]);
+    return (reply && reply.record) || null;
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -542,7 +569,8 @@ function streakDays() {
 // everything shows.
 let planHeldOnce = null;
 function planHeld() {
-  if (!globalThis.SupporterExtras) return Promise.resolve(true);
+  // A preview is a picture of the page with everything on it.
+  if (previewTheme || !globalThis.SupporterExtras) return Promise.resolve(true);
   if (!globalThis.Supporter) return Promise.resolve(false);
   if (!planHeldOnce) planHeldOnce = Supporter.proof(browserAPI.storage.local).then(Boolean, () => false);
   return planHeldOnce;
@@ -566,7 +594,7 @@ async function designHeld(settings) {
   return planHeld();
 }
 
-function applyTheme(settings, held) {
+async function applyTheme(settings, held) {
   const themes = globalThis.BlockedThemes;
   if (!themes) return;
   const id = previewTheme || (held ? themes.normalize(settings && settings.blockedPageTheme) : themes.DEFAULT_ID);
@@ -585,7 +613,14 @@ function applyTheme(settings, held) {
   if (back) back.textContent = 'Go back';
   const settingsLink = document.getElementById('settings');
   if (settingsLink) settingsLink.textContent = 'Settings';
-  theme.render({ doc: document, hero, reducedMotion, loadStreakDays: streakDays });
+  try {
+    await theme.render({ doc: document, hero, reducedMotion, loadStreakDays: streakDays, preview: !!previewTheme });
+  } catch (error) {
+    // A fault in a design costs the design, never the page: Classic instead.
+    delete document.documentElement.dataset.theme;
+    hero.hidden = true;
+    throw error;
+  }
 }
 
 function revealPage() {
@@ -621,7 +656,7 @@ const detailSettled = new Promise(done => { markDetailSettled = done; });
   } catch (_) {}
   const held = await designHeld(settings);
   try {
-    applyTheme(settings, held);
+    await applyTheme(settings, held);
   } catch (error) {
     console.warn('BlockNSFW: could not apply the blocked-page design', error);
   }
@@ -632,6 +667,11 @@ const detailSettled = new Promise(done => { markDetailSettled = done; });
     console.warn('BlockNSFW: could not render blocked-page detail', error);
   }
   // Not in the design previews in Settings: those show the design, not you.
+  // Yours is the exception, since its design is you: the moment is drawn from
+  // what's saved, as a picture (extras/yours.js makes it inert).
+  if (previewTheme && BlockedThemes.get(previewTheme).own) {
+    renderMoment().catch((error) => console.warn('BlockNSFW: could not render the moment', error));
+  }
   if (!previewTheme) {
     renderMoment().catch((error) => console.warn('BlockNSFW: could not render the moment', error));
     renderReport().catch((error) => console.warn('BlockNSFW: could not offer the report', error));
@@ -804,7 +844,7 @@ async function renderMoment() {
   // And a message in their own voice: on a tap, or by itself if they asked.
   let voice = store[Moments.VOICE_KEY];
   if (Moments.hasVoice(voice) && !(await keepsakeShows(Moments.VOICE_KEY))) voice = null;
-  if (globalThis.MomentVoice) globalThis.MomentVoice.wire(document.getElementById('moment-voice'), voice, { autoplay: true });
+  if (globalThis.MomentVoice) globalThis.MomentVoice.wire(document.getElementById('moment-voice'), voice, { autoplay: !previewTheme });
 
   const show = (id, text) => {
     const el = document.getElementById(id);

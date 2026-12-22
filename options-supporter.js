@@ -280,6 +280,10 @@
     if (answered && !s.supporter && !s.unchecked && scheme && scheme.getLook()) scheme.setLook(null).catch(() => {});
     // So does a Supporter design for the blocked page (options.js designLocked).
     if (answered && !s.supporter && !s.unchecked) endDesign();
+    // And Quiet look (shared/quiet-look.js), with its icon kept.
+    if (answered && !s.supporter && !s.unchecked && self.SupporterExtras && self.QuietLook) {
+      self.QuietLook.end(browserAPI.storage.local);
+    }
     if (answered && (s.supporter || !s.unchecked)) followProof(s.supporter === true);
     renderNav(s);
     // The extras with a place in Settings (extras/looks.js, extras/photo.js)

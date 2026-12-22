@@ -28,6 +28,8 @@ function sentBlockTypes() {
   const re = /notifyBackground\(\s*'([a-z_]+)'/g;
   let match;
   while ((match = re.exec(contentSource)) !== null) types.add(match[1]);
+  // And the ones a page sends on its way out (tests/leaving-block.test.js).
+  for (const [, type] of contentSource.matchAll(/reportLeavingBlock\(\{\s*type: '([a-z_]+)'/g)) types.add(type);
   return types;
 }
 

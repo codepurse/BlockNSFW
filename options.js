@@ -2926,6 +2926,12 @@ function buildDesignThumb(id) {
   const thumb = document.createElement('span');
   thumb.className = 'design-thumb design-thumb-' + id;
   thumb.setAttribute('aria-hidden', 'true');
+  // A design that comes with an extra brings its own picture.
+  const design = globalThis.BlockedThemes && globalThis.BlockedThemes.get(id);
+  if (design && design.thumb) {
+    thumb.append(...design.thumb(document));
+    return thumb;
+  }
   const part = (className, parent = thumb, text = '') => {
     const span = document.createElement('span');
     span.className = className;
@@ -3171,14 +3177,18 @@ function renderDesignPicker(settings) {
   picker.querySelectorAll('.design-option').forEach((option) => {
     const selected = option.dataset.design === current;
     const locked = !selected && designLocked(option.dataset.design);
+    // One with a builder opens it to try, plan or not.
+    const theme = themes && themes.get(option.dataset.design);
+    const builder = (theme && theme.builder) || null;
     anyLocked = anyLocked || locked;
     option.classList.toggle('is-selected', selected);
-    option.classList.toggle('is-locked', locked);
+    option.classList.toggle('is-locked', locked && !builder);
     const input = option.querySelector('input');
     if (input) {
       input.checked = selected;
-      input.disabled = locked;
+      input.disabled = locked && !builder;
     }
+    if (builder) builder.show(selected);
     const tag = option.querySelector('.design-tag');
     if (tag) tag.hidden = !locked;
   });
@@ -5691,12 +5701,16 @@ async function init() {
         designSupporter = s.supporter === true;
         if (!designSupporter) {
           renderDesignPicker(settings);
-          showToast('That design comes with Supporter. Preview it any time.', 'info');
+          const design = themes && themes.get(chosen);
+          if (design && design.builder) design.builder.open();
+          else showToast('That design comes with Supporter. Preview it any time.', 'info');
           return;
         }
       }
       settings.blockedPageTheme = chosen;
       await setSettings(settings);
+      // One being tried is put away once another is chosen.
+      if (themes) themes.list.forEach((t) => { if (t.builder && t.id !== chosen) t.builder.close(); });
       renderDesignPicker(settings);
       const theme = themes && themes.get(settings.blockedPageTheme);
       showToast(`Blocked page design: ${theme ? theme.name : 'Classic'}`, 'success');

@@ -70,6 +70,7 @@
     if (d.checkins) what.push(plural(d.checkins, 'check-in', 'check-ins'));
     if (d.photo) what.push('your photo');
     if (d.voice) what.push('your voice message');
+    if (d.page) what.push('the blocked page you made');
     const from = [d.from ? `from ${d.from}` : '', d.when ? `saved ${formatDay(d.when)}` : ''].filter(Boolean).join(', ');
     let text = `This backup${from ? ` (${from})` : ''} holds ${what.length ? what.join(', ') : 'no history yet'}. It’s added to what’s here, and nothing here is lost.`;
     if (d.settings) {

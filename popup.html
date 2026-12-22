@@ -506,6 +506,18 @@
       gap: var(--space-2) var(--space-4);
       margin-top: 18px;
     }
+    /* Quiet look: the same frame without the brass rule. Nothing is wrong. */
+    .quiet-held {
+      border-top: 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .quiet-held .storm-warn-text {
+      margin-top: 6px;
+    }
+    .quiet-held .storm-warn-actions {
+      gap: var(--space-2);
+      margin-top: 14px;
+    }
     .storm-tl-hard {
       fill: var(--color-recess);
     }
@@ -797,6 +809,19 @@
       </button>
     </div>
   </header>
+
+  <!-- Quiet look: after a page was held and closed quietly, the way to the full
+       blocked page. Shown by extras/quiet.js (a Supporter extra); hidden
+       otherwise, and in the open-source build. -->
+  <section class="storm-warn quiet-held" id="quiet-held" aria-labelledby="quiet-held-lead" hidden>
+    <p class="meta meta-brass" id="quiet-held-when"></p>
+    <h2 class="storm-warn-lead" id="quiet-held-lead">A page was held, and closed quietly.</h2>
+    <p class="storm-warn-text">Your words are here if you want them.</p>
+    <div class="storm-warn-actions">
+      <button type="button" class="btn btn-primary" id="quiet-held-open">Open my page</button>
+      <button type="button" class="btn btn-ghost" id="quiet-held-fine">I’m fine</button>
+    </div>
+  </section>
 
   <!-- Storm warning: a frame extras/storm.js (a Supporter extra) fills and
        shows on an evening that looks like a hard one. Hidden otherwise. -->
@@ -1300,6 +1325,7 @@
   <script src="shared/milestones.js"></script>
   <script src="shared/achievements.js"></script>
   <script src="shared/focus.js"></script>
+  <script src="shared/quiet-look.js"></script>
   <script src="shared/keepsake-art.js"></script>
   <script src="extras/extras.js"></script>
   <script src="extras/rewards.js"></script>
@@ -1308,6 +1334,7 @@
   <script src="extras/goodnight.js"></script>
   <script src="extras/face.js"></script>
   <script src="extras/sections.js"></script>
+  <script src="extras/quiet.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

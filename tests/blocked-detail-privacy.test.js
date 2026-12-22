@@ -1,18 +1,18 @@
-// The blocked address must not enter browser history (audit finding M3).
+// The blocked address must not be in the blocked page's own address (audit
+// finding M3).
 //
-// content.js reaches the blocked page with location.replace(), so the adult
-// URL itself is not left in history. Its replacement was
+// content.js used to open the blocked page as
 //
 //   blocked.html?url=https%3A%2F%2F<adult site>&reason=…&matched=porn,xxx
 //
-// which IS a history entry, and carries the same URL. It shows in history
-// search, in omnibox suggestions, and Chrome uploads it to the user's Google
-// account when history sync is on. For a tool whose users are trying not to
-// leave that trail, this was the worst place in the product to put it.
+// which the address bar shows to anyone looking, and Chrome writes to history
+// with the reason and the matched words beside it.
 //
 // The detail now goes to session storage — memory only, never on disk, gone
 // when the browser closes — under a random key, and only the key travels in
-// the URL.
+// the URL. Firefox gives content scripts no session storage, so there it goes
+// through the background's memory (found 2026-12-22: Firefox had kept the old
+// form all along).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -37,8 +37,9 @@ function functionSource(source, name) {
 }
 
 // Run getBlockedRedirectUrl() with a controllable session-storage stub.
-function buildRedirect({ sessionAvailable = true, pageType = 'default' } = {}) {
+function buildRedirect({ sessionAvailable = true, pageType = 'default', sendMessage } = {}) {
   const written = {};
+  const said = [];
   const sandbox = {
     console,
     URL,
@@ -49,7 +50,10 @@ function buildRedirect({ sessionAvailable = true, pageType = 'default' } = {}) {
     customBlockedPageUrl: pageType === 'custom' ? 'https://example.test/blocked' : '',
     plainBlockedPageHtml: pageType === 'plain_html' ? '<h1>{{url}}</h1>' : '',
     browserAPI: {
-      runtime: { getURL: (p) => 'chrome-extension://abc/' + p },
+      runtime: {
+        getURL: (p) => 'chrome-extension://abc/' + p,
+        sendMessage: sendMessage || ((m) => { said.push(JSON.parse(JSON.stringify(m))); return Promise.resolve(); })
+      },
       storage: sessionAvailable
         ? { session: { set: (obj) => { Object.assign(written, obj); return Promise.resolve(); } } }
         : {}
@@ -59,13 +63,15 @@ function buildRedirect({ sessionAvailable = true, pageType = 'default' } = {}) {
   vm.runInContext(
     'const BLOCK_DETAIL_PREFIX = "pblocker_block_detail_";\n' +
     functionSource(contentSource, 'newBlockDetailKey') + '\n' +
+    functionSource(contentSource, 'sessionArea') + '\n' +
     functionSource(contentSource, 'stashBlockedDetail') + '\n' +
+    functionSource(contentSource, 'blockRecord') + '\n' +
     functionSource(contentSource, 'getBlockedRedirectUrl'), sandbox);
 
   const url = sandbox.getBlockedRedirectUrl(
     'https://explicit.test/some/page?q=1', 'default_blocklist', null,
     { matched: ['porn', 'xxx'], score: 0.94 });
-  return { url, written };
+  return { url, written, said };
 }
 
 test('M3: the blocked address is not in the redirect URL', () => {
@@ -92,19 +98,74 @@ test('M3: the detail is stashed where it can be read back', () => {
 test('M3: session storage is the only place it goes', () => {
   // Not storage.local — that is on disk, and the point is to leave no trace
   // after the browser closes.
-  const stash = functionSource(contentSource, 'stashBlockedDetail');
+  const stash = functionSource(contentSource, 'sessionArea') + functionSource(contentSource, 'stashBlockedDetail');
   assert.match(stash, /storage\.session/);
   assert.ok(!/storage\.local/.test(stash),
     'the blocked address must not be written to disk');
 });
 
-test('M3: without session storage it falls back to the old query string', () => {
-  // Losing the reason and the matched terms would be worse than the history
-  // entry, and on a browser with no session storage there is nowhere better.
-  const { url } = buildRedirect({ sessionAvailable: false });
-  assert.ok(url.includes('url=https%3A%2F%2Fexplicit.test'),
-    'the fallback must still carry the detail');
-  assert.ok(url.includes('reason=default_blocklist'));
+test('M3: without session storage (Firefox) the background is told, not the address', () => {
+  for (const pageType of ['default', 'plain_html']) {
+    const { url, said, written } = buildRedirect({ sessionAvailable: false, pageType });
+    assert.match(url, /^chrome-extension:\/\/abc\/blocked\.html\?k=[^&]+$/);
+    const key = decodeURIComponent(url.split('?k=')[1]);
+    assert.deepEqual(said, [{
+      type: 'block_detail',
+      key,
+      record: { url: 'https://explicit.test/some/page?q=1', reason: 'default_blocklist', matched: ['porn', 'xxx'], score: 0.94, rule: null }
+    }]);
+    assert.deepEqual(written, {});
+  }
+});
+
+test('M3: when neither can take it, the page still opens, and its address says nothing', () => {
+  const { url } = buildRedirect({ sessionAvailable: false, sendMessage: () => { throw new Error('gone'); } });
+  assert.match(url, /^chrome-extension:\/\/abc\/blocked\.html\?k=[^&]+$/);
+});
+
+// loadStashedDetail(), against each browser's kind of session storage.
+async function loadDetail({ area, reply, asked = [] }) {
+  const sandbox = {
+    setTimeout, clearTimeout, Promise,
+    browserAPI: {
+      storage: { session: area },
+      runtime: { sendMessage: (m) => { asked.push(JSON.parse(JSON.stringify(m))); return reply(); } }
+    }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(
+    "const detailKey = 'pblocker_block_detail_one', DETAIL_ASK_LIMIT_MS = 60;\n" +
+    "let url = 'Unknown URL', reason = '', matched = '', score = '', rule = '', backSteps = 1, detailTrusted = false;\n" +
+    'async ' + functionSource(blockedSource, 'askForDetail') + '\nasync ' + functionSource(blockedSource, 'loadStashedDetail') +
+    '\nfunction out() { return JSON.stringify({ url, reason, matched, rule, detailTrusted }); }', sandbox);
+  const found = await sandbox.loadStashedDetail();
+  return { found, asked, ...JSON.parse(sandbox.out()) };
+}
+
+test('M3: in Firefox the blocked page asks the background, by its key', async () => {
+  const record = { url: 'https://explicit.test/', reason: 'custom_keyword', matched: ['a', 'b'], rule: 'a' };
+  for (const area of [{ get: async () => ({}), remove: () => {} }, undefined]) { // 115 and later, and before
+    const shown = await loadDetail({ area, reply: async () => ({ record }) });
+    assert.deepEqual(shown, {
+      found: true,
+      asked: [{ type: 'block_detail_wanted', key: 'pblocker_block_detail_one' }],
+      url: 'https://explicit.test/', reason: 'custom_keyword', matched: 'a, b', rule: 'a', detailTrusted: true
+    });
+  }
+});
+
+test('M3: no answer, or none in time, still renders, and offers no report', async () => {
+  for (const reply of [async () => ({ record: null }), async () => undefined, async () => { throw new Error('no one'); }, () => new Promise(() => {})]) {
+    const shown = await loadDetail({ area: { get: async () => ({}) }, reply });
+    assert.deepEqual([shown.found, shown.url, shown.detailTrusted], [false, 'Unknown URL', false]);
+  }
+});
+
+test('M3: Chrome leaves it in session storage, so its background isn\'t asked', async () => {
+  let reads = 0;
+  const area = { setAccessLevel: () => {}, remove: () => {}, get: async () => (++reads < 2 ? {} : { pblocker_block_detail_one: { url: 'https://explicit.test/', reason: 'x' } }) };
+  const shown = await loadDetail({ area, reply: async () => null });
+  assert.deepEqual([shown.found, shown.url, shown.asked], [true, 'https://explicit.test/', []]);
 });
 
 test('M3: a custom blocked page keeps the query string', () => {

@@ -121,6 +121,10 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   it if you add one
 - A photo you choose for the hard moment, if you choose one, shrunk on your
   device
+- The blocked page you make, if you make one: its colour or your photo
+  (shrunk on your device), your headline, your own lines, which parts it
+  shows and in what order, and how many of your lines have been shown.
+  Nothing about the pages it's shown for is kept with it
 - A message you record in your own voice for the hard moment, if you record
   one (up to a minute), or a sound file you choose instead (up to ten
   minutes). The microphone is used only while you record, and only after
@@ -160,6 +164,11 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   nights), for the month's record. Its settings go in a backup; the tabs
   and the nights don't
 - The colours of a Supporter look, if you choose one
+- Whether Quiet look is on, and the toolbar icon you picked for it. While it's
+  on, the last page held is kept in the browser's session storage, in memory
+  only, so the popup can offer the blocked page for half an hour. It is
+  dropped when you open that page or say you're fine, when another page is
+  held, or when the browser closes
 - Which popup face you chose (Plain, your words, days kept, your photo or
   the path), if you choose one. The face is drawn from the records above
   each time the popup opens, and nothing else is kept for it
@@ -397,9 +406,9 @@ sees your payment details.
 
 The Supporter extras themselves (days 8 to 30 of the path, the evening
 check-in, Your good days, When it's hardest, Your month and Your year, the
-photo and the voice message for the hard moment, Proof it passes, What helps,
-Your person, Storm warning, your progress on every computer, and Supporter
-looks) are not open
+photo and the voice message for the hard moment, the blocked page you make,
+Proof it passes, What helps, Your person, Storm warning, your progress on every computer, Supporter
+looks, and Quiet look) are not open
 source, unlike the rest of
 BlockNSFW. They ship inside the extension like everything else, never decide
 what is blocked, make no network requests of their own, and keep what they
@@ -433,8 +442,8 @@ A backup is a file you save yourself, from Settings › About › Your data. It
 goes wherever you put it; BlockNSFW sends it nowhere. It holds your settings
 and lists, your history (counts and hours per day, and the last five weeks
 of when you turned back, waited a moment out or slipped), the path,
-check-ins, your own words, Your person, your photo and voice message, how long
-the urges you waited out took to pass, and your current run. It never holds the PIN, the Pact or its witness, an access code, your
+check-ins, your own words, Your person, your photo and voice message, the
+blocked page you made and its photo, how long the urges you waited out took to pass, and your current run. It never holds the PIN, the Pact or its witness, an access code, your
 Supporter code, the log of blocked addresses or which sites were blocked
 most. Because it holds your history, words, photo and voice, keep the file
 somewhere private.

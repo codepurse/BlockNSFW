@@ -4,8 +4,8 @@
 //
 // It holds your settings and lists; this computer's history (a Progress
 // snapshot) and your other computers'; the path, the evening check-ins, your
-// own words, the photo and the voice message; the urges you waited out; and
-// your run.
+// own words, the photo and the voice message; the blocked page you made and
+// its photo; the urges you waited out; and your run.
 //
 // It never holds the PIN, the Pact or its witness, an access code, your
 // Supporter code (a backup isn't a way to share it), the log of blocked
@@ -14,7 +14,8 @@
 //
 // Restoring adds and never takes away: history, the path, check-ins, waits and
 // your words are merged with what's here (shared/progress.js, Path.merge); the
-// photo and the voice come back only where there are none. Settings and lists
+// photo, the voice and the page you made come back only where there are none.
+// Settings and lists
 // are replaced, but only when the caller allows it: options-backup.js asks
 // for the PIN when one is set and never replaces them while the Pact is on,
 // so a backup is never a way around protection.
@@ -34,7 +35,8 @@
   // Settings and lists: replaced on restore, when allowed.
   var SETTINGS_KEYS = ['pblocker_settings', 'pblocker_whitelist', 'pblocker_subscriptions',
     'pblocker_risk_hours', 'pblocker_color_scheme', 'pblocker_look', 'pblocker_popup_face',
-    'pblocker_popup_sections', 'pblocker_christmas', 'pblocker_written_for', 'pblocker_goodnight_settings'];
+    'pblocker_popup_sections', 'pblocker_christmas', 'pblocker_written_for',
+    'pblocker_quiet_look', 'pblocker_goodnight_settings'];
 
   // Never in a backup, whatever else changes: checked by the tests.
   var NEVER_KEYS = ['pblocker_pin', 'pblocker_pin_lock', 'pblocker_pact', 'pblocker_pact_queue',
@@ -75,6 +77,8 @@
       Progress.ELSEWHERE_KEY, Path.KEY, CHECKINS_KEY, Moments.WORDS_KEY, Moments.PHOTO_KEY,
       Moments.VOICE_KEY, Moments.WAITS_KEY, Moments.HELPS_KEY, Moments.PERSON_KEY, RUN_KEY, LONGEST_KEY
     ]);
+    var Page = mod('YourPage', deps);
+    if (Page) out.push(Page.KEY, Page.PHOTO_KEY);
     return out.filter(function (k, i) { return out.indexOf(k) === i; });
   }
 
@@ -91,6 +95,8 @@
     });
     var photo = Moments.photoSrc(s[Moments.PHOTO_KEY]);
     var voice = Moments.voiceSrc(s[Moments.VOICE_KEY]);
+    var Page = mod('YourPage', deps);
+    var pagePhoto = Page ? Moments.photoSrc(s[Page.PHOTO_KEY]) : '';
     return {
       format: FORMAT,
       version: VERSION,
@@ -109,6 +115,8 @@
         waits: Moments.normalizeWaits(s[Moments.WAITS_KEY]),
         helps: Moments.normalizeHelps(s[Moments.HELPS_KEY]),
         person: s[Moments.PERSON_KEY] ? Moments.normalizePerson(s[Moments.PERSON_KEY]) : null,
+        page: Page && s[Page.KEY] ? Page.normalize(s[Page.KEY]) : null,
+        pagePhoto: pagePhoto ? { src: pagePhoto, at: num(s[Page.PHOTO_KEY].at) } : null,
         run: { start: num(s[RUN_KEY]), longest: Math.floor(num(s[LONGEST_KEY])) }
       }
     };
@@ -155,6 +163,7 @@
       lines: Object.keys(path.lines).length,
       photo: !!(p.photo && mod('Moments', deps).photoSrc(p.photo)),
       voice: !!(p.voice && mod('Moments', deps).voiceSrc(p.voice)),
+      page: !!(p.page || (p.pagePhoto && mod('Moments', deps).photoSrc(p.pagePhoto))),
       settings: SETTINGS_KEYS.some(function (k) { return backup.settings[k] !== undefined; })
     };
   }
@@ -166,7 +175,7 @@
   // A settings value from the file, if it's the right kind of thing.
   function settingValue(key, v) {
     if (key === 'pblocker_settings' || key === 'pblocker_risk_hours' || key === 'pblocker_look' ||
-        key === 'pblocker_popup_sections') {
+        key === 'pblocker_popup_sections' || key === 'pblocker_goodnight_settings' || key === 'pblocker_quiet_look') {
       return v && typeof v === 'object' && !Array.isArray(v) ? v : undefined;
     }
     if (key === 'pblocker_whitelist' || key === 'pblocker_subscriptions') return Array.isArray(v) ? v : undefined;
@@ -217,6 +226,14 @@
     }
     if (!Moments.hasVoice(l[Moments.VOICE_KEY]) && Moments.voiceSrc(p.voice)) {
       writes[Moments.VOICE_KEY] = withPaid({ src: p.voice.src, at: num(p.voice.at) || opts.now, ms: Moments.voiceMs(p.voice), auto: p.voice.auto === true }, p.voice);
+    }
+
+    // The blocked page they made, and its photo: each comes back only where
+    // this computer has none of its own.
+    var Page = mod('YourPage', deps);
+    if (Page && p.page && typeof p.page === 'object' && Page.same(l[Page.KEY], null)) put(Page.KEY, Page.normalize(p.page));
+    if (Page && !Moments.photoSrc(l[Page.PHOTO_KEY]) && Moments.photoSrc(p.pagePhoto)) {
+      writes[Page.PHOTO_KEY] = { src: p.pagePhoto.src, at: num(p.pagePhoto.at) || opts.now };
     }
 
     // Your run. The longest stays the longest. The current one comes back

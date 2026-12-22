@@ -457,7 +457,6 @@ let instagramReelsEnabled = false;
 // Custom blocked page settings
 let blockedPageType = 'default'; // 'default', 'custom', 'plain_html'
 let customBlockedPageUrl = ''; // URL for custom blocked page
-let plainBlockedPageHtml = '';
 
 // How a blocked web result is presented: removed outright ('hide') or replaced
 // with a card in place ('overlay'). Applies to web/text results only — image and
@@ -551,6 +550,16 @@ let pageWhitelisted = false;
 const UNSAFE_SEARCH_KEY = 'pblocker_unsafe_search_v1';
 let unsafeSearchOn = true;
 let unsafeSearchRules = null;
+
+// Quiet look (QuietLook.KEY in shared/quiet-look.js, which this script doesn't
+// load): what it draws is plain, and a held page leaves for an empty one.
+const QUIET_LOOK_KEY = 'pblocker_quiet_look';
+const QUIET_LEFT_KEY = 'pblocker_quiet_left';
+let quietLookOn = false;
+
+function isQuietLook(value) {
+  return !!value && value.on === true;
+}
 
 // Adult content detection keywords (used for domain/site name lookups).
 // These are site names, so they are matched as standalone tokens via
@@ -1091,22 +1100,23 @@ function hostMatchesDomain(host, domain) {
   return h === d || h.endsWith('.' + d);
 }
 
-// --- Keeping the blocked address out of history ----------------------------
+// --- Keeping the blocked address out of the blocked page's address ---------
 //
 // The blocked page used to carry everything in its query string:
 //
 //   blocked.html?url=https%3A%2F%2F<adult site>&reason=…&matched=porn,xxx
 //
-// content.js arrives here via location.replace(), so the adult URL itself is
-// not left in history — but its replacement embeds the same URL, and that IS a
-// history entry. It shows up in history search, in omnibox suggestions, and
-// Chrome uploads it to the user's Google account when history sync is on. For
-// a tool whose users are, by definition, trying not to leave that trail, this
-// was the worst place in the product to put it.
+// The address bar shows that to anyone looking, and Chrome writes it to
+// history with the reason and the matched words beside it.
 //
 // The detail now goes into session storage — memory only, never written to
 // disk, gone when the browser closes — under a random key, and only the key
 // travels in the URL.
+//
+// This doesn't take the held page itself out of history. Measured 2026-12-22
+// in Chrome 159 and Firefox 162: a page that had begun to open before it was
+// held is recorded as a visit, location.replace() or not. Only the "history"
+// permission could remove it.
 const BLOCK_DETAIL_PREFIX = 'pblocker_block_detail_';
 
 function newBlockDetailKey() {
@@ -1118,33 +1128,110 @@ function newBlockDetailKey() {
   return BLOCK_DETAIL_PREFIX + Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
-/**
- * Stash the detail and return its key, or null when session storage is not
- * available — in which case the caller keeps the old query-string form. That
- * fallback is deliberate: losing the reason and the matched terms would be a
- * worse outcome than the history entry, and on a browser without session
- * storage there is nowhere better to put it.
- *
- * Fire-and-forget on purpose. Awaiting it would delay window.stop() and the
- * redirect, and blocked.js re-reads briefly if it arrives first.
- */
-function stashBlockedDetail(payload) {
+/** Session storage, or null in Firefox, which gives content scripts none. */
+function sessionArea() {
   try {
     const area = browserAPI.storage && browserAPI.storage.session;
-    if (!area || typeof area.set !== 'function') return null;
-    const key = newBlockDetailKey();
-    const result = area.set({ [key]: { ...payload, ts: Date.now() } });
-    if (result && typeof result.catch === 'function') result.catch(() => {});
-    return key;
+    return area && typeof area.set === 'function' ? area : null;
   } catch (_) {
     return null;
   }
 }
 
+/**
+ * Stash the detail and return its key. Without session storage (Firefox) the
+ * background holds it in memory instead, and blocked.js asks for it there.
+ * The address of the held page never goes in the blocked page's own address,
+ * where anyone looking at the screen reads it: if both ways fail, the page
+ * opens with its general words.
+ *
+ * Fire-and-forget on purpose. Awaiting it would delay window.stop() and the
+ * redirect, and blocked.js re-reads briefly if it arrives first.
+ */
+function stashBlockedDetail(payload) {
+  const key = newBlockDetailKey();
+  try {
+    const area = sessionArea();
+    const result = area
+      ? area.set({ [key]: { ...payload, ts: Date.now() } })
+      : browserAPI.runtime.sendMessage({ type: 'block_detail', key, record: payload });
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch (_) {}
+  return key;
+}
+
+const BLOCK_NOTE_PREFIX = 'pblocker_block_note_';
+
+/**
+ * Report a block from a page that is about to be left.
+ *
+ * Chrome drops a message whose page is gone before a sleeping background
+ * wakes, so these blocks were never counted. A note in session storage wakes
+ * it and waits. The message still goes, because it says which tab; both carry
+ * the same id, and background.js counts whichever it hears first. Firefox has
+ * no session storage here, and doesn't drop the message.
+ */
+function reportLeavingBlock(report) {
+  let note;
+  try {
+    const area = sessionArea();
+    if (area) {
+      note = newBlockDetailKey().slice(BLOCK_DETAIL_PREFIX.length);
+      const left = area.set({ [BLOCK_NOTE_PREFIX + note]: { ...report, at: Date.now() } });
+      if (left && typeof left.catch === 'function') left.catch(() => {});
+    }
+  } catch (_) {}
+  try {
+    const sent = browserAPI.runtime.sendMessage({ ...report, ...(note ? { note } : {}) });
+    if (sent && typeof sent.catch === 'function') sent.catch(() => {});
+  } catch (_) {}
+}
+
+/** Everything the blocked page shows about this block. */
+function blockRecord(targetUrl, reason, detail) {
+  detail = detail || {};
+  return {
+    url: targetUrl,
+    reason,
+    matched: Array.isArray(detail.matched) ? detail.matched : (detail.matched ? [detail.matched] : []),
+    score: (typeof detail.score === 'number' && isFinite(detail.score)) ? detail.score : null,
+    rule: typeof detail.rule === 'string' && detail.rule ? detail.rule.slice(0, 400) : null
+  };
+}
+
+/**
+ * Leave a held page: for the blocked page, or, with Quiet look on
+ * (shared/quiet-look.js), for an empty one. blocked.html is not opened even
+ * for a moment then, because the browser writes BlockNSFW's name in the
+ * address bar of its pages. background.js takes the tab from the empty page
+ * back to the one before, and keeps the record so the popup can offer the full
+ * page.
+ *
+ * The record is left in session storage, in memory, because Chrome drops a
+ * message whose page is gone before a sleeping background wakes. Firefox gives
+ * content scripts no session storage, and doesn't drop the message.
+ */
+function leaveHeldPage(targetUrl, reason, settings, detail, quiet) {
+  if (!quiet) {
+    window.location.replace(getBlockedRedirectUrl(targetUrl, reason, settings, detail));
+    return;
+  }
+  if (IS_TOP_FRAME) {
+    const record = blockRecord(targetUrl, reason, detail);
+    try {
+      const area = sessionArea();
+      const sent = area
+        ? area.set({ [QUIET_LEFT_KEY]: { record, at: Date.now() } })
+        : browserAPI.runtime.sendMessage({ type: 'quiet_block', record });
+      if (sent && typeof sent.catch === 'function') sent.catch(() => {});
+    } catch (_) {}
+  }
+  window.location.replace('about:blank');
+}
+
 function getBlockedRedirectUrl(targetUrl, reason, settings, detail) {
   const pageType = (settings && settings.blockedPageType) ? settings.blockedPageType : blockedPageType;
   const customUrl = (settings && typeof settings.customBlockedPageUrl === 'string') ? settings.customBlockedPageUrl : customBlockedPageUrl;
-  const plainHtml = (settings && typeof settings.plainBlockedPageHtml === 'string') ? settings.plainBlockedPageHtml : plainBlockedPageHtml;
 
   // Optional context so the blocked page can show *why* it triggered:
   //   detail.matched -> term(s) the block keyed on (keyword list, or the words
@@ -1174,31 +1261,11 @@ function getBlockedRedirectUrl(targetUrl, reason, settings, detail) {
 
   const base = browserAPI.runtime.getURL('blocked.html');
 
-  // Preferred form: the address never enters the URL, so it never enters
-  // history. A custom blocked page is someone else's document and cannot read
-  // our session storage, so that branch above keeps the query string.
-  const key = stashBlockedDetail({
-    url: targetUrl,
-    reason,
-    matched: matchedList,
-    score: (typeof detail.score === 'number' && isFinite(detail.score))
-      ? detail.score : null,
-    rule: typeof detail.rule === 'string' && detail.rule ? detail.rule.slice(0, 400) : null
-  });
-  if (key) return base + '?k=' + encodeURIComponent(key);
-
-  if (pageType === 'plain_html' && plainHtml && plainHtml.trim()) {
-    return base +
-      '?mode=plain_html' +
-      '&url=' + encodeURIComponent(targetUrl) +
-      '&reason=' + encodeURIComponent(reason) +
-      extraParams;
-  }
-
-  return base +
-    '?url=' + encodeURIComponent(targetUrl) +
-    '&reason=' + encodeURIComponent(reason) +
-    extraParams;
+  // The address never enters the URL. A custom blocked page is someone else's
+  // document and cannot read our storage, so that branch above keeps the query
+  // string. Plain HTML is chosen by blocked.js, from settings.
+  const key = stashBlockedDetail(blockRecord(targetUrl, reason, detail));
+  return base + '?k=' + encodeURIComponent(key);
 }
 
 function isHostInDefaultBlocklist(host) {
@@ -1545,6 +1612,7 @@ function getBlockedReasonLabel(reasonKey) {
           'pblocker_whitelist',
           'pblocker_temp_disable_until',
           'pblocker_remote_whitelist_v1',
+          QUIET_LOOK_KEY,
           UNSAFE_SEARCH_KEY
         ]);
         const settings = result.pblocker_settings || { enabled: true, useSmartBlocking: true, customPatterns: [] };
@@ -1554,23 +1622,20 @@ function getBlockedReasonLabel(reasonKey) {
         if (!settings.enabled) return;
 
         const redirectNow = (reasonKey, notifyReasonLabel, detail) => {
-          try {
-            // A blocked sub-frame is reported as a frame, not as a page: it
-            // is one element of someone else's page, and counting it under
-            // "websites blocked" would inflate that figure every time an
-            // article embedded something. The static ruleset already refuses
-            // listed hosts at the network layer, so what reaches here is an
-            // unknown domain caught by the keyword filter or by DNS.
-            browserAPI.runtime.sendMessage({
-              type: IS_TOP_FRAME ? 'website_blocked' : 'iframe_filtered',
-              url: urlStr,
-              title: document.title,
-              reason: notifyReasonLabel
-            });
-          } catch (_) {}
+          // A blocked sub-frame is reported as a frame, not as a page: it
+          // is one element of someone else's page, and counting it under
+          // "websites blocked" would inflate that figure every time an
+          // article embedded something. The static ruleset already refuses
+          // listed hosts at the network layer, so what reaches here is an
+          // unknown domain caught by the keyword filter or by DNS.
+          reportLeavingBlock({
+            type: IS_TOP_FRAME ? 'website_blocked' : 'iframe_filtered',
+            url: urlStr,
+            title: document.title,
+            reason: notifyReasonLabel
+          });
           try { window.stop(); } catch (_) {}
-          const blockedUrl = getBlockedRedirectUrl(urlStr, reasonKey, settings, detail);
-          window.location.replace(blockedUrl);
+          leaveHeldPage(urlStr, reasonKey, settings, detail, isQuietLook(result[QUIET_LOOK_KEY]));
         };
 
         // Respect whitelist (including temporary expiration + optional path scope)
@@ -1960,9 +2025,11 @@ async function loadSettings() {
       'pblocker_subscriptions',
       'pblocker_subscription_rules',
       'pblocker_color_scheme',
-      UNSAFE_SEARCH_KEY
+      UNSAFE_SEARCH_KEY,
+      QUIET_LOOK_KEY
     ]);
     setHeldUiScheme(result.pblocker_color_scheme);
+    setQuietLook(isQuietLook(result[QUIET_LOOK_KEY]));
     if (typeof UnsafeSearch !== 'undefined') unsafeSearchRules = UnsafeSearch.rulesFrom(result[UNSAFE_SEARCH_KEY]);
     loadSubscriptionRules(result.pblocker_subscriptions, result.pblocker_subscription_rules, true);
     
@@ -2038,7 +2105,6 @@ async function loadSettings() {
     // Store custom blocked page settings globally for access during blocking
     blockedPageType = settings.blockedPageType || 'default';
     customBlockedPageUrl = settings.customBlockedPageUrl || '';
-    plainBlockedPageHtml = settings.plainBlockedPageHtml || '';
 
     // Read once here rather than per result: hideElement runs in a tight loop
     // over every container on the page.
@@ -2046,6 +2112,13 @@ async function loadSettings() {
     searchSummaryEnabled = settings.searchSummaryEnabled !== false;
     quickBlockButtons = settings.quickBlockButtons !== false;
     blockCountDisplay = normalizeBlockCountDisplay(settings.blockCountDisplay);
+    // With Quiet look, results go without a row in their place, a counter or
+    // Block buttons beside them. The choices themselves are kept.
+    if (quietLookOn) {
+      searchResultTreatment = 'hide';
+      quickBlockButtons = false;
+      blockCountDisplay = 'badge';
+    }
     
     // Initialize AI image blocker if available
     if (typeof window.AIImageBlocker !== 'undefined' &&
@@ -4783,9 +4856,8 @@ function updateBlockedResultsNotice() {
     }
 
     parts.count.textContent = String(pageBlockedCount);
-    parts.rest.textContent = pageBlockedCount === 1
-      ? ' result held by BlockNSFW'
-      : ' results held by BlockNSFW';
+    const word = pageBlockedCount === 1 ? ' result' : ' results';
+    parts.rest.textContent = word + (quietLookOn ? ' hidden' : ' held by BlockNSFW');
   } catch (error) {
     // Fail-open: a missing summary must never stop results from being blocked.
     log('Error updating blocked-results summary:', error);
@@ -5052,6 +5124,15 @@ const HELD_UI_PALETTES = {
   }
 };
 
+// With Quiet look, a tile is a plain grey box: the ground is no longer pine.
+const HELD_UI_QUIET_GROUND = { light: '#e5e4e0', dark: '#2a2b28' };
+
+/** The palette of a theme, 'light' or 'dark', as it is drawn now. */
+function heldUiPalette(name) {
+  const palette = HELD_UI_PALETTES[name];
+  return quietLookOn ? { ...palette, 'pine-3': HELD_UI_QUIET_GROUND[name] } : palette;
+}
+
 // One declaration list per class. The shadow stylesheet is generated from
 // this, and the light-DOM fallback applies the same lists inline with the
 // tokens resolved, so the two paths cannot drift apart. No radius on surfaces,
@@ -5066,6 +5147,8 @@ const HELD_UI_RULES = {
 
   // Placeholder: a held tile filling a host the size of the media.
   'bn-tile': 'flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; overflow: hidden; background: var(--bn-pine-3); color: var(--bn-pine); text-align: center;',
+  // Quiet look, on the page a tab was taken back to.
+  'bn-note': 'padding: 12px 16px; background: var(--bn-ink); color: var(--bn-paper); font-size: 14px; line-height: 1.4;',
   'bn-tile-line': 'max-width: 22ch; font-size: 12px; line-height: 1.35; color: var(--bn-ink);',
 
   // Search result: a hairline row, a small held tile where the content was.
@@ -5150,12 +5233,14 @@ function heldUiCss() {
     // Dark, or light when Settings says so. Only "system" lets dark follow
     // the computer live.
     heldUiScheme === 'dark'
-      ? `.bn { ${tokens(HELD_UI_PALETTES.dark)} color-scheme: dark; }`
-      : `.bn { ${tokens(HELD_UI_PALETTES.light)} color-scheme: light; }`,
+      ? `.bn { ${tokens(heldUiPalette('dark'))} color-scheme: dark; }`
+      : `.bn { ${tokens(heldUiPalette('light'))} color-scheme: light; }`,
     heldUiScheme === 'system'
-      ? `@media (prefers-color-scheme: dark) { .bn { ${tokens(HELD_UI_PALETTES.dark)} color-scheme: dark; } }`
+      ? `@media (prefers-color-scheme: dark) { .bn { ${tokens(heldUiPalette('dark'))} color-scheme: dark; } }`
       : '',
     rules,
+    // Tiles already on the page lose their mark and words with the sheet.
+    quietLookOn ? '.bn-icon, .bn-word, .bn-tile-line { display: none; }' : '',
     '.bn-toggle:hover, .bn-toggle[aria-expanded="true"] { border-color: var(--bn-ink); }',
     '.bn-toggle:focus-visible, .bn-panel-list:focus-visible { outline: 2px solid var(--bn-pine-2); outline-offset: 3px; }',
     '.bn-qb:hover, .bn-qb:focus-visible { opacity: 1; }',
@@ -5236,6 +5321,17 @@ function setHeldUiScheme(value) {
   const scheme = value === 'system' || value === 'light' ? value : 'dark';
   if (scheme === heldUiScheme) return;
   heldUiScheme = scheme;
+  redrawHeldUiStyles();
+}
+
+/** Quiet look on or off (shared/quiet-look.js): restyles what is drawn. */
+function setQuietLook(on) {
+  if (on === quietLookOn) return;
+  quietLookOn = on;
+  redrawHeldUiStyles();
+}
+
+function redrawHeldUiStyles() {
   heldUiCssText = '';
   const cssText = heldUiCss();
   if (heldUiSheet) {
@@ -5276,7 +5372,7 @@ function openHeldUi(host) {
   const dark = heldUiScheme === 'dark' || (heldUiScheme === 'system' && heldUiPrefersDark());
   return {
     mount: host,
-    palette: dark ? HELD_UI_PALETTES.dark : HELD_UI_PALETTES.light,
+    palette: heldUiPalette(dark ? 'dark' : 'light'),
     scheme: dark ? 'dark' : 'light'
   };
 }
@@ -5353,8 +5449,9 @@ function heldIcon(ui) {
   }
 }
 
-/** The held mark: the icon over the word, both in pine. */
+/** The held mark: the icon over the word, both in pine. Not in Quiet look. */
 function appendHeldMark(ui, parent) {
+  if (quietLookOn) return;
   const icon = heldIcon(ui);
   if (icon) parent.appendChild(icon);
   parent.appendChild(heldNode(ui, 'span', 'bn-meta bn-word', 'held'));
@@ -5384,7 +5481,7 @@ function createBlockedImagePlaceholder(element, type) {
   `);
 
   const kind = type === 'video' ? 'video' : (type === 'image' ? 'image' : 'media');
-  const label = `BlockNSFW held this ${kind}`;
+  const label = quietLookOn ? `Hidden ${kind}` : `BlockNSFW held this ${kind}`;
 
   const ui = openHeldUi(placeholder);
   const tile = heldNode(ui, 'div', 'bn bn-tile');
@@ -5397,7 +5494,7 @@ function createBlockedImagePlaceholder(element, type) {
   // the mark; below either it would only be clipped.
   const narrow = width > 0 && width < 120;
   const cramped = height > 0 && height < 96;
-  if (!narrow && !cramped) {
+  if (!narrow && !cramped && !quietLookOn) {
     tile.appendChild(heldNode(ui, 'div', 'bn-tile-line', label));
   }
 
@@ -5458,7 +5555,7 @@ function createBlockedResultElement() {
 function buildBlockedResultsNoticeUi(host) {
   const ui = openHeldUi(host);
   const line = heldNode(ui, 'div', 'bn bn-summary');
-  const icon = heldIcon(ui);
+  const icon = quietLookOn ? null : heldIcon(ui);
   if (icon) line.appendChild(icon);
 
   const text = heldNode(ui, 'span', 'bn-summary-text');
@@ -6315,16 +6412,53 @@ function redirectToBlockedPage(reason = 'content', detail, auditReason) {
   if (imageObserver) { try { imageObserver.disconnect(); } catch (_) {} }
   if (mediaObserver) { try { mediaObserver.disconnect(); } catch (_) {} }
 
-  const blockedUrl = getBlockedRedirectUrl(window.location.href, reason, null, detail);
-  
   // Notify background about the block
-  notifyBackground('website_blocked', {
+  reportLeavingBlock({
+    type: 'website_blocked',
     url: window.location.href,
     title: document.title,
     reason: auditReason || getBlockedReasonLabel(reason)
   });
 
-  window.location.replace(blockedUrl);
+  leaveHeldPage(window.location.href, reason, null, detail, quietLookOn);
+}
+
+// --- Quiet look: back on the page before ------------------------------------
+//
+// background.js brought the tab back here from a page that was held, and asks
+// for one line saying so. It names nothing, and goes by itself.
+const QUIET_NOTE_ID = 'pblocker-note';
+const QUIET_NOTE_MS = 6000;
+let quietNoteTimer = null;
+
+function showQuietNote() {
+  const last = document.getElementById(QUIET_NOTE_ID);
+  if (last && last.parentNode) last.parentNode.removeChild(last);
+  if (!document.body) return false;
+  const host = document.createElement('div');
+  host.id = QUIET_NOTE_ID;
+  setHeldHostStyle(host, 'display: block; position: fixed; bottom: 24px; left: 24px; max-width: calc(100vw - 48px); z-index: 2147483646;');
+  const ui = openHeldUi(host);
+  const note = heldNode(ui, 'div', 'bn bn-note');
+  setHeldAttrs(note, { role: 'status' });
+  ui.mount.appendChild(note);
+  document.body.appendChild(host);
+  // Written once the box is there, so a screen reader hears it arrive.
+  setTimeout(() => { note.textContent = 'That page isn’t available.'; }, 50);
+  if (quietNoteTimer) clearTimeout(quietNoteTimer);
+  quietNoteTimer = setTimeout(() => { if (host.parentNode) host.parentNode.removeChild(host); }, QUIET_NOTE_MS);
+  return true;
+}
+
+function listenForQuietNote() {
+  if (!IS_TOP_FRAME) return;
+  try {
+    browserAPI.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (!message || message.type !== 'quiet_note') return false;
+      sendResponse({ shown: quietLookOn && showQuietNote() });
+      return false;
+    });
+  } catch (_) {}
 }
 
 // Batch processing for performance
@@ -6765,6 +6899,7 @@ function resetPerPageCaches() {
 }
 
 function setupEventListeners() {
+  listenForQuietNote();
   // Listen for storage changes
   browserAPI.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
@@ -6791,7 +6926,7 @@ function setupEventListeners() {
       processContent();
     }
 
-    if (changes.pblocker_settings) {
+    if (changes.pblocker_settings || changes[QUIET_LOOK_KEY]) {
       const previousLevel = imageFilterLevel;
       const previousEnabled = isEnabled;
       const previousTreatment = searchResultTreatment;

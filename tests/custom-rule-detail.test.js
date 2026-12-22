@@ -110,7 +110,8 @@ test('every block by the user\'s own rules carries the rule', () => {
 
 test('the rule travels in session storage only, never in an address', () => {
   const builder = functionSource(contentSource, 'getBlockedRedirectUrl');
-  assert.match(builder, /rule: typeof detail\.rule === 'string'/);
+  assert.match(functionSource(contentSource, 'blockRecord'), /rule: typeof detail\.rule === 'string'/);
+  assert.match(builder, /const key = stashBlockedDetail\(blockRecord\(targetUrl, reason, detail\)\);/);
   // Nothing appends it to a query string: not ours, not a custom page's.
   assert.doesNotMatch(builder, /&rule=/);
   // The blocked page reads it from the stashed record, and from nowhere else.

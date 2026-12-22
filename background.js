@@ -31,6 +31,7 @@ try {
     self.importScripts('shared/focus.js');
     self.importScripts('shared/proxied-url.js');
     self.importScripts('shared/unsafe-search.js');
+    self.importScripts('shared/quiet-look.js');
   }
 } catch (_) {
   // shared/hostname.js or shared/host-keywords.js could not be loaded
@@ -3002,6 +3003,8 @@ let cachedBlockCountDisplay = null;
 
 async function getBlockCountDisplay() {
   if (cachedBlockCountDisplay) return cachedBlockCountDisplay;
+  // Quiet look: no count anywhere, on the icon or in the page.
+  if ((await quietLook()).on) return (cachedBlockCountDisplay = 'none');
   try {
     const settings = await getSettings();
     cachedBlockCountDisplay = settings.blockCountDisplay === 'floating' ? 'floating' : 'badge';
@@ -3139,13 +3142,15 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
     sendResponse({ success: true });
   } else if (message.type === 'website_blocked') {
-    queueBlockEvent('website_blocked', {
-      url: message.url,
-      title: message.title,
-      reason: message.reason || 'Pattern match',
-      tabId: sender?.tab?.id
-    });
-    console.log(`BlockNSFW: Website blocked - ${message.url} (${message.reason})`);
+    if (firstToldOf(message.note)) {
+      queueBlockEvent('website_blocked', {
+        url: message.url,
+        title: message.title,
+        reason: message.reason || 'Pattern match',
+        tabId: sender?.tab?.id
+      });
+      console.log(`BlockNSFW: Website blocked - ${message.url} (${message.reason})`);
+    }
     sendResponse({ success: true });
   } else if (message.type === 'search_result_filtered') {
     // The pass reports how many results it blocked; the badge counts all of
@@ -3172,11 +3177,13 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
   } else if (message.type === 'iframe_filtered') {
     // Sent with the frame's `src` rather than a count, so the page URL comes
     // from the sender. Same gap as video_filtered above.
-    queueBlockEvent('iframe_filtered', {
-      url: senderUrl(message, sender),
-      reason: 'Embedded frame filtered',
-      tabId: sender?.tab?.id
-    });
+    if (firstToldOf(message.note)) {
+      queueBlockEvent('iframe_filtered', {
+        url: senderUrl(message, sender),
+        reason: 'Embedded frame filtered',
+        tabId: sender?.tab?.id
+      });
+    }
     sendResponse({ success: true });
   } else if (message.type === 'social_post_filtered') {
     // Like the search pass, this reports how many posts one sweep hid: the
@@ -4095,8 +4102,8 @@ try {
     }
   }
 } catch (error) {
-  // Firefox below 126 has storage.session without setAccessLevel; content
-  // scripts can reach it there anyway. Callers fall back regardless.
+  // Firefox has no setAccessLevel (162), so its content scripts can't reach
+  // storage.session at all, and tell this script instead (block_detail).
   console.warn('BlockNSFW: could not widen session storage access', error);
 }
 
@@ -4300,7 +4307,7 @@ browserAPI.storage.onChanged.addListener(async (changes, area) => {
     // Drop the cached badge/pill preference so the next block reads the new one.
     const previousDisplay = cachedBlockCountDisplay;
     cachedBlockCountDisplay = null;
-    if (previousDisplay === 'badge' && await getBlockCountDisplay() === 'floating') {
+    if (previousDisplay === 'badge' && await getBlockCountDisplay() !== 'badge') {
       await clearAllTabBadges();
     }
     await rebuildCompiledPatterns();
@@ -5015,6 +5022,80 @@ if (browserAPI.alarms && browserAPI.alarms.onAlarm) {
 extLockSweep().catch(e => console.warn('BlockNSFW: extensions page sweep failed', e));
 
 // ============================================
+// BLOCKS TOLD OF BY A PAGE ON ITS WAY OUT
+// ============================================
+//
+// Chrome drops a message whose page is gone before this script is awake, and a
+// held page is gone in a few milliseconds. So a block that found the background
+// asleep (30 idle seconds is enough) was never counted. content.js
+// reportLeavingBlock leaves a note in session storage as well, which wakes this
+// script and waits. The message is given a moment to arrive first, because it
+// says which tab; one id is on both, and a block is counted once.
+const BLOCK_NOTE_PREFIX = 'pblocker_block_note_';
+const BLOCK_NOTE_WAIT_MS = 400;
+const BLOCK_NOTE_FORGET_MS = 10000;
+const blockNotesTold = new Set();
+
+function firstToldOf(note) {
+  if (typeof note !== 'string' || !note) return true; // nothing else tells of it
+  if (blockNotesTold.has(note)) return false;
+  blockNotesTold.add(note);
+  setTimeout(() => blockNotesTold.delete(note), BLOCK_NOTE_FORGET_MS);
+  return true;
+}
+
+function countBlockNote(key, left) {
+  const removed = browserAPI.storage.session.remove(key);
+  if (removed && typeof removed.catch === 'function') removed.catch(() => {});
+  if (typeof left.url !== 'string' || !firstToldOf(key.slice(BLOCK_NOTE_PREFIX.length))) return;
+  if (left.type === 'website_blocked') {
+    queueBlockEvent('website_blocked', { url: left.url, title: left.title, reason: left.reason || 'Pattern match' });
+  } else if (left.type === 'iframe_filtered') {
+    queueBlockEvent('iframe_filtered', { url: left.url, reason: 'Embedded frame filtered' });
+  }
+}
+
+browserAPI.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'session') return;
+  for (const [key, change] of Object.entries(changes)) {
+    if (!key.startsWith(BLOCK_NOTE_PREFIX) || !change.newValue) continue;
+    setTimeout(() => countBlockNote(key, change.newValue), BLOCK_NOTE_WAIT_MS);
+  }
+});
+
+// --- What the blocked page shows, where content.js can't leave it -----------
+//
+// Firefox gives content scripts no session storage, so the held page's details
+// came in the blocked page's own address, for anyone to read. They're held
+// here instead, in memory, for the few milliseconds until blocked.js asks: once,
+// by the random key in its address. Messages from one tab arrive in order, so
+// the details are always here first, even when both wake this script.
+const BLOCK_DETAIL_PREFIX = 'pblocker_block_detail_';
+const BLOCK_DETAILS_MAX = 20;
+const blockDetailsHeld = new Map();
+
+function holdBlockDetail(key, record) {
+  if (typeof key !== 'string' || !key.startsWith(BLOCK_DETAIL_PREFIX)) return;
+  if (!record || typeof record.url !== 'string') return;
+  blockDetailsHeld.set(key, record);
+  if (blockDetailsHeld.size > BLOCK_DETAILS_MAX) {
+    blockDetailsHeld.delete(blockDetailsHeld.keys().next().value);
+  }
+}
+
+browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || typeof message.key !== 'string') return false;
+  if (message.type === 'block_detail') {
+    holdBlockDetail(message.key, message.record);
+  } else if (message.type === 'block_detail_wanted' && isExtensionPageSender(sender)) {
+    const record = blockDetailsHeld.get(message.key) || null;
+    blockDetailsHeld.delete(message.key);
+    sendResponse({ record });
+  }
+  return false;
+});
+
+// ============================================
 // SITE ACCESS (shared/site-access.js)
 // ============================================
 // Site access switched to "When you click the extension" from the toolbar
@@ -5068,6 +5149,11 @@ async function siteAccessStash(key, value) {
   }
 }
 
+// A key like the ones content.js stashes a block's details under.
+function blockDetailKey() {
+  return `${BLOCK_DETAIL_PREFIX}${self.SiteAccess.newHoldKey().slice(self.SiteAccess.HOLD_PREFIX.length)}`;
+}
+
 async function siteAccessHold(tabId, url) {
   const SA = self.SiteAccess;
   const key = await siteAccessStash(SA.newHoldKey(), { url });
@@ -5085,24 +5171,29 @@ function siteAccessReason(url) {
 }
 
 // The blocked page, reached the way content.js reaches it: the address in
-// session storage under a random key, never in the URL.
+// memory under a random key, never in the URL.
 //
 // The page the tab was on stays behind it in history, where content.js would
 // have replaced it. `back` says so, or the blocked page's Go back would open
 // that page again, and it would be held again.
+// With Quiet look on, no page opens: the tab goes back instead (quietLeave).
 async function siteAccessBlock(tabId, url, found) {
   const reason = found ? found.reason : siteAccessReason(url);
-  const key = await siteAccessStash(`pblocker_block_detail_${self.SiteAccess.newHoldKey().slice(self.SiteAccess.HOLD_PREFIX.length)}`,
-    { url, reason, matched: [], score: null, rule: (found && found.rule) || null, back: 2 });
-  const page = key
-    ? `blocked.html?k=${encodeURIComponent(key)}`
-    : `blocked.html?url=${encodeURIComponent(url)}&reason=${encodeURIComponent(reason)}`;
+  const key = blockDetailKey();
+  const record = { url, reason, matched: [], score: null, rule: (found && found.rule) || null, back: 2 };
+  if (!(await siteAccessStash(key, record))) holdBlockDetail(key, record);
+  const page = `blocked.html?k=${encodeURIComponent(key)}`;
   queueBlockEvent('website_blocked', {
     url,
     reason: reason === 'custom_blocklist' ? 'Blocked by custom blocklist'
       : reason === 'smart_filter' ? 'Blocked by smart keyword filter' : 'Blocked by built-in blocklist',
     tabId
   });
+  if ((await quietLook()).on) {
+    await quietKeep(key);
+    await quietLeave(tabId, url);
+    return;
+  }
   await browserAPI.tabs.update(tabId, { url: browserAPI.runtime.getURL(page) });
 }
 
@@ -5275,6 +5366,180 @@ browserAPI.storage.onChanged.addListener((changes, area) => {
 siteAccessCheck()
   .then(granted => { if (!granted) return siteAccessSweep(); })
   .catch(e => console.warn('BlockNSFW: site access check failed', e));
+
+// ============================================
+// QUIET LOOK (shared/quiet-look.js)
+// ============================================
+// What's shown after a page is held, never what is held. content.js has
+// already left the page for an empty one, with a note of it in session storage.
+// This takes the tab back to the page before, asks that page for one plain
+// line, and keeps the details of the last one, in memory, for the popup. It
+// also keeps the toolbar icon plain.
+//
+// The empty page is what sets it off, not a message: a tab arriving somewhere
+// wakes a sleeping background, and Chrome drops a message whose page is gone
+// before it is awake. Firefox can only send the message (content.js
+// leaveHeldPage), so there the note is written here.
+
+const QUIET_LOOP_MS = 5000;
+const quietReturned = new Map(); // tabId -> when it was last taken back
+
+async function quietLook() {
+  if (!self.QuietLook) return { on: false };
+  try {
+    const { [QuietLook.KEY]: raw } = await browserAPI.storage.local.get(QuietLook.KEY);
+    return QuietLook.normalize(raw);
+  } catch (_) {
+    return { on: false };
+  }
+}
+
+const quietWait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The page the popup offers is the last one held; the details of the one
+// before it are dropped, unread. Memory only, like the details themselves.
+async function quietKeep(key) {
+  const area = browserAPI.storage && browserAPI.storage.session;
+  if (!area || !QuietLook.isDetailKey(key)) return;
+  try {
+    const { [QuietLook.HELD_KEY]: last } = await area.get(QuietLook.HELD_KEY);
+    if (last && QuietLook.isDetailKey(last.key) && last.key !== key) await area.remove(last.key);
+    await area.set({ [QuietLook.HELD_KEY]: { key, at: Date.now() } });
+  } catch (_) {}
+}
+
+// A page that sends its reader straight on to a held one would do it again on
+// every return, so a tab taken back a moment ago stays where it is.
+function quietLooping(tabId) {
+  const at = quietReturned.get(tabId);
+  return typeof at === 'number' && Date.now() - at < QUIET_LOOP_MS;
+}
+
+// One page back. False when there is nothing behind it (a link opened in a
+// new tab): Chrome says so, Firefox just stays.
+async function quietBack(tabId) {
+  try {
+    await browserAPI.tabs.goBack(tabId);
+  } catch (_) {
+    return false;
+  }
+  quietReturned.set(tabId, Date.now());
+  quietNote(tabId).catch(() => {});
+  return true;
+}
+
+// "That page isn't available.", said by the page the tab is back on. A page
+// loading again takes a moment to have a content script; an empty tab and the
+// browser's own pages never do, and say nothing.
+async function quietNote(tabId) {
+  for (let i = 0; i < 25; i++) {
+    await quietWait(i ? 150 : 40);
+    try {
+      const said = await browserAPI.tabs.sendMessage(tabId, { type: 'quiet_note' }, { frameId: 0 });
+      if (said && said.shown) return;
+    } catch (_) {}
+    const tab = await browserAPI.tabs.get(tabId).catch(() => null);
+    if (!tab || (tab.status === 'complete' && !/^https?:/.test(tab.url || ''))) return;
+  }
+}
+
+// The note a held page left, once. The tab can get here before the note does.
+async function quietTakeNote() {
+  const area = browserAPI.storage && browserAPI.storage.session;
+  if (!area) return null;
+  for (let i = 0; i < 8; i++) {
+    if (i) await quietWait(40);
+    const { [QuietLook.LEFT_KEY]: raw } = await area.get(QuietLook.LEFT_KEY);
+    if (!raw) continue;
+    await area.remove(QuietLook.LEFT_KEY);
+    return QuietLook.left(raw, Date.now());
+  }
+  return null;
+}
+
+// A tab is on an empty page. If a held one was just left for it, take it back.
+// One at a time, so a note is acted on once.
+let quietTurn = Promise.resolve();
+function quietEmpty(tabId) {
+  quietTurn = quietTurn.then(async () => {
+    if (!(await quietLook()).on) return;
+    const record = await quietTakeNote();
+    if (!record) return;
+    const tab = await browserAPI.tabs.get(tabId).catch(() => null);
+    if (tab && tab.url === 'about:blank' && !quietLooping(tabId)) await quietBack(tabId);
+    await quietKeep(await siteAccessStash(blockDetailKey(), record));
+  }).catch(e => console.warn('BlockNSFW: a tab could not be taken back', e));
+  return quietTurn;
+}
+
+// From the held page itself, where no content script runs (a store, or access
+// taken away). An empty page when there's nothing to go back to.
+async function quietLeave(tabId, url) {
+  const tab = await browserAPI.tabs.get(tabId).catch(() => null);
+  if (!tab) return;
+  if (tab.url === url && !quietLooping(tabId) && await quietBack(tabId)) {
+    for (let i = 0; i < 50; i++) {
+      await quietWait(20);
+      const now = await browserAPI.tabs.get(tabId).catch(() => null);
+      if (!now || now.url !== url) return;
+    }
+  }
+  await browserAPI.tabs.update(tabId, { url: 'about:blank' });
+}
+
+try {
+  browserAPI.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (!self.QuietLook || !changeInfo || changeInfo.status !== 'complete' || !tab || tab.url !== 'about:blank') return;
+    quietEmpty(tabId);
+  });
+} catch (_) {}
+
+browserAPI.runtime.onMessage.addListener((message, sender) => {
+  if (!message || message.type !== 'quiet_block' || !self.QuietLook) return false;
+  const tab = sender && sender.tab;
+  const area = browserAPI.storage && browserAPI.storage.session;
+  if (!tab || sender.frameId || !area) return false;
+  area.set({ [QuietLook.LEFT_KEY]: { record: message.record, at: Date.now() } })
+    .then(() => browserAPI.tabs.get(tab.id))
+    // Already there when this woke up: nothing else will say so.
+    .then(now => { if (now.url === 'about:blank' && now.status === 'complete') return quietEmpty(tab.id); })
+    .catch(() => {});
+  return false;
+});
+
+// The icon and what it says when pointed at. The browser forgets both when it
+// closes, so they're set again every time this script starts.
+async function quietToolbar(back) {
+  const look = await quietLook();
+  const action = browserAPI.action;
+  if (!action || !action.setIcon) return;
+  if (look.on) {
+    const plain = QuietLook.toolbar(look);
+    await action.setIcon({ path: plain.path });
+    await action.setTitle({ title: plain.title });
+  } else if (back) {
+    const own = browserAPI.runtime.getManifest().action;
+    const path = {};
+    for (const size of Object.keys(own.default_icon)) path[size] = '/' + own.default_icon[size];
+    await action.setIcon({ path });
+    await action.setTitle({ title: own.default_title });
+  }
+}
+
+quietToolbar().catch(e => console.warn('BlockNSFW: toolbar icon not set', e));
+if (browserAPI.runtime.onStartup) {
+  browserAPI.runtime.onStartup.addListener(() => { quietToolbar().catch(() => {}); });
+}
+browserAPI.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !self.QuietLook || !changes[QuietLook.KEY]) return;
+  cachedBlockCountDisplay = null;
+  const on = QuietLook.normalize(changes[QuietLook.KEY].newValue).on;
+  if (on) clearAllTabBadges();
+  quietToolbar(true).catch(e => console.warn('BlockNSFW: toolbar icon not set', e));
+});
+try {
+  browserAPI.tabs.onRemoved.addListener((tabId) => { quietReturned.delete(tabId); });
+} catch (_) {}
 
 // --- The goodbye page ---------------------------------------------------------
 //

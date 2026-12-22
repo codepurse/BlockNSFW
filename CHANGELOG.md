@@ -20,9 +20,53 @@ All notable project changes should be documented here going forward.
   both places, so it is never a list of ways out on a hard night. Free for
   everyone. `shared/protection-check.js` holds what counts as a gap and the
   words.
+- **Yours, a blocked page you make.** A sixth design under Settings ›
+  Customization › Blocked page. Choose a colour, or your own photo beside
+  your words or behind them; write the headline; and keep a list of your own
+  lines, in any language, where each held page shows the next one. Every part
+  of the page can be shown, hidden and put in your order: your words, What
+  helps, Wait it out, your voice, your person, a photo, why it was held, and
+  other people's stories. The page is shown live beside the settings as you
+  change it. Go back, Settings and "Held by mistake?" are always there and
+  can't be hidden, and the page never says what was held. A wait started from
+  What helps shows its clock even with Wait it out hidden. The page is in
+  your backup and stays on your device. Anyone can try it; using it as the
+  blocked page comes with Supporter (`extras/yours.js`; what it keeps is in
+  `shared/your-page.js`: `pblocker_your_page`, `pblocker_your_page_photo`,
+  `pblocker_your_page_turn`).
+- **Quiet look, for a screen other people can see.** A switch under Settings ›
+  Customization › Appearance. While it's on, nothing on a website or the
+  toolbar says BlockNSFW, or that a page was blocked. A held page doesn't open
+  the blocked page, where the browser itself writes the extension's name in
+  the address bar: the tab goes back to the page it came from, which says
+  "That page isn't available." for a few seconds, or stays on an empty tab
+  when there was nothing before it. A page that sends you straight back to a
+  held one isn't returned to twice. The toolbar icon becomes a page, a
+  bookmark or a circle, with no number. Search results say "4 results hidden",
+  without Block buttons, and a held picture is a plain grey box. For half an
+  hour the popup offers the full blocked page, with your words. Your own
+  blocked page, by address or HTML, doesn't open either while it's on. What
+  is blocked doesn't change at all. It can't hide the browser's list of
+  extensions, a gateway's pause, Focus, or the popup and Settings while
+  they're open, and it says so. Comes with Supporter; when a plan ends it
+  turns off (`shared/quiet-look.js`, `extras/quiet.js`,
+  `pblocker_quiet_look`).
 
 ### Fixed
 
+- **Every blocked page is counted, in Chrome too.** Chrome puts an extension's
+  background to sleep after half a minute with nothing to do, and drops a
+  message from a page that is gone before it wakes. A held page is gone in a
+  few milliseconds, so a page held after a quiet spell was blocked but never
+  reached Statistics or the log. It now leaves a note in session memory as it
+  goes, which wakes the background, and each block is counted once. Frames
+  too. (`reportLeavingBlock` in `content.js`)
+- **In Firefox, the blocked page's address no longer holds the site's.** It
+  has said only a random key in Chrome since 1.8.0, but Firefox gives page
+  scripts no session memory, so there the address bar still showed the site,
+  the reason and any matched words. They now go through the background, in
+  memory. Firefox's blocked page gains what came with that in Chrome: "Held by
+  mistake? Report this site", and "Show" for your own rule.
 - **Your blocklist holds inside sites that change page without reloading.**
   Many sites are built as one page that swaps its content when you click. An
   entry for part of such a site (`example.com/section`), a `/pattern/` or a

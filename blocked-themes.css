@@ -1063,3 +1063,257 @@ html[data-theme="play"] .blocked-card { margin-top: var(--space-6); }
    transition when motion is reduced; the designs also mark themselves
    is-still, so the seal, the X and the ink appear without being drawn in, and
    a tile turns without the turn being shown. */
+
+/* ===== Yours: the page someone makes themself =============================
+   Their photo or a colour, their headline, one of their lines, and the
+   page's own parts in their order (extras/yours.js, a Supporter extra, which
+   puts blocked.html's elements into .own-body and .own-foot). It fills the
+   window; the way out sits in a bar that never leaves the screen. */
+
+/* The grounds: one flat colour each, or the photo's own dark, with light
+   words on it whatever the theme is. They come before a Supporter look, which
+   ui/scheme.js writes on the element itself, so they have to insist. */
+html[data-theme="yours"]:is([data-own-ground="pine"], [data-own-ground="ink"], [data-own-ground="plum"], [data-own-ground="graphite"], [data-own-ground="photo"]) {
+  color-scheme: dark;
+  --color-ink: #fbf9f4 !important;
+  --color-pine: #fbf9f4 !important;
+  --color-pine-2: #fbf9f4 !important;
+  --color-pine-3: rgba(255, 255, 255, 0.14) !important;
+  --color-brass: #e2bb68 !important;
+  --color-rule: rgba(255, 255, 255, 0.2) !important;
+  --color-rule-2: rgba(255, 255, 255, 0.34) !important;
+  --color-rule-3: rgba(255, 255, 255, 0.46) !important;
+  --color-sheet: rgba(255, 255, 255, 0.07) !important;
+  --color-recess: rgba(255, 255, 255, 0.1) !important;
+  --color-primary: #fbf9f4 !important;
+  --color-on-primary: var(--color-paper) !important;
+  --color-primary-hover: #e4e0d4 !important;
+  --color-primary-busy: #e4e0d4 !important;
+  --color-danger: #f0a48e !important;
+}
+html[data-theme="yours"][data-own-ground="pine"] {
+  --color-paper: #0d3b31 !important;
+  --color-ink-2: #c9d6d0 !important;
+  --color-ink-3: #aebfb8 !important;
+}
+html[data-theme="yours"][data-own-ground="ink"] {
+  --color-paper: #17324f !important;
+  --color-ink-2: #cbd7e4 !important;
+  --color-ink-3: #b3c5d8 !important;
+}
+html[data-theme="yours"][data-own-ground="plum"] {
+  --color-paper: #43213f !important;
+  --color-ink-2: #e2d2df !important;
+  --color-ink-3: #cdb2c8 !important;
+}
+html[data-theme="yours"][data-own-ground="graphite"] {
+  --color-paper: #2a2a26 !important;
+  --color-ink-2: #d6d3c9 !important;
+  --color-ink-3: #bdbab0 !important;
+}
+/* On a photo every word is the lightest, and a box darkens what's behind it
+   rather than lightening it: what's behind isn't known. */
+html[data-theme="yours"][data-own-ground="photo"] {
+  --color-paper: #0e1412 !important;
+  --color-ink-2: #fbf9f4 !important;
+  --color-ink-3: #fbf9f4 !important;
+  --color-brass: #fbf9f4 !important;
+  --color-sheet: rgba(14, 20, 18, 0.34) !important;
+  --color-recess: rgba(14, 20, 18, 0.34) !important;
+  --color-pine-3: rgba(14, 20, 18, 0.5) !important;
+}
+
+html[data-theme="yours"] body { padding: 0; }
+html[data-theme="yours"] .container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  max-width: none;
+  min-height: 100vh;
+}
+html[data-theme="yours"] .blocked-foot { display: none; }
+html[data-theme="yours"] .blocked-card {
+  position: relative;
+  z-index: 1;
+  grid-row: 2;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The photo. Beside the words it stays in view while they scroll; narrow, it
+   is a band above them. Behind them it fills the window, under one flat tone. */
+.own-photo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+html[data-own-focus="start"] .own-photo-img { object-position: 0% 0%; }
+html[data-own-focus="end"] .own-photo-img { object-position: 100% 100%; }
+html[data-own-bg="beside"] .theme-hero { height: clamp(180px, 34vh, 320px); }
+@media (min-width: 56rem) {
+  html[data-theme="yours"][data-own-bg="beside"] .container {
+    grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+    grid-template-rows: minmax(100vh, auto);
+  }
+  html[data-own-bg="beside"] .blocked-card { grid-column: 1; grid-row: 1; }
+  html[data-own-bg="beside"] .theme-hero {
+    position: sticky;
+    top: 0;
+    grid-column: 2;
+    grid-row: 1;
+    height: 100vh;
+  }
+}
+html[data-own-bg="behind"] .theme-hero {
+  position: fixed;
+  inset: 0;
+}
+html[data-own-bg="behind"] .theme-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0e1412;
+  opacity: 0.72;
+}
+html[data-own-bg="behind"][data-own-dim="some"] .theme-hero::after { opacity: 0.6; }
+html[data-own-bg="behind"][data-own-dim="most"] .theme-hero::after { opacity: 0.84; }
+
+/* The words. */
+.own-body {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 680px;
+  padding: clamp(28px, 6vh, 56px) clamp(20px, 5vw, 56px) var(--space-6);
+}
+html[data-own-bg="plain"] .own-body { max-width: 1120px; }
+html[data-theme="yours"] .blocked-header { display: block; }
+html[data-theme="yours"] .blocked-subtitle { display: none; }
+html[data-theme="yours"] .held-meta { display: inline-flex; }
+/* The time only: what held it is for "Why it was held" to say. */
+html[data-theme="yours"] .held-meta > :not(#held-time) { display: none; }
+html[data-theme="yours"] .blocked-title {
+  margin-top: 20px;
+  font-size: clamp(34px, 4.7vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+html[data-theme="yours"][data-own-bg="plain"] .blocked-title { font-size: clamp(38px, 6.1vw, 68px); }
+
+/* The parts, one under another; on a colour, two side by side where there is
+   room. The page's own margins between them give way to one gap. */
+html[data-theme="yours"] .moment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 28px 48px;
+  max-width: none;
+  margin-top: 28px;
+}
+html[data-theme="yours"][data-own-bg="plain"] .moment {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+html[data-own-bg="plain"] .moment-boost,
+html[data-own-bg="plain"] .own-part[data-part="lines"],
+html[data-own-bg="plain"] .own-part[data-part="doors"] { grid-column: 1 / -1; }
+html[data-theme="yours"] .moment-boost { margin: 0; }
+.own-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+html[data-theme="yours"] .own-part > * { margin-block: 0; }
+html[data-theme="yours"] .moment-label { display: block; }
+
+/* One of their lines. The line and where it's from keep to the same side,
+   whichever way the language runs. */
+.own-line {
+  justify-self: start;
+  max-width: 100%;
+}
+.own-line-text {
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+html[data-own-bg="plain"] .own-line-text { font-size: clamp(27px, 3.1vw, 34px); }
+.own-line.is-long .own-line-text,
+html[data-own-bg="plain"] .own-line.is-long .own-line-text { font-size: 22px; line-height: 1.4; }
+.own-line.is-empty .own-line-text { color: var(--color-ink-3); }
+.own-line-source {
+  margin-top: var(--space-2);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+
+html[data-theme="yours"] .moment-plan,
+html[data-theme="yours"] .moment-for {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.35;
+}
+html[data-theme="yours"] .moment-note {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 18px;
+  line-height: 1.45;
+}
+html[data-theme="yours"] .moment-add { justify-self: start; }
+html[data-theme="yours"] .moment-photo { justify-self: start; }
+
+/* The six doors, inside a column: the drawing without its small labels, which
+   the sentence under it says in words. On a colour it has the full width, and
+   keeps them. */
+html[data-theme="yours"] .doors {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+html[data-theme="yours"]:not([data-own-bg="plain"]) .doors text { display: none; }
+html[data-theme="yours"]:not([data-own-bg="plain"]) .doors-across { margin-block: -3% 0; }
+html[data-theme="yours"] .doors path { vector-effect: non-scaling-stroke; }
+
+/* The way out, always on screen. "Held by mistake?" opens above it. */
+.own-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-rule);
+}
+.own-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  padding: 14px clamp(20px, 5vw, 56px);
+}
+.own-mistake {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: var(--space-4) clamp(20px, 5vw, 56px) 0;
+}
+.own-mistake:focus { outline: none; }
+.own-mistake > * { max-width: 36rem; }
+html[data-theme="yours"] .report {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+/* In the builder's frame: a picture of the page, with a thin scrollbar. */
+html[data-own-framed] { scrollbar-width: thin; }

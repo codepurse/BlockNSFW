@@ -50,6 +50,7 @@
       "shared/focus.js",
       "shared/proxied-url.js",
       "shared/unsafe-search.js",
+      "shared/quiet-look.js",
       "background.js"
     ]
   },

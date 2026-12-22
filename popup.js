@@ -851,6 +851,7 @@ async function readSupporter() {
     if (!s.supporter && !s.unchecked) {
       endLook();
       endDesign();
+      endQuiet();
     }
     if (s.supporter || !s.unchecked) followProof(s.supporter === true);
     // A photo or voice message chosen before they kept the plan's proof gets
@@ -888,6 +889,11 @@ async function endDesign() {
     if (next.blockedPageTheme === settings.blockedPageTheme && next.blockedPageType === settings.blockedPageType) return;
     await browserAPI.storage.local.set({ [SETTINGS_KEY]: next });
   } catch (_) {}
+}
+
+// And Quiet look (shared/quiet-look.js), with its icon kept.
+function endQuiet() {
+  if (self.SupporterExtras && self.QuietLook) QuietLook.end(browserAPI.storage.local);
 }
 
 // Proof it passes (extras/proof.js) comes on with the plan, unless it was

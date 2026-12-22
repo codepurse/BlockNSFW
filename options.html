@@ -3869,7 +3869,7 @@
 
     .design-picker {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
       gap: var(--space-3);
       margin-top: var(--space-4);
     }
@@ -3900,13 +3900,16 @@
       outline-offset: var(--focus-offset);
     }
     .design-name {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: var(--space-2);
       margin-top: var(--space-1);
       font-size: 14px;
       font-weight: 500;
     }
     .design-option.is-selected .design-name::after {
       content: "chosen";
-      margin-left: var(--space-2);
       font-family: var(--font-mono);
       font-size: var(--text-meta);
       font-weight: 500;
@@ -3941,8 +3944,12 @@
     .design-option.is-locked .design-thumb {
       opacity: 0.6;
     }
+    /* On a line of its own: six tiles leave no room beside "Motivation". */
     .design-tag {
-      margin-left: var(--space-2);
+      flex-basis: 100%;
+    }
+    #blocked-design-upsell {
+      margin-top: var(--space-3);
     }
 
     /* The thumbnails: each design sketched in the system's own tones. */
@@ -4061,6 +4068,280 @@
     .design-thumb-play .t-river .t-pool { fill: var(--color-ink); }
     .design-thumb-play .t-river .t-waves { fill: none; stroke: var(--color-ink); stroke-width: 0.7; stroke-linecap: round; }
     .design-thumb-play .t-river .t-seal { fill: var(--color-pine); }
+
+    /* Yours: their photo beside a headline and a line or two. */
+    .design-thumb-yours .t-photo {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 44%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--color-pine-3);
+    }
+    .design-thumb-yours .t-photo img,
+    .yp-pic-photo img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .design-thumb-yours .t-head {
+      position: absolute;
+      top: 20%;
+      left: 9%;
+      width: 36%;
+      height: 7%;
+      background: var(--color-ink);
+    }
+    .design-thumb-yours .t-line { top: 40%; left: 9%; width: 38%; }
+    .design-thumb-yours .t-short { top: 50%; width: 28%; }
+    .design-thumb-yours .t-go {
+      position: absolute;
+      bottom: 14%;
+      left: 9%;
+      width: 16%;
+      height: 10%;
+      background: var(--color-primary);
+    }
+    /* No photo yet: a sun over a hill. */
+    .yp-sun,
+    .yp-hill {
+      position: absolute;
+      display: block;
+    }
+    .yp-sun {
+      top: 20%;
+      right: 22%;
+      width: 18%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--color-brass-2);
+    }
+    .yp-hill {
+      left: -20%;
+      bottom: -42%;
+      width: 140%;
+      height: 84%;
+      border-radius: 50% 50% 0 0;
+      background: var(--color-pine-2);
+    }
+
+    /* The builder (extras/yours.js): the page itself, live, beside what can
+       be changed on it. Wide enough, the page stays in view while the
+       settings scroll past; narrower, it comes first. */
+    .yp {
+      margin-top: var(--space-6);
+      padding-top: var(--space-5);
+      border-top: 1px solid var(--color-rule);
+    }
+    @media (min-width: 75rem) {
+      .yp {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+        column-gap: var(--space-6);
+        align-items: start;
+      }
+      .yp-aside {
+        position: sticky;
+        top: 28px;
+      }
+    }
+    .yp-title {
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .yp-offer {
+      margin-top: var(--space-4);
+      padding: 14px var(--space-4);
+      background: var(--color-sheet);
+      border: 1px solid var(--color-rule-2);
+    }
+    .yp-offer-text {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .yp-offer-do {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-4);
+      margin-top: var(--space-3);
+    }
+    /* The page, drawn 1120 wide and scaled to the column. */
+    .yp-screen {
+      position: relative;
+      margin-top: var(--space-5);
+      aspect-ratio: 1120 / 840;
+      max-width: 1120px;
+      overflow: hidden;
+      outline: 1px solid var(--color-rule-2);
+      background: var(--color-recess);
+    }
+    .yp-frame {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1120px;
+      height: 840px;
+      border: 0;
+      transform: scale(var(--yp-scale, 0.5));
+      transform-origin: 0 0;
+    }
+    .yp-caption {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-1) var(--space-4);
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .yp-caption-do {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-4);
+      font-family: var(--font-sans);
+    }
+    .yp-field + .yp-field {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid var(--color-rule);
+    }
+    .yp .field-title {
+      display: block;
+    }
+    .yp-field .input + .field-hint,
+    .yp-field .textarea + .field-hint {
+      margin-top: var(--space-2);
+    }
+    @media (max-width: 74.99rem) {
+      .yp-fields {
+        max-width: 36rem;
+        margin-top: var(--space-6);
+      }
+    }
+    .yp-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .yp-pic {
+      position: relative;
+      display: block;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      border: 1px solid var(--color-rule-2);
+      outline: 2px solid transparent;
+      outline-offset: 3px;
+      background: var(--color-paper);
+    }
+    .lead-tile:hover .yp-pic {
+      border-color: var(--color-rule-3);
+    }
+    .lead-tile input:checked ~ .yp-pic {
+      outline-color: var(--color-ink);
+    }
+    .lead-tile input:focus-visible ~ .yp-pic {
+      outline-color: var(--color-pine-2);
+    }
+    .yp-pic-photo {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 44%;
+      overflow: hidden;
+      background: var(--color-pine-3);
+    }
+    .yp-pic-head,
+    .yp-pic-line {
+      position: absolute;
+      left: 9%;
+      display: block;
+    }
+    .yp-pic-head { top: 26%; width: 36%; height: 9%; background: var(--color-ink); }
+    .yp-pic-line { top: 48%; width: 30%; height: 2px; background: var(--color-ink-3); }
+    .yp-pic-line.is-short { top: 58%; width: 22%; }
+    .yp-pic.is-behind .yp-pic-photo { width: 100%; }
+    .yp-pic.is-behind .yp-pic-photo::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: #0e1412;
+      opacity: 0.6;
+    }
+    .yp-pic.is-behind .yp-pic-head,
+    .yp-pic.is-behind .yp-pic-line,
+    .yp-pic.is-plain:not([data-ground="paper"]) .yp-pic-head,
+    .yp-pic.is-plain:not([data-ground="paper"]) .yp-pic-line {
+      background: #fbf9f4;
+    }
+    .yp-pic.is-plain[data-ground="pine"], .yp-chip.is-pine { background: #0d3b31; }
+    .yp-pic.is-plain[data-ground="ink"], .yp-chip.is-ink { background: #17324f; }
+    .yp-pic.is-plain[data-ground="plum"], .yp-chip.is-plum { background: #43213f; }
+    .yp-pic.is-plain[data-ground="graphite"], .yp-chip.is-graphite { background: #2a2a26; }
+    .yp-chip.is-paper { background: var(--color-paper); }
+    .yp-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .yp-swatch {
+      position: relative;
+      display: block;
+      cursor: pointer;
+    }
+    .yp-swatch input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      opacity: 0;
+    }
+    .yp-chip {
+      display: block;
+      width: 44px;
+      height: 32px;
+      border: 1px solid var(--color-rule-2);
+      border-radius: var(--radius-xs);
+      outline: 2px solid transparent;
+      outline-offset: 2px;
+    }
+    .yp-swatch input:checked ~ .yp-chip { outline-color: var(--color-ink); }
+    .yp-swatch input:focus-visible ~ .yp-chip { outline-color: var(--color-pine-2); }
+    .yp-photo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-4);
+      margin-top: 18px;
+    }
+    .yp-option {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) 14px;
+      margin-top: 14px;
+    }
+    .yp-option-label {
+      min-width: 5.75rem;
+      font-size: 14px;
+    }
+    .yp .arrange-list {
+      margin-top: 14px;
+    }
+    .yp-edit {
+      flex-shrink: 0;
+    }
+    .yp-always {
+      margin-top: 14px;
+    }
+    .yp-always strong {
+      font-weight: 500;
+      color: var(--color-ink);
+    }
 
     .design-divider {
       display: flex;
@@ -4508,6 +4789,138 @@
     .look-swatch input:focus-visible + .look-swatch-fill {
       outline: var(--focus-width) solid var(--color-pine-2);
       outline-offset: var(--focus-offset);
+    }
+    /* Quiet look (extras/quiet.js): the icon to show, and what changes. */
+    .rows > .quiet-more {
+      padding-bottom: var(--space-6);
+      border-top: 0;
+    }
+    .quiet-more > .meta {
+      margin: var(--space-5) 0 0;
+      color: var(--color-ink-2);
+    }
+    .quiet-more > .row-desc {
+      margin-top: var(--space-4);
+      max-width: 38rem;
+    }
+    .quiet-more > .row-desc + .row-desc {
+      margin-top: var(--space-3);
+    }
+    .quiet-more strong {
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .quiet-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px 24px;
+      margin-top: var(--space-4);
+    }
+    .quiet-tile {
+      position: relative;
+      width: 72px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .quiet-tile input {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      opacity: 0;
+    }
+    .quiet-pic {
+      display: grid;
+      place-items: center;
+      height: 56px;
+      border: 1px solid var(--color-rule-2);
+      background: var(--color-sheet);
+      color: var(--color-ink);
+    }
+    .quiet-tile:hover .quiet-pic {
+      border-color: var(--color-ink-3);
+    }
+    .quiet-tile input:checked + .quiet-pic {
+      outline: 2px solid var(--color-ink);
+      outline-offset: 3px;
+    }
+    .quiet-tile input:focus-visible + .quiet-pic {
+      outline: var(--focus-width) solid var(--color-pine-2);
+      outline-offset: 3px;
+    }
+    .quiet-tile input:focus-visible ~ .quiet-name {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .quiet-name {
+      display: block;
+      margin: 11px -10px 0;
+      white-space: nowrap;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--color-ink-2);
+    }
+    .quiet-tile input:checked ~ .quiet-name {
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .quiet-table {
+      width: 100%;
+      margin-top: var(--space-3);
+      border-collapse: collapse;
+      border-top: 1px solid var(--color-rule);
+      font-size: 14px;
+      line-height: 1.5;
+      text-align: left;
+    }
+    .quiet-table th,
+    .quiet-table td {
+      padding: 13px 24px 13px 0;
+      border-bottom: 1px solid var(--color-rule);
+      vertical-align: top;
+      font-weight: 400;
+      color: var(--color-ink);
+    }
+    .quiet-table tr > :last-child {
+      padding-right: 0;
+    }
+    .quiet-table thead th {
+      padding-block: 9px;
+      font-size: 13px;
+    }
+    .quiet-table thead th:nth-child(2),
+    .quiet-table tbody td:nth-child(2) {
+      color: var(--color-ink-2);
+    }
+    .quiet-table tbody th {
+      width: 24%;
+      font-weight: 500;
+    }
+    .quiet-table tbody td {
+      width: 38%;
+    }
+    /* Narrow: each row becomes its name over the two, side by side. */
+    @media (max-width: 640px) {
+      .quiet-table tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2px 20px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--color-rule);
+      }
+      .quiet-table tr > :is(th, td):nth-child(n) {
+        width: auto;
+        padding: 0;
+        border-bottom: 0;
+      }
+      .quiet-table thead td {
+        display: none;
+      }
+      .quiet-table tbody th {
+        grid-column: 1 / -1;
+      }
     }
     .own-photo-row {
       display: flex;
@@ -5748,6 +6161,36 @@
               <div class="look-swatches" id="look-accent" role="radiogroup" aria-labelledby="look-accent-label" aria-describedby="look-accent-desc" data-look-control></div>
               <a class="arrow-link small" href="#supporter" data-door="looks" data-look-upsell hidden>See Supporter</a>
             </div>
+            <!-- Quiet look (shared/quiet-look.js): shown and run by
+                 extras/quiet.js, which the open-source build doesn't carry. -->
+            <div class="row" id="quiet-row" hidden>
+              <div class="row-text">
+                <label class="row-label" for="quiet-look">Quiet look <span class="meta meta-brass row-tag" data-look-tag hidden>Supporter</span></label>
+                <p class="row-desc" id="quiet-look-desc">For a screen other people can see: at work, in class, at home. Nothing on a website or your toolbar says BlockNSFW, or that a page was blocked. Blocking stays exactly the same.</p>
+              </div>
+              <label class="switch" data-look-control>
+                <input type="checkbox" class="switch-input" role="switch" id="quiet-look" aria-describedby="quiet-look-desc" />
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-state" aria-hidden="true"></span>
+              </label>
+              <a class="arrow-link small" href="#supporter" data-door="looks" data-look-upsell hidden>See Supporter</a>
+            </div>
+            <div class="quiet-more" id="quiet-more" hidden>
+              <h4 class="meta" id="quiet-icons-title">Icon on your toolbar</h4>
+              <div class="quiet-tiles" id="quiet-icons" role="radiogroup" aria-labelledby="quiet-icons-title"></div>
+              <h4 class="meta" id="quiet-changes-title">What changes</h4>
+              <table class="quiet-table" aria-labelledby="quiet-changes-title">
+                <thead><tr><td></td><th scope="col">Without it</th><th scope="col">With Quiet look</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Toolbar icon</th><td>The BlockNSFW shield, with a number on it</td><td>The icon you picked, with no number</td></tr>
+                  <tr><th scope="row">A blocked page</th><td>The blocked page opens, with BlockNSFW’s name in the address bar</td><td>It doesn’t open. You go back to the page you came from, or to an empty tab</td></tr>
+                  <tr><th scope="row">Search results</th><td>“4 results held by BlockNSFW”, and a Block button beside each result</td><td>“4 results hidden”, and no buttons</td></tr>
+                  <tr><th scope="row">Pictures and videos</th><td>“BlockNSFW held this image”</td><td>A plain grey box</td></tr>
+                </tbody>
+              </table>
+              <p class="row-desc"><strong>Your words are still a tap away.</strong> For half an hour after a page is blocked, the popup offers the full blocked page: your words, the wait, your person.</p>
+              <p class="row-desc"><strong>What it can’t hide:</strong> your browser’s own list of extensions, the pause before a gateway, Focus, and BlockNSFW’s popup and Settings while they’re open.</p>
+            </div>
           </div>
           </div>
         </div>
@@ -5776,9 +6219,13 @@
           <!-- Filled from blocked-themes.js, the same list the blocked page renders. -->
           <div class="design-picker" id="blocked-design-picker" role="radiogroup" aria-label="Blocked page design"></div>
           <p class="field-hint" id="blocked-design-note" hidden>Your own blocked page is switched on below, so it’s shown instead of these designs.</p>
-          <p class="field-hint" id="blocked-design-upsell" hidden>Classic is free. Calm, Verse, Motivation and Play come with <a class="link" href="#section-supporter" data-door="designs">Supporter</a>; preview any of them first.</p>
+          <p class="field-hint" id="blocked-design-upsell" hidden>Classic is free. Calm, Verse, Motivation, Play and Yours come with <a class="link" href="#section-supporter" data-door="designs">Supporter</a>; preview any of them first.</p>
+          <!-- Yours, the page someone makes themself: built and shown by
+               extras/yours.js (a Supporter extra) once its tile is picked.
+               Without the extra there's no such tile. -->
+          <div class="yp" id="your-page" hidden></div>
 
-          <p class="meta design-divider">or use your own page</p>
+          <p class="meta design-divider">or bring a whole page of your own</p>
           <!-- options.js renderOwnPageLock: one line or the other, only in
                builds that sell Supporter, and never to a supporter. -->
           <p class="field-hint" id="own-page-upsell" hidden>Your own page, by address or as HTML, comes with <a class="link" href="#section-supporter" data-door="ownpage">Supporter</a>.</p>
@@ -6985,6 +7432,7 @@ title/Example Domain/"></textarea>
                 <tr class="compare-extra"><th scope="row"><a href="hardest.html">When it&rsquo;s hardest</a><span class="compare-desc">Your hard moments by weekday and hour, and risk hours to match.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="month.html">Your month and your year</a><span class="compare-desc">Every month and the whole year on a calendar in Statistics, and a letter at the start of every month.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#blocked-design-picker">Four more blocked-page designs</a><span class="compare-desc">Calm, Verse, Motivation and Play: something to do while the urge passes.</span></th><td data-no></td><td data-yes></td></tr>
+                <tr class="compare-extra"><th scope="row"><a href="#blocked-design-picker">Yours, a blocked page you make</a><span class="compare-desc">Your photo or a colour, your headline and lines, and the parts you want in your order. Try it before you decide.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-page-rows">Your own blocked page</a><span class="compare-desc">A page of yours in its place, by its address or as an HTML file.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-photo">A photo for the hard moment</a><span class="compare-desc">Someone or something worth staying for, above your words on the blocked page.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#own-voice">A message in your own voice</a><span class="compare-desc">Recorded on a good day, or a sound you choose; it plays on the blocked page.</span></th><td data-no></td><td data-yes></td></tr>
@@ -6995,6 +7443,7 @@ title/Example Domain/"></textarea>
                 <tr class="compare-extra"><th scope="row"><a href="#goodnight-group">Goodnight</a><span class="compare-desc">Close the browser for the night with one line to yourself; your tabs wait for the morning.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#data-group">Your progress on every computer</a><span class="compare-desc">Days kept, the path and check-ins, through the browser&rsquo;s own sync.</span></th><td data-no></td><td data-yes></td></tr>
                 <tr class="compare-extra"><th scope="row"><a href="#look-accent-row">Supporter looks</a><span class="compare-desc">True black for dark, and an accent colour for every page.</span></th><td data-no></td><td data-yes></td></tr>
+                <tr class="compare-extra"><th scope="row"><a href="#quiet-row">Quiet look</a><span class="compare-desc">For a screen other people can see: a plain toolbar icon, and nothing on a website says BlockNSFW or that a page was blocked.</span></th><td data-no></td><td data-yes></td></tr>
               </tbody>
             </table>
           </div>
@@ -7234,6 +7683,8 @@ title/Example Domain/"></textarea>
   <script src="shared/site-access.js"></script>
   <script src="shared/protection-check.js"></script>
   <script src="shared/moments.js"></script>
+  <script src="shared/your-page.js"></script>
+  <script src="shared/quiet-look.js"></script>
   <script src="shared/written-for.js"></script>
   <script src="shared/gateways.js"></script>
   <script src="shared/ledger.js"></script>
@@ -7253,10 +7704,13 @@ title/Example Domain/"></textarea>
   <script src="blocked-themes.js"></script>
   <!-- Which Supporter extras this build carries: none in the open-source build (extras/README.md). -->
   <script src="extras/extras.js"></script>
+  <!-- The sixth design, which joins the registry above before the picker is drawn. -->
+  <script src="extras/yours.js"></script>
   <script src="options.js"></script>
   <script src="shared/supporter.js"></script>
   <!-- Supporter looks and the photo for this moment: empty in the open-source build (extras/README.md). -->
   <script src="extras/looks.js"></script>
+  <script src="extras/quiet.js"></script>
   <script src="extras/photo.js"></script>
   <script src="extras/voice.js"></script>
   <script src="extras/proof.js"></script>

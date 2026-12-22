@@ -125,7 +125,7 @@ function loadThemes({ random, globals = {} } = {}) {
 // Run blocked-themes.js, then blocked.js, against a fake page.
 // `stored` adds storage keys; `moments` loads shared/moments.js, so the
 // moment (own words, the photo) is drawn too.
-function openBlockedPage({ query = '', settings = null, streakStart = null, reducedMotion = true, stored = {}, moments = false } = {}) {
+function openBlockedPage({ query = '', settings = null, streakStart = null, reducedMotion = true, stored = {}, moments = false, before = null } = {}) {
   const doc = fakeDocument();
   const timers = fakeTimers();
   const store = { pblocker_settings: settings, pblocker_streak_start: streakStart, ...stored };
@@ -146,6 +146,7 @@ function openBlockedPage({ query = '', settings = null, streakStart = null, redu
   vm.createContext(sandbox);
   vm.runInContext(THEMES_SRC, sandbox);
   if (moments) vm.runInContext(MOMENTS_SRC, sandbox);
+  if (before) before(sandbox);
   vm.runInContext(BLOCKED_SRC, sandbox);
   return { doc, timers };
 }
@@ -179,6 +180,17 @@ test('registry: unknown or missing ids fall back to Classic', () => {
     assert.equal(themes.normalize(bad), 'classic');
   }
   assert.equal(themes.normalize('verse'), 'verse');
+});
+
+test('registry: an extra can add a design after these, once, and only a whole one', () => {
+  const { themes } = loadThemes();
+  assert.equal(themes.normalize('mine'), 'classic', 'not there without the extra');
+  assert.equal(themes.add({ id: 'mine', name: 'Mine', render() {} }), true);
+  assert.equal(themes.normalize('mine'), 'mine');
+  for (const bad of [null, {}, { id: 'x', name: 'X' }, { id: 'mine', name: 'Again', render() {} }, { id: 'calm', name: 'Calm', render() {} }]) {
+    assert.equal(themes.add(bad), false);
+  }
+  assert.equal(themes.list.length, 6);
 });
 
 test('verses: each has a reference and text, with no repeats', () => {
@@ -815,6 +827,44 @@ test('classic: under a design, the doors stay out and the title is left as writt
   assert.equal(doc.getElementById('doors-across').children.length, 0);
   assert.equal(doc.getElementById('blocked-title').textContent, '');
   assert.equal(doc.getElementById('held-source').textContent, '');
+});
+
+// A design made of the page's own parts (extras/yours.js): blocked.js fills
+// in the time and the doors for it, and leaves the headline to it.
+const ownDesign = (render) => (sandbox) => sandbox.BlockedThemes.add({ id: 'mine', name: 'Mine', own: true, render });
+
+test('blocked.js: an own design gets the time and the doors, and keeps its headline', async () => {
+  let given = null;
+  const { doc } = openBlockedPage({
+    query: '?url=' + encodeURIComponent('https://x.test/') + '&reason=default_blocklist',
+    settings: { blockedPageType: 'default', blockedPageTheme: 'mine' },
+    before: ownDesign(async ({ doc: page, preview }) => { given = preview; await null; page.getElementById('blocked-title').textContent = 'Not tonight.'; })
+  });
+  await flush();
+  assert.equal(given, false);
+  assert.equal(doc.documentElement.dataset.theme, 'mine');
+  assert.equal(doc.getElementById('blocked-title').textContent, 'Not tonight.');
+  assert.ok(doc.getElementById('doors-across').children.length > 0, 'the doors are drawn for it');
+  assert.ok(!doc.documentElement.classList.contains('theme-pending'));
+});
+
+test('blocked.js: a fault in a design costs the design, never the page', async () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const { doc } = openBlockedPage({
+      query: '?url=' + encodeURIComponent('https://x.test/') + '&reason=default_blocklist',
+      settings: { blockedPageType: 'default', blockedPageTheme: 'mine' },
+      before: ownDesign(async () => { throw new Error('no'); })
+    });
+    await flush();
+    assert.equal(doc.documentElement.dataset.theme, undefined);
+    assert.equal(doc.getElementById('theme-hero').hidden, true);
+    assert.match(doc.getElementById('blocked-title').textContent, /^Held at the/, 'Classic instead');
+    assert.ok(!doc.documentElement.classList.contains('theme-pending'), 'never left hidden');
+  } finally {
+    console.warn = warn;
+  }
 });
 
 test('blocked.js: ?preview= with an unknown design is ignored', async () => {

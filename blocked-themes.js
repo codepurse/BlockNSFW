@@ -1153,10 +1153,24 @@
     return THEMES.find((t) => t.id === id) || null;
   }
 
+  // A design that comes with an extra adds itself, after the ones above
+  // (extras/yours.js). Besides the fields above it may have:
+  //   own      it uses the page's own headline, time and six doors, so
+  //            blocked.js fills those in;
+  //   thumb    (doc) => the nodes of its picture in the picker;
+  //   builder  { show(chosen), open(), close() }: what Settings opens under
+  //            the picker, which anyone may try.
+  function add(theme) {
+    if (!theme || !theme.id || !theme.name || typeof theme.render !== 'function' || get(theme.id)) return false;
+    THEMES.push(theme);
+    return true;
+  }
+
   root.BlockedThemes = {
     DEFAULT_ID: CLASSIC,
     list: THEMES,
     get,
+    add,
     normalize: (id) => (get(id) ? id : CLASSIC),
     VERSES,
     MOTIVATION_ACTIONS,
