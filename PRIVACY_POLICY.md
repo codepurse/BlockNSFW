@@ -178,6 +178,9 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
   each time the popup opens, and nothing else is kept for it
 - Which sections the popup shows and in what order, if you change them: the
   shape you chose, and your own order and the sections you hid
+- Which look Statistics opens on (the calendar, The wheel or The long view),
+  if you choose one. Each is drawn from the records above when you open the
+  page, and nothing else is kept for it
 - Whether Christmas (snow and lights, 1 December to 1 January) is switched
   on or off, if you change it
 - Your supporter code, if you enter one
@@ -409,7 +412,8 @@ sees your payment details.
   on your device and is never sent anywhere
 
 The Supporter extras themselves (days 8 to 30 of the path, the evening
-check-in, Your good days, When it's hardest, Your month and Your year, the
+check-in, Your good days, When it's hardest, Your month and Your year, The
+wheel and The long view in Statistics, the
 photo and the voice message for the hard moment, the blocked page you make,
 Proof it passes, What helps, Your person, Storm warning, your progress on every computer, Supporter
 looks, and Quiet look) are not open

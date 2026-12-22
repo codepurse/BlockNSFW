@@ -10,6 +10,8 @@ extras**:
 | `gooddays.js` | Your good days |
 | `month.js` | Your month and Your year, and the month and the year on Statistics |
 | `hardest.js` | When it's hardest, and its hours on Statistics |
+| `wheel.js` | The wheel: Statistics as one circle, twelve months with every hard moment on its day and at its hour |
+| `longview.js` | The long view: Statistics as charts over any stretch of the year, beside the stretch before |
 | `photo.js` | Choosing a photo for the hard moment, in Settings |
 | `voice.js` | Recording a message in your own voice for the hard moment, in Settings |
 | `sync.js` | Your progress on every computer, through the browser's own sync |

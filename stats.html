@@ -7,6 +7,7 @@
   <script src="ui/scheme.js"></script>
   <link rel="stylesheet" href="ui/tokens.css" />
   <link rel="stylesheet" href="ui/components.css" />
+  <link rel="stylesheet" href="ui/stats-looks.css" />
   <style>
     /* Statistics: a calendar that can be opened. The headline says how the
        week, the month or the year is going; under it the days themselves, and
@@ -14,7 +15,10 @@
        filled in. A day that wasn't is an empty box, not a red one.
 
        Then four figures beside the stretch before, when it's hardest with one
-       thing to try, and what was stopped. Nothing moves on its own. */
+       thing to try, and what was stopped. Nothing moves on its own.
+
+       A supporter can have it another way: as The wheel or as The long view.
+       Those are drawn by extras/ and dressed by ui/stats-looks.css. */
     :root {
       --kept: var(--color-primary);
       --kept-mark: #dcae52;         /* brass on a filled day: 5.9:1 */
@@ -38,6 +42,18 @@
       margin-inline: auto;
       padding-inline: clamp(20px, 2.3vw, var(--space-6));
     }
+    /* The wheel and The long view have more to lay side by side. */
+    .is-wide .page {
+      max-width: 1384px;
+    }
+    .st-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3) var(--space-6);
+      padding-top: var(--space-5);
+    }
     .back-link {
       gap: 6px;
       padding: var(--space-1) 0;
@@ -57,12 +73,18 @@
       gap: var(--space-5) var(--space-7);
       padding-top: var(--space-6);
     }
+    /* They show the hours themselves, so that band stands down, and the thing
+       to try moves in with them, saying why it was picked. */
+    .is-wide .st-hard,
+    .st-hard .try-why {
+      display: none;
+    }
     .st-said {
       flex: 999 1 420px;
       min-width: 0;
     }
     .st-title {
-      margin: 20px 0 0;
+      margin: 0;
       max-width: 21em;
       font-size: clamp(34px, 4vw, 52px);
       line-height: 1.08;
@@ -616,6 +638,10 @@
       font-size: 24px;
       line-height: 1.28;
     }
+    .try-why {
+      margin: 10px 0 0;
+      color: var(--color-on-band-2);
+    }
     .try-actions {
       display: flex;
       flex-wrap: wrap;
@@ -725,6 +751,7 @@
       .st-views > button {
         flex: 1;
         min-width: 0;
+        padding-inline: var(--space-2);
       }
       .cal {
         gap: 4px;
@@ -765,29 +792,47 @@
 
     <div id="st-page" hidden>
       <div class="page">
-        <header class="st-head">
+        <div class="st-top">
+          <a class="arrow-link meta back-link" href="options.html">
+            <svg class="icon icon-12 icon-left" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
+            Settings
+          </a>
+          <div class="st-views" role="group" aria-label="How Statistics looks">
+            <button type="button" data-look="calendar" aria-pressed="true">Calendar</button>
+            <button type="button" data-look="wheel" aria-pressed="false">The wheel</button>
+            <button type="button" data-look="long" aria-pressed="false">The long view</button>
+          </div>
+        </div>
+
+        <header class="st-head" id="st-calendar-head">
           <div class="st-said">
-            <a class="arrow-link meta back-link" href="options.html">
-              <svg class="icon icon-12 icon-left" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M6.5 4l-4 4 4 4" /></svg>
-              Settings
-            </a>
             <h1 class="title st-title" id="st-head"></h1>
             <p class="st-lede" id="st-lede"></p>
           </div>
-          <div class="st-views" role="group" aria-label="Show">
+          <div class="st-views" id="st-stretches" role="group" aria-label="Show">
             <button type="button" data-view="week" aria-pressed="false">Week</button>
             <button type="button" data-view="month" aria-pressed="false">Month</button>
             <button type="button" data-view="year" aria-pressed="false">Year</button>
           </div>
         </header>
 
-        <!-- The month and the year, for anyone without Supporter. -->
+        <!-- The month, the year and the other two looks, for anyone without
+             Supporter. -->
         <section class="st-locked" id="st-locked" aria-labelledby="locked-head" hidden>
           <p class="meta">Supporter</p>
           <h2 class="title" id="locked-head">Every month on a calendar, and the whole year on one page.</h2>
           <p id="locked-text">Open any day to see what happened, and how this month compares with the one before. Your week stays free, and blocking is the same either way.</p>
           <a class="btn btn-primary" id="locked-go" href="options.html?from=month#supporter">See Supporter</a>
         </section>
+
+        <!-- The wheel or The long view, drawn from made-up days, so anyone can
+             try it before deciding. Never drawn from their own. -->
+        <section class="st-example" id="st-example" aria-labelledby="example-head" hidden>
+          <p class="meta" id="example-head">An example, with made-up days</p>
+        </section>
+
+        <!-- The wheel or The long view, for a supporter. -->
+        <div id="st-look" hidden></div>
 
         <section class="st-record" id="st-record" aria-label="Your days">
           <div class="st-main">
@@ -847,7 +892,7 @@
       </div>
 
       <section class="st-hard band-sheet" aria-labelledby="hard-head">
-        <div class="page">
+        <div class="page" id="hard-side">
           <div class="hard-main">
             <h2 class="title st-h2" id="hard-head">When is it hardest?</h2>
             <p class="st-text" id="hard-text">Supporter shows the hours and the days your hard moments come, over the whole year.</p>
@@ -864,6 +909,7 @@
           <section class="try band-pine" id="st-try" aria-labelledby="try-head" hidden>
             <h3 class="meta" id="try-head">One thing to try</h3>
             <p class="try-text" id="try-text"></p>
+            <p class="try-why" id="try-why" hidden></p>
             <div class="try-actions" id="try-actions">
               <button type="button" class="btn btn-primary" id="try-go" hidden></button>
               <a class="btn btn-primary" id="try-link" href="options.html" hidden></a>
@@ -898,6 +944,8 @@
         <nav class="st-more" aria-label="More about your days">
           <a class="arrow-link" href="gooddays.html">Your good days
             <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a>
+          <a class="arrow-link" id="st-year-letter" href="month.html" hidden>Read your year
+            <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a>
           <a class="arrow-link" href="path.html">The path
             <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg></a>
           <a class="arrow-link" href="audit.html">What was stopped lately, in the audit log
@@ -918,10 +966,13 @@
   <script src="shared/milestones.js"></script>
   <script src="shared/supporter.js"></script>
   <script src="shared/calendar.js"></script>
-  <!-- The month and the year, and the hours: Supporter extras. The
-       open-source build's copies are empty, and the page says so. -->
+  <!-- The month and the year, the hours, and two more looks: Supporter
+       extras. The open-source build's copies are empty, and the page says
+       so. -->
   <script src="extras/month.js"></script>
   <script src="extras/hardest.js"></script>
+  <script src="extras/wheel.js"></script>
+  <script src="extras/longview.js"></script>
   <script src="stats.js"></script>
 </body>
 </html>

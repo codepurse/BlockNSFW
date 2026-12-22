@@ -231,8 +231,9 @@ all of it.)
 
 The **Supporter extras** are not open source: days 8 to 30 of the path, the
 evening check-in, Your good days, When it's hardest, Your month and Your
-year, the photo and the voice message for the hard moment, your progress on
-every computer (through the browser's own sync), and Supporter looks. They
+year, The wheel and The long view in Statistics, the photo and the voice
+message for the hard moment, your progress on every computer (through the
+browser's own sync), and Supporter looks. They
 live in a
 private repository and ship only in the
 versions on the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons.

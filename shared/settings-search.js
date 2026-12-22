@@ -102,7 +102,7 @@
   var PAGES = [
     { name: 'Achievements', href: 'milestone.html', desc: 'Every kept day adds up, each with a reward.', words: 'streak milestone badge days goals' },
     { name: 'Library', href: 'library.html', desc: 'Short reads, two or three minutes each.', words: 'read articles books learn' },
-    { name: 'Statistics', href: 'stats.html', desc: 'Your week, month and year on a calendar, and what was blocked.', words: 'stats numbers count history graph streak chart progress calendar days kept run' },
+    { name: 'Statistics', href: 'stats.html', desc: 'Your week, month and year on a calendar, and what was blocked.', words: 'stats numbers count history graph streak chart progress calendar days kept run wheel clock long view' },
     { name: 'Audit log', href: 'audit.html', desc: 'What was blocked, and every time protection changed.', words: 'history log blocked record reason' },
     { name: 'Focus', href: 'focus.html', desc: 'Close distracting sites for a while.', words: 'work study pomodoro distraction' },
     { name: 'The path', href: 'path.html', desc: 'A short page a day, for 30 days.', words: 'program course plan recovery days' },

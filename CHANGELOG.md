@@ -2,6 +2,34 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Added
+
+- **Two more looks for Statistics, with Supporter: The wheel and The long
+  view.** A switch at the top of Statistics chooses between them and the
+  calendar, which stays as it was, with your week still free. **The wheel**
+  is the last twelve months as one circle: every hard moment on its day and
+  at its hour, the days kept around the rim, and the same dots arranged by
+  weekday or by hour, with a small clock for each month under it. Point at a
+  day, or use the arrow keys, to read it. **The long view** is the year as
+  charts. Drag across the days, or pick 7, 30 or 90, and everything under it
+  is about that stretch: five figures beside the same number of days before,
+  how each hard moment ended, the space between hard days, the hours they
+  come, and every month in a table. Both read the daily record Statistics
+  already keeps; nothing new is recorded and nothing leaves the device. The
+  look you choose is remembered and goes in a backup
+  (`pblocker_stats_look`). Without Supporter, either can be tried on made-up
+  days, which say that they are (`extras/wheel.js`, `extras/longview.js`,
+  `ui/stats-looks.css`).
+
+### Changed
+
+- **A late night counts as one night in When it's hardest.** A day there now
+  runs from 5 AM to 5 AM, so 1 AM on Sunday is counted as Saturday night
+  rather than as Sunday, and the hours are laid out in that order. The two
+  hardest hours don't change; the weekday can.
+
 ## [2.0.16] - 2026-12-22
 
 ### Added

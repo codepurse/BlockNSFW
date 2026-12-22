@@ -13,7 +13,7 @@ const DIR = path.join(ROOT, 'extras');
 const STANDINS = fs.readdirSync(DIR).filter((f) => !f.endsWith('.md')).sort();
 
 test('the stand-ins are the extras and the list of them', () => {
-  assert.deepEqual(STANDINS, ['checkin.js', 'extras.js', 'face.js', 'gooddays.js', 'goodnight.js', 'hardest.js', 'helps.js', 'keepsake.js', 'looks.js', 'month.js', 'path-days.js', 'person.js', 'photo.js', 'proof.js', 'quiet.js', 'rewards.js', 'sections.js', 'storm.js', 'sync.js', 'voice.js', 'yours.js']);
+  assert.deepEqual(STANDINS, ['checkin.js', 'extras.js', 'face.js', 'gooddays.js', 'goodnight.js', 'hardest.js', 'helps.js', 'keepsake.js', 'longview.js', 'looks.js', 'month.js', 'path-days.js', 'person.js', 'photo.js', 'proof.js', 'quiet.js', 'rewards.js', 'sections.js', 'storm.js', 'sync.js', 'voice.js', 'wheel.js', 'yours.js']);
   const readme = fs.readFileSync(path.join(DIR, 'README.md'), 'utf8');
   for (const f of STANDINS) assert.ok(readme.includes('`' + f + '`'), `extras/README.md names ${f}`);
 });
@@ -46,7 +46,7 @@ test('the pages load the extras they use, and nothing of the extras is left outs
     'path.html': ['extras/path-days.js'],
     'gooddays.html': ['extras/checkin.js', 'extras/gooddays.js'],
     'month.html': ['extras/month.js'],
-    'stats.html': ['extras/month.js', 'extras/hardest.js'],
+    'stats.html': ['extras/month.js', 'extras/hardest.js', 'extras/wheel.js', 'extras/longview.js'],
     'milestone.html': ['extras/extras.js', 'extras/keepsake.js', 'extras/rewards.js', 'extras/person.js'],
     'focus.html': ['extras/extras.js', 'extras/rewards.js'],
     'capsule.html': ['extras/extras.js', 'extras/rewards.js'],

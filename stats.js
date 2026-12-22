@@ -6,6 +6,10 @@
 // when it's hardest (extras/hardest.js), one thing to try, and what was
 // stopped. shared/calendar.js has the counts and the words; this reads
 // storage and draws. Everything stays on the device.
+//
+// A supporter can have the page another way, as The wheel (extras/wheel.js)
+// or The long view (extras/longview.js), and it opens the way they left it.
+// Without Supporter those two are drawn from made-up days, to try.
 
 (function () {
   'use strict';
@@ -17,6 +21,8 @@
   const TOP_DOMAINS_KEY = 'pblocker_top_domains';
   const STREAK_START_KEY = 'pblocker_streak_start';
   const LONGEST_STREAK_KEY = 'pblocker_longest_streak';
+  // How a supporter last had this page: 'calendar', 'wheel' or 'long'.
+  const LOOK_KEY = 'pblocker_stats_look';
 
   const TOP_SITES_LIMIT = 10;
   const DAY = 24 * 60 * 60 * 1000;
@@ -24,6 +30,7 @@
   // some of them. That covers every week the calendar can show.
   const TIMES_DAYS = 34;
   const VIEWS = ['week', 'month', 'year'];
+  const LOOKS = ['calendar', 'wheel', 'long'];
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const LOAD_FAILED = 'That didn’t load. Reload the page to try again.';
 
@@ -84,7 +91,7 @@
   const now = Date.now();
   const today = Ledger.startOfDay(now);
   const data = {};
-  const state = { view: 'week', week: Weekly.weekStart(now, Weekly.MONDAY), month: Ledger.monthStart(now), year: new Date(now).getFullYear(), day: Ledger.dayKey(now) };
+  const state = { look: 'calendar', view: 'week', week: Weekly.weekStart(now, Weekly.MONDAY), month: Ledger.monthStart(now), year: new Date(now).getFullYear(), day: Ledger.dayKey(now) };
 
   // "December 14 – 20", or "14–20 December", the way the reader's dates go.
   function rangeText(from, to) {
@@ -227,41 +234,47 @@
     to.focus();
   }
 
-  function renderDay() {
-    const start = Ledger.parseKey(state.day);
-    const day = daysBetween(start, start)[0];
-    const ago = Math.round((today - start) / DAY);
-    const events = eventsOf(day);
+  // One line of what is said about a day: when, and what.
+  function dayRow(when, text) {
+    const row = make('p', 'day-row');
+    row.appendChild(make('span', 'day-when', when));
+    row.appendChild(make('span', '', text));
+    return row;
+  }
+
+  // Everything said about a day: { over, name, word, tone, rows }. madeUp: a
+  // day of an example, which has no times and none of theirs.
+  function tellDay(day, madeUp) {
+    const ago = Math.round((today - day.start) / DAY);
+    const events = madeUp ? null : eventsOf(day);
     const told = Calendar.story(day, events, events ? data.sources.off : null, { now, nameFor: Gateways.nameFor });
-
-    $('day-ago').textContent = ago === 0 ? 'Today so far' : ago === 1 ? 'Yesterday' : `${formatNumber(ago)} days ago`;
-    $('day-name').textContent = longDay(start);
-    const word = $('day-state');
-    word.textContent = told.state === 'kept' && ago === 0 ? 'Kept so far' : STATE_WORDS[told.state];
-    word.className = `day-state is-${told.state}`;
-
-    const rows = told.rows.map((r) => {
-      const row = make('p', 'day-row');
-      row.appendChild(make('span', 'day-when', r.at === null ? '' : clock(r.at)));
-      row.appendChild(make('span', '', r.until ? `${r.text} until ${clock(r.until)}` : r.text));
-      return row;
-    });
+    const rows = told.rows.map((r) => dayRow(r.at === null ? '' : clock(r.at), r.until ? `${r.text} until ${clock(r.until)}` : r.text));
     if (told.hours.length) {
       const names = told.hours.map(hourName);
       const last = names.pop();
-      const row = make('p', 'day-row');
-      row.appendChild(make('span', 'day-when', 'Around'));
-      row.appendChild(make('span', '', names.length ? `${names.join(', ')} and ${last}` : last));
-      rows.push(row);
+      rows.push(dayRow('Around', names.length ? `${names.join(', ')} and ${last}` : last));
     }
-    const all = make('p', 'day-row');
-    all.appendChild(make('span', 'day-when', ago === 0 ? 'So far' : 'All day'));
-    all.appendChild(make('span', '', told.blocks
+    rows.push(dayRow(ago === 0 ? 'So far' : 'All day', told.blocks
       ? `${plural(told.blocks, 'page, picture or result', 'pages, pictures and results')} stopped`
       : 'Nothing needed stopping'));
-    rows.push(all);
-    $('day-rows').replaceChildren(...rows);
-    $('day-note').hidden = told.state !== 'hard';
+    return {
+      over: ago === 0 ? 'Today so far' : ago === 1 ? 'Yesterday' : `${formatNumber(ago)} days ago`,
+      name: longDay(day.start),
+      word: told.state === 'kept' && ago === 0 ? 'Kept so far' : STATE_WORDS[told.state],
+      tone: told.state,
+      rows
+    };
+  }
+
+  function renderDay() {
+    const start = Ledger.parseKey(state.day);
+    const told = tellDay(daysBetween(start, start)[0]);
+    $('day-ago').textContent = told.over;
+    $('day-name').textContent = told.name;
+    $('day-state').textContent = told.word;
+    $('day-state').className = `day-state is-${told.tone}`;
+    $('day-rows').replaceChildren(...told.rows);
+    $('day-note').hidden = told.tone !== 'hard';
   }
 
   function renderCalendar() {
@@ -308,30 +321,113 @@
     });
   }
 
-  // Month and Year without Supporter, or in the open-source build.
+  // --- The wheel and The long view -------------------------------------------------------
+
+  // What each is, for someone without Supporter, or in the open-source build.
+  // The calendar's own words are the page's.
+  const LOCKED = {
+    calendar: { head: $('locked-head').textContent, text: $('locked-text').textContent, href: $('locked-go').getAttribute('href'), extra: 'The month and the year are Supporter extras. They come' },
+    wheel: {
+      head: 'Twelve months as one circle, with every hard moment where it fell.',
+      text: 'Arrange it by date, by weekday or by hour, and see when it pulls. Try it below with made-up days; Supporter draws yours. Your week stays free, and blocking is the same either way.',
+      href: 'options.html?from=wheel#supporter', extra: 'The wheel is a Supporter extra. It comes'
+    },
+    long: {
+      head: 'Your whole year in charts, for any stretch you pick.',
+      text: 'Drag across the days, and every figure is about those, beside the same number of days before. Try it below with made-up days; Supporter draws yours. Your week stays free, and blocking is the same either way.',
+      href: 'options.html?from=longview#supporter', extra: 'The long view is a Supporter extra. It comes'
+    }
+  };
+
+  const extraFor = (look) => (look === 'wheel' ? self.StatsWheel : look === 'long' ? self.StatsLongView : self.StatsCalendar);
+  // Drawn once each, so what was picked on one is still there on the way back.
+  const drawn = {};
+
+  // The last twelve months, from the first day that counts.
+  function yearDays() {
+    const from = Math.max(Ledger.addDays(today, -364), Ledger.startOfDay(data.sources.firstSeen || now));
+    const days = daysBetween(from, today);
+    const first = days.findIndex((d) => d.status === 'kept' || d.status === 'broken');
+    return first > 0 ? days.slice(first) : days;
+  }
+
+  function drawLook(look, madeUp) {
+    if (drawn[look]) return drawn[look];
+    const map = self.HardestMap;
+    const days = madeUp ? self.StatsWheel.sample(Ledger, now) : yearDays();
+    const counted = map.count(days);
+    drawn[look] = extraFor(look).create({
+      doc: document, ns: SVG_NS, days, heading: madeUp ? 'h2' : 'h1',
+      words: { num: formatNumber, plural, hour: (h) => whole(hourName(h)), date: dateText, day: longDay, range: rangeText },
+      tell: (day) => tellDay(day, madeUp), row: dayRow,
+      hard: { counted, told: map.tell(counted, { risk: data.risk, format: (m) => (m % 60 ? whole(Boost.formatMinutes(m)) : whole(hourName(m / 60))) }) },
+      tryBox: madeUp ? null : $('st-try')
+    });
+    return drawn[look];
+  }
+
+  function renderLook(open) {
+    const look = state.look;
+    const box = $(open ? 'st-look' : 'st-example');
+    const mine = drawLook(look, !open);
+    [...box.children].forEach((node) => { if (node.id !== 'example-head' && node !== mine.node) node.remove(); });
+    if (!mine.node.isConnected) box.appendChild(mine.node);
+    mine.shown();
+  }
+
+  // The month, the year or a look without Supporter, or in the open-source
+  // build.
   function renderLocked() {
     const kept = data.kept;
     $('st-head').textContent = kept.counted >= 30
       ? `${formatNumber(kept.kept)} of the last 30 days kept.`
       : Calendar.headline(kept, { fresh: true });
     $('st-lede').textContent = `This run is ${plural(data.run, 'day', 'days')}. Your longest is ${formatNumber(data.longest)}.`;
-    if (!self.StatsCalendar) {
-      $('locked-text').textContent = 'The month and the year are Supporter extras. They come with BlockNSFW from the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons. This is the open-source build, which has every protection but not the extras.';
+    const words = LOCKED[state.look];
+    $('locked-head').textContent = words.head;
+    $('locked-text').textContent = words.text;
+    $('locked-go').href = words.href;
+    if (!extraFor(state.look)) {
+      $('locked-text').textContent = words.extra + ' with BlockNSFW from the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons. This is the open-source build, which has every protection but not the extras.';
       $('locked-go').hidden = true;
     }
   }
 
   function render() {
-    const open = state.view === 'week' || (data.supporter && !!self.StatsCalendar);
+    const calendar = state.look === 'calendar';
+    const open = (calendar && state.view === 'week') || (data.supporter && !!extraFor(state.look));
+    document.querySelectorAll('[data-look]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.look === state.look)));
     document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
-    $('st-record').hidden = !open;
-    $('st-figures').hidden = !open;
+    $('st-page').classList.toggle('is-wide', !calendar && open);
+    $('st-calendar-head').hidden = !calendar && open;
+    $('st-stretches').hidden = !calendar;
+    $('st-record').hidden = !calendar || !open;
+    $('st-figures').hidden = !calendar || !open;
     $('st-locked').hidden = open;
-    if (open) renderCalendar();
-    else renderLocked();
+    $('st-look').hidden = calendar || !open;
+    $('st-example').hidden = calendar || open || !extraFor(state.look);
+    $('st-year-letter').hidden = calendar || !open;
+    if (!open) renderLocked();
+    if (calendar) {
+      // The one band with a thing to try goes back beside the hours.
+      $('hard-side').appendChild($('st-try'));
+      if (open) renderCalendar();
+    } else if (extraFor(state.look)) {
+      renderLook(open);
+    }
+  }
+
+  // The whole page another way. A supporter's choice is kept, so the page
+  // opens like that next time.
+  function showLook(look) {
+    state.look = look;
+    try { history.replaceState(null, '', `#${look === 'calendar' ? state.view : look}`); } catch (_) {}
+    render();
+    if (data.supporter && extraFor(look)) browserAPI.storage.local.set({ [LOOK_KEY]: look }).catch(() => {});
   }
 
   function show(view) {
+    state.look = 'calendar';
     state.view = view;
     // No day can be picked in a year, so it has today beside it.
     if (view === 'year') state.day = Ledger.dayKey(now);
@@ -398,6 +494,7 @@
   function renderHardest() {
     const map = self.HardestMap;
     let suggestion = null;
+    let why = '';
     if (data.supporter && map) {
       const from = Math.max(Ledger.addDays(today, -364), Ledger.startOfDay(data.sources.firstSeen || now));
       const counted = map.count(daysBetween(from, today));
@@ -410,6 +507,7 @@
         drawHours(told.window.byHour, told.window.start);
         $('hours').setAttribute('aria-label', `${told.headline} ${told.lede}`);
         suggestion = told.suggestion;
+        why = told.lede;
       }
     } else if (!map) {
       $('hard-text').textContent = 'The hours and the days your hard moments come, over a whole year, are a Supporter extra. This is the open-source build, which has every protection but not the extras.';
@@ -423,7 +521,7 @@
       $('hard-place').textContent = `You turn back most often${place} around ${hourName(pattern.hour)}.`;
       $('hard-place').hidden = false;
     }
-    renderTry(suggestion);
+    renderTry(suggestion, why);
   }
 
   // The newest week that gives a reason: this one, or the one before.
@@ -459,10 +557,15 @@
     return `Done. ${Gateways.nameFor(s.id)} now asks you to pause first.`;
   }
 
-  function renderTry(hardest) {
+  function renderTry(hardest, why) {
     const s = Calendar.suggest(hardest, weekSuggestion(), { words: data.hasWords, gateways: data.gateways.on.length + (data.gateways.custom || []).length > 0, risk: data.risk.enabled });
     if (!s) return;
     $('try-text').textContent = whole(s.text);
+    // On the calendar the hours beside it say why.
+    if (s === hardest) {
+      $('try-why').textContent = whole(why);
+      $('try-why').hidden = false;
+    }
     const go = $('try-go');
     const link = $('try-link');
     if (s.kind === 'risk' || s.kind === 'gateway') {
@@ -540,7 +643,7 @@
     const [own, store, counted] = await Promise.all([
       Ledger.readSources(get, Moments, Gateways, now),
       get([Ledger.KEY, Boost.RISK_KEY, Progress.ELSEWHERE_KEY, Gateways.STOPS_KEY, Moments.WORDS_KEY, 'pblocker_settings',
-        STATS_KEY, TOP_DOMAINS_KEY, STREAK_START_KEY, LONGEST_STREAK_KEY, 'pblocker_audit_disabled']),
+        LOOK_KEY, STATS_KEY, TOP_DOMAINS_KEY, STREAK_START_KEY, LONGEST_STREAK_KEY, 'pblocker_audit_disabled']),
       Milestones.read(get, Ledger, Moments, Gateways, now)
     ]);
     const settings = store.pblocker_settings || {};
@@ -561,6 +664,7 @@
     data.gateways = Gateways.normalizeSettings(settings);
     data.stops = store[Gateways.STOPS_KEY];
     data.hasWords = Moments.hasWords(store[Moments.WORDS_KEY]);
+    data.look = LOOKS.includes(store[LOOK_KEY]) ? store[LOOK_KEY] : 'calendar';
     return { stats: store[STATS_KEY] || {}, topDomains: store[TOP_DOMAINS_KEY] || {} };
   }
 
@@ -570,7 +674,11 @@
       const asked = location.hash.slice(1);
       const whole = data.supporter && self.StatsCalendar && !Calendar.isNew(data.sources.firstSeen, now);
       state.view = VIEWS.includes(asked) ? asked : whole ? 'month' : 'week';
+      if (LOOKS.includes(asked)) state.look = asked;
+      else if (!VIEWS.includes(asked) && data.supporter && extraFor(data.look)) state.look = data.look;
+      $('st-year-letter').href = `month.html?y=${new Date(now).getFullYear()}`;
 
+      document.querySelectorAll('[data-look]').forEach((b) => b.addEventListener('click', () => showLook(b.dataset.look)));
       document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
       $('st-back').addEventListener('click', () => step(-1));
       $('st-next').addEventListener('click', () => step(1));
@@ -580,13 +688,14 @@
       });
       $('st-calendar').addEventListener('keydown', onCalendarKey);
       window.addEventListener('hashchange', () => {
-        const view = location.hash.slice(1);
-        if (VIEWS.includes(view) && view !== state.view) { state.view = view; render(); }
+        const asked = location.hash.slice(1);
+        if (VIEWS.includes(asked) && (asked !== state.view || state.look !== 'calendar')) { state.look = 'calendar'; state.view = asked; render(); }
+        else if (LOOKS.includes(asked) && asked !== state.look) { state.look = asked; render(); }
       });
 
-      render();
       renderRuns();
       renderHardest();
+      render();
       renderStopped(stats, topDomains);
       $('st-page').hidden = false;
     } catch (error) {

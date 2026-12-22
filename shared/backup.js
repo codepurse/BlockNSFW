@@ -36,7 +36,7 @@
   var SETTINGS_KEYS = ['pblocker_settings', 'pblocker_whitelist', 'pblocker_subscriptions',
     'pblocker_risk_hours', 'pblocker_color_scheme', 'pblocker_look', 'pblocker_popup_face',
     'pblocker_popup_sections', 'pblocker_christmas', 'pblocker_written_for',
-    'pblocker_quiet_look', 'pblocker_goodnight_settings'];
+    'pblocker_quiet_look', 'pblocker_stats_look', 'pblocker_goodnight_settings'];
 
   // Never in a backup, whatever else changes: checked by the tests.
   var NEVER_KEYS = ['pblocker_pin', 'pblocker_pin_lock', 'pblocker_pact', 'pblocker_pact_queue',
@@ -179,7 +179,7 @@
       return v && typeof v === 'object' && !Array.isArray(v) ? v : undefined;
     }
     if (key === 'pblocker_whitelist' || key === 'pblocker_subscriptions') return Array.isArray(v) ? v : undefined;
-    if (key === 'pblocker_color_scheme' || key === 'pblocker_popup_face') {
+    if (key === 'pblocker_color_scheme' || key === 'pblocker_popup_face' || key === 'pblocker_stats_look') {
       return typeof v === 'string' && v.length < 20 ? v : undefined;
     }
     if (key === 'pblocker_christmas') return typeof v === 'boolean' ? v : undefined;
