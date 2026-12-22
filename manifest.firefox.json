@@ -10,6 +10,9 @@
     "activeTab",
     "declarativeNetRequest"
   ],
+  "optional_permissions": [
+    "history"
+  ],
   "host_permissions": [
     "<all_urls>"
   ],
@@ -51,6 +54,7 @@
       "shared/proxied-url.js",
       "shared/unsafe-search.js",
       "shared/quiet-look.js",
+      "shared/blocked-visits.js",
       "background.js"
     ]
   },

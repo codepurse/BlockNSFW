@@ -4658,6 +4658,54 @@
     .lock-warning-list strong {
       font-weight: 600;
     }
+    /* What the browser is about to ask, in its own words, before it does. */
+    .browser-ask {
+      margin-bottom: var(--space-4);
+      padding: var(--space-4) var(--space-5);
+      border: 1px solid var(--color-rule-2);
+      background: var(--color-sheet);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .browser-ask p {
+      margin: var(--space-2) 0 0;
+      max-width: var(--measure);
+    }
+    .browser-ask .meta {
+      margin-top: 0;
+    }
+    .browser-ask-why,
+    .history-notes p {
+      color: var(--color-ink-2);
+    }
+    .browser-ask-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin-top: var(--space-4);
+    }
+    .history-notes {
+      padding: var(--space-4) 0;
+      border-top: 1px solid var(--color-rule);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .history-notes p {
+      margin: 0;
+      max-width: var(--measure);
+    }
+    .history-notes p + p {
+      margin-top: var(--space-2);
+    }
+    .history-notes strong {
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    #forget-before-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
     /* The same list inside the are-you-sure dialog. */
     .dialog-body .lock-warning {
       margin-top: 0;
@@ -6093,6 +6141,56 @@
           </p>
           </div>
         </div>
+
+        <!-- shared/blocked-visits.js, background.js ("Blocked pages in the
+             browser's history"), options.js (setupBlockedVisits). -->
+        <div class="group group-split" id="browser-history-group">
+          <div class="group-aside">
+          <h3 class="group-title">Your browser’s history</h3>
+          <p class="group-desc">When a page is blocked, your browser has already listed the visit. Its address stays in your history, and can come up as you type.</p>
+          </div>
+          <div class="group-body">
+          <div class="rows rows-closed">
+            <div class="row">
+              <div class="row-text">
+                <label class="row-label" for="forget-blocked">Remove blocked pages from it</label>
+                <p class="row-desc" id="forget-blocked-desc">Right after each block. It removes every visit to that exact address, older ones too.</p>
+                <span class="locked-note" data-lock="normal" data-lock-alone data-lock-when="Turning it on" data-lock-then="Turning it off doesn’t." hidden></span>
+                <p class="row-desc" id="forget-blocked-denied" role="status" hidden>Your browser wasn’t allowed to, so this stays off. Nothing else changed.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" class="switch-input" role="switch" id="forget-blocked" aria-describedby="forget-blocked-desc" />
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-state" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="browser-ask" id="forget-blocked-ask" role="group" aria-labelledby="forget-blocked-ask-head" hidden>
+              <p class="meta meta-brass" id="forget-blocked-ask-head">Your browser asks, once</p>
+              <p>It will ask for this: “<span id="forget-blocked-words">Read and change your browsing history on all your signed-in devices</span>”.</p>
+              <p class="browser-ask-why">There’s no smaller permission to ask for. BlockNSFW uses it only for pages it blocked, and nothing leaves your device.</p>
+              <div class="browser-ask-actions">
+                <button type="button" class="btn btn-primary" id="forget-blocked-continue">Continue</button>
+                <button type="button" class="btn btn-ghost" id="forget-blocked-not-now">Not now</button>
+              </div>
+            </div>
+            <div class="row" id="forget-before" hidden>
+              <div class="row-text">
+                <span class="row-label" id="forget-before-label">The ones from before</span>
+                <p class="row-desc" id="forget-before-line" role="status"></p>
+              </div>
+              <div class="row-control" id="forget-before-controls">
+                <button type="button" class="btn btn-ghost btn-sm" id="forget-before-remove">Remove them</button>
+                <button type="button" class="btn btn-primary btn-sm" id="forget-before-yes" hidden>Remove them</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="forget-before-keep" hidden>Keep them</button>
+              </div>
+            </div>
+            <div class="history-notes">
+              <p><strong>Nothing is hidden from you.</strong> The <a class="link" href="audit.html" target="_blank" rel="noopener">audit log</a> still lists what was blocked, up to 30 days back, for you or someone who goes through it with you.</p>
+              <p><strong>What it can’t remove:</strong> the search that led there, activity saved in your Google account, and what your network can see.</p>
+            </div>
+          </div>
+          </div>
+        </div>
       </section>
 
       <section class="section" id="section-customization" aria-labelledby="h-customization">
@@ -6189,7 +6287,7 @@
                 </tbody>
               </table>
               <p class="row-desc"><strong>Your words are still a tap away.</strong> For half an hour after a page is blocked, the popup offers the full blocked page: your words, the wait, your person.</p>
-              <p class="row-desc"><strong>What it can’t hide:</strong> your browser’s own list of extensions, the pause before a gateway, Focus, and BlockNSFW’s popup and Settings while they’re open.</p>
+              <p class="row-desc"><strong>What it can’t hide:</strong> your browser’s own list of extensions, its history (Protection has a switch for that), the pause before a gateway, Focus, and BlockNSFW’s popup and Settings while they’re open.</p>
             </div>
           </div>
           </div>
@@ -7685,6 +7783,7 @@ title/Example Domain/"></textarea>
   <script src="shared/moments.js"></script>
   <script src="shared/your-page.js"></script>
   <script src="shared/quiet-look.js"></script>
+  <script src="shared/blocked-visits.js"></script>
   <script src="shared/written-for.js"></script>
   <script src="shared/gateways.js"></script>
   <script src="shared/ledger.js"></script>

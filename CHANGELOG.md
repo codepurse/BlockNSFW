@@ -47,10 +47,36 @@ All notable project changes should be documented here going forward.
   hour the popup offers the full blocked page, with your words. Your own
   blocked page, by address or HTML, doesn't open either while it's on. What
   is blocked doesn't change at all. It can't hide the browser's list of
-  extensions, a gateway's pause, Focus, or the popup and Settings while
+  extensions, its history, a gateway's pause, Focus, or the popup and Settings while
   they're open, and it says so. Comes with Supporter; when a plan ends it
   turns off (`shared/quiet-look.js`, `extras/quiet.js`,
   `pblocker_quiet_look`).
+- **Blocked pages can be kept out of your browser's history.** A browser lists
+  a visit before any extension can hold the page, so a blocked site stayed in
+  its history and came up as you typed. A switch under Settings › Protection ›
+  Your browser's history now removes the visit right after the block: every
+  visit to that address, with or without https and www, the site's front page
+  when that is what sent you there, and BlockNSFW's own blocked page. It can
+  also remove the ones from before that are still in the audit log, leaving
+  out any you've allowed since. Off at first, and free. It needs the browser's
+  history permission, which is optional: asked for when you turn the switch on
+  and given back when you turn it off, so nobody is asked for anything by the
+  update. Turning it on asks for your PIN, or waits out your pact, because it
+  could be used to keep attempts from someone who helps you; the audit log
+  still lists what was blocked. It can't remove the search that led there,
+  activity saved in a Google account, or what your network can see. 1.8.0 took
+  the blocked address out of the blocked page's own entry in history; the
+  site's own visit was always still there. (`shared/blocked-visits.js`,
+  `forgetBlockedPages`, `pblocker_history_checked_at`)
+
+### Changed
+
+- **Clearing the audit log asks for your PIN.** The log is what someone who
+  helps you can look through, but with a PIN set and no pact, "Clear logs"
+  emptied it without asking. It now takes the PIN, with the same wait after
+  five wrong tries as everywhere else. Under a pact it asks for the PIN before
+  the wait starts, as other changes do, and your witness's code clears it at
+  once. With no PIN set, it asks once, as before. (`audit.js`)
 
 ### Fixed
 

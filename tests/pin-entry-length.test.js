@@ -21,7 +21,7 @@ function passwordInputs(source) {
   return source.match(/<input\b[^>]*\btype="password"[^>]*>/g) || [];
 }
 
-for (const file of ['popup.html', 'options.js', 'onboarding.html']) {
+for (const file of ['popup.html', 'options.js', 'onboarding.html', 'audit.html']) {
   test(`${file}: no PIN box caps how much can be typed`, () => {
     const inputs = passwordInputs(read(file));
     assert.ok(inputs.length > 0, `${file} should have a PIN box`);

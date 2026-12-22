@@ -39,6 +39,7 @@
     'Block other search engines': 'startpage kagi mojeek searx',
     'Hide Facebook Reels': 'short videos shorts meta',
     'Hide Instagram Reels': 'short videos shorts insta',
+    'Remove blocked pages from it': 'browser history delete clear remove visits address bar suggestions autocomplete trace private',
 
     // Customization
     'Theme': 'dark light mode colour color black night',

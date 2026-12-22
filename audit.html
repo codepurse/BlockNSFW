@@ -58,6 +58,28 @@
       font-size: 14px;
       color: var(--color-ink);
     }
+    .confirm-pin {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin-right: var(--space-1);
+    }
+    .confirm-pin .input {
+      width: 10rem;
+    }
+    /* With a PIN to type, the question takes a line, so the box and both
+       buttons stay together. */
+    .confirm.asks-pin #clear-question {
+      flex-basis: 100%;
+    }
+    /* A line of its own, under the question and its buttons. */
+    .confirm-hint {
+      flex-basis: 100%;
+      margin: 0;
+    }
+    .confirm-hint:empty {
+      display: none;
+    }
     .page-notice {
       margin-top: var(--space-3);
     }
@@ -237,8 +259,13 @@
         <button type="button" class="btn btn-danger" id="clear-logs-btn">Clear logs</button>
         <div class="confirm" id="clear-confirm" role="group" aria-labelledby="clear-question" hidden>
           <span class="confirm-question" id="clear-question">Clear all logs? This can’t be undone.</span>
+          <span class="confirm-pin" id="clear-pin-field" hidden>
+            <label class="confirm-question" for="clear-pin">Your PIN</label>
+            <input type="password" class="input" id="clear-pin" autocomplete="off" aria-describedby="clear-pin-hint" />
+          </span>
           <button type="button" class="btn btn-danger-confirm" id="clear-confirm-btn">Clear logs</button>
           <button type="button" class="btn btn-ghost" id="clear-cancel-btn">Cancel</button>
+          <p class="field-hint confirm-hint" id="clear-pin-hint" aria-live="polite"></p>
         </div>
       </div>
     </div>
@@ -334,6 +361,7 @@
   </main>
 
   <script src="ui/icons.js"></script>
+  <script src="shared/pin-hash.js"></script>
   <script src="shared/pact.js"></script>
   <script src="audit.js"></script>
 </body>

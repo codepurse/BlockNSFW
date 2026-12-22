@@ -182,6 +182,9 @@ function setupEventListeners() {
     if (e.key === 'Escape') {
       e.preventDefault();
       closeClearConfirm(true);
+    } else if (e.key === 'Enter' && e.target.id === 'clear-pin') {
+      e.preventDefault();
+      confirmClearLogs();
     }
   });
 }
@@ -198,7 +201,76 @@ async function refreshLog() {
   if (ok) announce(MESSAGES.refreshed);
 }
 
-function openClearConfirm() {
+// --- The PIN ------------------------------------------------------------------
+//
+// This log is what someone who helps reads, so with a PIN set, clearing it asks
+// for the PIN: the same check as in Settings, with the same wait after five
+// wrong tries (shared/pin-hash.js). Without a PIN it asks once, as before.
+
+async function clearNeedsPin() {
+  const { pblocker_pin: stored } = await browserAPI.storage.local.get('pblocker_pin');
+  return self.PinHash ? self.PinHash.isSet(stored) : !!stored;
+}
+
+async function readActivePact() {
+  const Pact = self.Pact;
+  const pact = Pact ? await Pact.readPact(browserAPI.storage.local) : null;
+  return Pact && Pact.isActive(pact) ? pact : null;
+}
+
+function clearPinHint(message, wrong) {
+  const input = document.getElementById('clear-pin');
+  document.getElementById('clear-pin-hint').textContent = message;
+  if (wrong) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
+}
+
+async function showClearPin() {
+  const pact = await readActivePact();
+  document.getElementById('clear-pin-field').hidden = false;
+  document.getElementById('clear-confirm').classList.add('asks-pin');
+  clearPinHint(pact && pact.pinSealed ? 'Your witness holds your PIN. Ask them for it, or for the code in their app.' : '');
+  document.getElementById('clear-pin').focus();
+}
+
+// Resolves 'pin', 'witness' (their code, which also skips a pact's wait), or
+// null after saying what was wrong.
+async function checkClearPin(pact) {
+  const input = document.getElementById('clear-pin');
+  const PinHash = self.PinHash;
+  const Pact = self.Pact;
+  const typed = input.value.trim();
+  if (!typed) {
+    clearPinHint('Enter your PIN to clear the logs.', true);
+    input.focus();
+    return null;
+  }
+  const result = PinHash
+    ? await PinHash.check(browserAPI.storage.local, typed, Date.now())
+    : { ok: false, waitMs: 0 };
+  if (result.ok) return 'pin';
+
+  const witnessOn = !!(pact && pact.witness);
+  let reply = null;
+  if (witnessOn && Pact.looksLikeWitnessCode(typed)) {
+    reply = await Pact.ask({ type: 'pact_verify_code', code: typed });
+    if (reply && reply.ok) {
+      // The PIN check counted it as a wrong PIN; it wasn't one.
+      if (PinHash) await browserAPI.storage.local.remove(PinHash.LOCK_KEY);
+      return 'witness';
+    }
+  }
+  let message = 'That PIN didn’t match. Try again.';
+  if (reply && reply.locked) message = `Too many wrong codes. Try again in ${PinHash.describeWait(reply.waitMs)}.`;
+  else if (result.waitMs) message = `Too many wrong tries. Try again in ${PinHash.describeWait(result.waitMs)}.`;
+  else if (witnessOn) message = 'That isn’t your PIN or your witness’s current code. Their code changes every 30 seconds.';
+  input.value = '';
+  clearPinHint(message, true);
+  input.focus();
+  return null;
+}
+
+async function openClearConfirm() {
   const button = document.getElementById('clear-logs-btn');
   const confirmGroup = document.getElementById('clear-confirm');
   if (!button || !confirmGroup) return;
@@ -206,12 +278,19 @@ function openClearConfirm() {
   confirmGroup.hidden = false;
   const cancel = document.getElementById('clear-cancel-btn');
   if (cancel) cancel.focus();
+  if (await clearNeedsPin()) await showClearPin();
 }
 
 function closeClearConfirm(returnFocus) {
   const button = document.getElementById('clear-logs-btn');
   const confirmGroup = document.getElementById('clear-confirm');
-  if (confirmGroup) confirmGroup.hidden = true;
+  if (confirmGroup) {
+    confirmGroup.hidden = true;
+    confirmGroup.classList.remove('asks-pin');
+  }
+  document.getElementById('clear-pin').value = '';
+  document.getElementById('clear-pin-field').hidden = true;
+  clearPinHint('');
   if (button) {
     button.hidden = false;
     if (returnFocus) button.focus();
@@ -224,11 +303,27 @@ async function confirmClearLogs() {
   announce('');
   showError('');
 
-  // Under a Pact, clearing the log waits like any other loosening: this log
-  // is where a quiet change would show.
   const Pact = self.Pact;
-  const pact = Pact ? await Pact.readPact(browserAPI.storage.local) : null;
-  if (Pact && Pact.isActive(pact)) {
+  const pact = await readActivePact();
+  let passed = 'pin';
+  if (await clearNeedsPin()) {
+    // Set in another tab since the question was opened.
+    if (document.getElementById('clear-pin-field').hidden) return showClearPin();
+    setBusy(button, 'Checking…');
+    try {
+      passed = await checkClearPin(pact);
+    } catch (error) {
+      console.error('BlockNSFW: the PIN could not be checked', error);
+      showError(MESSAGES.clearFailed);
+      passed = null;
+    }
+    clearBusy(button, 'Clear logs');
+    if (!passed) return;
+  }
+
+  // Under a Pact, clearing the log waits like any other loosening: this log
+  // is where a quiet change would show. A witness's code lets it through.
+  if (pact && passed !== 'witness') {
     setBusy(button, 'Starting the wait…');
     const reply = await Pact.ask({
       type: 'pact_enqueue',

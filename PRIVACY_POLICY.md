@@ -17,6 +17,7 @@ BlockNSFW may handle data in the following ways:
 - **When optional network-based features are used:** the extension may send limited data to third-party services that help provide a feature, such as DNS filtering, rule updates, or Reddit NSFW checks.
 - **When you manually submit a report:** the extension sends the information you choose to submit, along with limited technical data needed to process the report.
 - **To lock the browser's extensions page, to block or pause the browser's extension store when you list it or make it a gateway, and to keep blocking when site access is switched off:** the extension sees the address of each tab as it changes (the browser's "tabs" permission). It uses it to tell whether the tab is the browser's own extensions page (such as chrome://extensions or about:addons), and to check two kinds of page against your blocklist and gateways on your device, the way it would otherwise check them inside the page: the browsers' own extension stores, where no extension can run, and, only while BlockNSFW's site access is switched off, every page. Those addresses are not kept or sent anywhere. A page held this way keeps its address in the browser's session storage, in memory only, until the page goes on or the browser closes. A gateway's pause page has the address in its own link instead, on a store as on any other site, so that Go on can open it.
+- **To remove blocked pages from your browser's history, if you turn that on:** the switch under Settings › Protection › Your browser's history asks your browser for its "history" permission. It is off at first, and without it the extension can't see your history at all. While it is on, the extension removes each page it blocks from your browser's history right after the block, with every earlier visit to the same address, the site's front page when that is what sent you there, and its own blocked page. If you press "Remove them", it does the same for the blocked pages still in the audit log. It only ever asks your history about addresses it blocked and its own blocked page; it doesn't read or keep the rest, and nothing from your history is sent anywhere. Turning the switch off gives the permission back.
 - **For Goodnight, if you use it:** when you say goodnight, the extension reads the address and title of each open tab (the same "tabs" permission) and keeps them on your device, window by window, so it can bring them back in the morning. It closes the browser's windows only when you say goodnight or tap "Go back to bed". Those addresses are never sent anywhere, and they are deleted when you bring the tabs back or choose "Start fresh". Tabs in private windows are never kept.
 
 ## Data We Handle
@@ -57,6 +58,9 @@ BlockNSFW stores data locally in your browser extension storage on your device. 
 - Rule-list subscriptions you have added, and the rules downloaded from them
 - Local blocked counts, daily history, and top blocked domains
 - Local audit/history entries related to blocked pages and extension disable/enable events
+- If you let the extension remove blocked pages from your browser's history,
+  the time it last looked for earlier ones. No address from your history is
+  kept
 - PIN or lock data if you set a PIN. The PIN is stored as a salted
   PBKDF2-SHA256 hash (150,000 rounds), never as plain text; a PIN saved by an
   older version is turned into a hash the first time you enter it. A count of

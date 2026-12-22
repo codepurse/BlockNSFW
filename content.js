@@ -1116,7 +1116,8 @@ function hostMatchesDomain(host, domain) {
 // This doesn't take the held page itself out of history. Measured 2026-12-22
 // in Chrome 159 and Firefox 162: a page that had begun to open before it was
 // held is recorded as a visit, location.replace() or not. Only the "history"
-// permission could remove it.
+// permission can remove it, for someone who turned that on
+// (shared/blocked-visits.js).
 const BLOCK_DETAIL_PREFIX = 'pblocker_block_detail_';
 
 function newBlockDetailKey() {

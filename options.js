@@ -49,6 +49,7 @@ const DEFAULT_SETTINGS = {
   gatewaysCustom: [], // the user's own gateway sites: 'site.com' or 'site.com/path'
   gatewayPauseSeconds: 10,
   lockExtensionsPage: false, // opt-in, through a warning (shared/extensions-lock.js)
+  forgetBlockedPages: false, // opt-in: blocked pages are removed from the browser's history (shared/blocked-visits.js)
 };
 
 // The 24 sites Reset puts back on the trusted list.
@@ -718,6 +719,8 @@ const Moments = self.Moments || null;
 const Gateways = self.Gateways || null;
 // The browser's extensions page, locked like turning protection off.
 const ExtensionsLock = self.ExtensionsLock || null;
+// Blocked pages in the browser's own history.
+const BlockedVisits = self.BlockedVisits || null;
 
 // During Storm Mode or Risk Hours nothing that loosens protection can be done,
 // not even with a pact's wait or a witness code. Resolves true, after saying
@@ -3246,6 +3249,8 @@ async function renderGuardStatus() {
 // Markup: data-lock="<tier>" (critical, normal or tuning), plus " set" where
 // the gate makes you create a PIN first, and data-lock-when for what triggers
 // it ("Turning it off"). With nothing to ask, the note stays hidden.
+// data-lock-alone keeps a note beside its control when the section says it for
+// the rest, for one that asks when it's turned on; data-lock-then follows it.
 function renderLockNotes(hasPin, accessCode, pact) {
   const asks = (tier) => !!accessCodeRequiredFor(accessCode, tier);
   const waits = Pact && Pact.isActive(pact) ? Pact.formatDelay(pact.delayMs) : null;
@@ -3266,7 +3271,7 @@ function renderLockNotes(hasPin, accessCode, pact) {
   };
   document.querySelectorAll('[data-lock]').forEach((el) => {
     const text = textFor(el);
-    el.textContent = text ? `${el.dataset.lockWhen || 'Changing this'} ${text}.` : '';
+    el.textContent = text ? `${el.dataset.lockWhen || 'Changing this'} ${text}.${el.dataset.lockThen ? ` ${el.dataset.lockThen}` : ''}` : '';
     el.hidden = !text;
   });
   // A pact's wait replaces the commitment steps, so their note goes with it.
@@ -3277,7 +3282,7 @@ function renderLockNotes(hasPin, accessCode, pact) {
   // their own line: they never wait.
   document.querySelectorAll('.section').forEach((section) => {
     const notes = [...section.querySelectorAll('[data-lock]')]
-      .filter((el) => String(el.dataset.lock).split(' ')[0] !== 'tuning');
+      .filter((el) => String(el.dataset.lock).split(' ')[0] !== 'tuning' && !el.hasAttribute('data-lock-alone'));
     const texts = notes.map(textFor);
     const shared = notes.length > 1 && texts[0] && texts.every((t) => t === texts[0]) ? texts[0] : '';
     const header = section.querySelector(':scope > .section-header');
@@ -4203,6 +4208,153 @@ async function confirmExtensionsLock() {
     ]
   });
   return choice === true;
+}
+
+// --- Your browser's history (shared/blocked-visits.js) -----------------------
+//
+// On means two things together: the person's switch, and the browser's
+// permission. With the switch on and no permission, the box underneath says
+// what the browser is about to ask, and its button asks. It is also how the
+// permission is asked for again after a pact's wait, on a new computer from a
+// backup, or when it was taken away in the browser.
+//
+// Turning it on goes through the PIN and the Pact, because it could be used to
+// keep attempts from someone who helps. Turning it off asks nothing.
+let blockedVisitsOn = null;
+
+async function saveForgetBlocked(on) {
+  const settings = await getSettings();
+  settings[BlockedVisits.SETTING] = on;
+  await setSettings(settings);
+}
+
+async function renderBlockedVisits() {
+  const toggle = $('forget-blocked');
+  if (!BlockedVisits || !toggle) return;
+  const settings = await getSettings();
+  const wanted = settings[BlockedVisits.SETTING] === true;
+  const on = wanted && await BlockedVisits.allowed(browserAPI);
+  toggle.checked = on;
+  $('forget-blocked-ask').hidden = !wanted || on;
+  if (wanted) $('forget-blocked-denied').hidden = true;
+  if (on === blockedVisitsOn) return;
+  blockedVisitsOn = on;
+  if (on) await renderVisitsBefore();
+  else $('forget-before').hidden = true;
+}
+
+// The pages held before the switch was on. The background reads the audit
+// log and looks each one up; this page never sees an address.
+async function askVisitsBefore(remove) {
+  try {
+    return await browserAPI.runtime.sendMessage({ type: 'blocked_visits_before', remove });
+  } catch (_) {
+    return null;
+  }
+}
+
+async function renderVisitsBefore() {
+  const reply = await askVisitsBefore(false);
+  const words = reply && reply.ok ? BlockedVisits.before(reply) : null;
+  $('forget-before').hidden = !words;
+  if (!words) return;
+  $('forget-before-label').textContent = 'The ones from before';
+  $('forget-before-line').textContent = words.line;
+  $('forget-before-remove').textContent = words.button;
+  $('forget-before-yes').textContent = words.confirm;
+  $('forget-before-keep').textContent = words.keep;
+  $('forget-before-label').dataset.question = words.question;
+  $('forget-before-line').dataset.line = words.line;
+  askToRemoveBefore(false);
+}
+
+// The question takes the place of the button that asked it.
+function askToRemoveBefore(asking) {
+  const label = $('forget-before-label');
+  const line = $('forget-before-line');
+  label.textContent = asking ? label.dataset.question : 'The ones from before';
+  line.textContent = asking ? 'Your browser can’t bring them back.' : line.dataset.line;
+  $('forget-before-remove').hidden = asking;
+  $('forget-before-yes').hidden = !asking;
+  $('forget-before-keep').hidden = !asking;
+}
+
+function setupBlockedVisits() {
+  const toggle = $('forget-blocked');
+  if (!BlockedVisits || !toggle) return;
+
+  isFirefoxBrowser().then((firefox) => {
+    $('forget-blocked-words').textContent = BlockedVisits.browserWords(firefox);
+  }).catch(() => {});
+
+  toggle.addEventListener('change', async () => {
+    if (!toggle.checked) {
+      await saveForgetBlocked(false);
+      return renderBlockedVisits();
+    }
+    // Off until the browser has said yes as well.
+    toggle.checked = false;
+    const settings = await getSettings();
+    if (settings[BlockedVisits.SETTING] !== true) {
+      const ok = await guardWeakening('start removing blocked pages from your history', { tier: 'normal' },
+        settingsChange({ [BlockedVisits.SETTING]: true }));
+      if (!ok) return;
+      await saveForgetBlocked(true);
+    }
+    await renderBlockedVisits();
+    if (!$('forget-blocked-ask').hidden) $('forget-blocked-continue').focus();
+  });
+
+  $('forget-blocked-continue').addEventListener('click', async () => {
+    // First thing in the click: Firefox refuses once anything has been awaited.
+    const allowed = await BlockedVisits.request(browserAPI.permissions);
+    if (!allowed) {
+      await saveForgetBlocked(false);
+      $('forget-blocked-denied').hidden = false;
+    }
+    await renderBlockedVisits();
+    toggle.focus();
+  });
+
+  $('forget-blocked-not-now').addEventListener('click', async () => {
+    await saveForgetBlocked(false);
+    await renderBlockedVisits();
+    toggle.focus();
+  });
+
+  $('forget-before-remove').addEventListener('click', () => {
+    askToRemoveBefore(true);
+    $('forget-before-keep').focus();
+  });
+  $('forget-before-keep').addEventListener('click', () => {
+    askToRemoveBefore(false);
+    $('forget-before-remove').focus();
+  });
+  $('forget-before-yes').addEventListener('click', async () => {
+    const button = $('forget-before-yes');
+    if (button.getAttribute('aria-busy') === 'true') return;
+    button.setAttribute('aria-busy', 'true');
+    const reply = await askVisitsBefore(true);
+    button.removeAttribute('aria-busy');
+    if (!reply || !reply.ok) {
+      askToRemoveBefore(false);
+      showToast('They weren’t removed. Try again.', 'error');
+      return;
+    }
+    askToRemoveBefore(false);
+    $('forget-before-remove').hidden = true;
+    $('forget-before-line').textContent = 'Removed. From now on they go by themselves.';
+    toggle.focus();
+  });
+
+  browserAPI.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[SETTINGS_KEY]) renderBlockedVisits();
+  });
+  if (browserAPI.permissions && browserAPI.permissions.onAdded) {
+    browserAPI.permissions.onAdded.addListener(() => renderBlockedVisits());
+    browserAPI.permissions.onRemoved.addListener(() => renderBlockedVisits());
+  }
+  renderBlockedVisits();
 }
 
 function setupExtensionsLock() {
@@ -5742,6 +5894,7 @@ async function init() {
   // Private windows, and the extensions page lock
   setupExtensionsLock();
   setupProtectionCheck();
+  setupBlockedVisits();
 
   $('save').addEventListener('click', async () => {
     const settings = await getSettings();

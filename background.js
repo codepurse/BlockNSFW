@@ -32,6 +32,7 @@ try {
     self.importScripts('shared/proxied-url.js');
     self.importScripts('shared/unsafe-search.js');
     self.importScripts('shared/quiet-look.js');
+    self.importScripts('shared/blocked-visits.js');
   }
 } catch (_) {
   // shared/hostname.js or shared/host-keywords.js could not be loaded
@@ -556,6 +557,7 @@ const DEFAULT_SETTINGS = {
   gatewaysCustom: [], // the user's own gateway sites: 'site.com' or 'site.com/path'
   gatewayPauseSeconds: 10,
   lockExtensionsPage: false, // opt-in: the browser's extensions page asks for the PIN or Pact (shared/extensions-lock.js)
+  forgetBlockedPages: false, // opt-in: a blocked page's visit is removed from the browser's history (shared/blocked-visits.js)
 };
 
 // Default trusted domains for images (gaming, social media, e-commerce platforms)
@@ -2221,7 +2223,25 @@ function hasPendingBlocks() {
 }
 
 /**
- * Record one block. Cheap and synchronous: no storage, no IPC.
+ * With "Remove blocked pages from it" on (Settings › Protection › Your
+ * browser's history), takes this visit out of the browser's history. Runs by
+ * itself: a block never waits for it.
+ */
+async function forgetBlockedVisit(url) {
+  const V = self.BlockedVisits;
+  if (!V || !url) return;
+  try {
+    const settings = await getSettings();
+    if (settings[V.SETTING] !== true || !(await V.allowed(browserAPI))) return;
+    const slack = V.slackFor(browserAPI.runtime.getURL(''));
+    await V.soon(seen => V.forget(browserAPI.history, url, seen, slack));
+  } catch (error) {
+    console.warn('BlockNSFW: a blocked visit could not be removed from history', error);
+  }
+}
+
+/**
+ * Record one block. Synchronous: storage is written once per batch.
  */
 function queueBlockEvent(type, { url = '', title = '', reason = '', tabId, count = 1 } = {}) {
   const n = Number.isFinite(count) && count > 0 ? Math.floor(count) : 1;
@@ -2232,6 +2252,7 @@ function queueBlockEvent(type, { url = '', title = '', reason = '', tabId, count
     pendingBlocks.lastWebsiteBlocked = {
       url, title, reason, timestamp: pendingBlocks.lastBlockedAt
     };
+    forgetBlockedVisit(url);
   }
 
   if (url) {
@@ -5093,6 +5114,85 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
     sendResponse({ record });
   }
   return false;
+});
+
+// ============================================
+// BLOCKED PAGES IN THE BROWSER'S HISTORY (shared/blocked-visits.js)
+// ============================================
+// Each visit is removed as its block is counted (forgetBlockedVisit). Here are
+// the blocked page itself, the ones from before the switch was on, which
+// Settings counts and offers to remove, and giving the permission back.
+
+// The page shown in place of a held one is a visit too, and the person's own
+// blocked page has the held address in its link. Seen from the tab, not from
+// the block: going back to it lists it all over again.
+async function forgetShownPage(url) {
+  const V = self.BlockedVisits;
+  const settings = await getSettings();
+  if (settings[V.SETTING] !== true) return;
+  if (!V.isShownPage(url, browserAPI.runtime.getURL('blocked.html'), settings.customBlockedPageUrl)) return;
+  if (!(await V.allowed(browserAPI))) return;
+  await V.soon(() => browserAPI.history.deleteUrl({ url }));
+}
+
+try {
+  browserAPI.tabs.onUpdated.addListener((tabId, changeInfo) => {
+    // Most tabs stop here: both kinds of page have one of these in the link.
+    if (!self.BlockedVisits || !changeInfo || !/[?&](k|url)=/.test(changeInfo.url || '')) return;
+    forgetShownPage(changeInfo.url).catch(e => console.warn('BlockNSFW: the blocked page could not be removed from history', e));
+  });
+} catch (_) {
+  // tabs.onUpdated unavailable in this build.
+}
+
+// Pages in the audit log that are still in history. One allowed since it was
+// held is left out: visits to it are the person's own.
+async function blockedVisitsBefore(remove) {
+  const V = self.BlockedVisits;
+  const settings = await getSettings();
+  if (settings[V.SETTING] !== true || !(await V.allowed(browserAPI))) return { ok: false };
+  if (!isReady) await initReady;
+  const history = browserAPI.history;
+  const store = await browserAPI.storage.local.get([AUDIT_BLOCKED_KEY, V.CHECKED_KEY]);
+  const until = Date.now() - V.SETTLE_MS;
+  const held = [];
+  for (const url of V.pagesIn(store[AUDIT_BLOCKED_KEY], Number(store[V.CHECKED_KEY]) || 0, until)) {
+    if (!isInRemoteWhitelist(new URL(url).hostname) && !(await isWhitelisted(url))) held.push(url);
+  }
+  const pages = await V.stillThere(history, held);
+  const base = browserAPI.runtime.getURL('blocked.html');
+  const own = await V.ownPages(history, browserAPI.runtime.id, base);
+  if (remove) {
+    const slack = V.slackFor(browserAPI.runtime.getURL(''));
+    for (const url of pages) await V.forget(history, url, [], slack);
+    await V.each(own, url => history.deleteUrl({ url }));
+  }
+  if (remove || !pages.length) await browserAPI.storage.local.set({ [V.CHECKED_KEY]: until });
+  return { ok: true, pages: pages.length, own: own.length };
+}
+
+browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || message.type !== 'blocked_visits_before') return false;
+  if (!self.BlockedVisits || !isExtensionPageSender(sender)) {
+    sendResponse({ ok: false });
+    return false;
+  }
+  blockedVisitsBefore(message.remove === true).then(sendResponse, (error) => {
+    console.warn('BlockNSFW: history could not be read', error);
+    sendResponse({ ok: false });
+  });
+  return true;
+});
+
+// Off, however it went off: the switch, a reset, a restored backup.
+browserAPI.storage.onChanged.addListener((changes, area) => {
+  const V = self.BlockedVisits;
+  if (area !== 'local' || !V || !changes[SETTINGS_KEY]) return;
+  const { oldValue, newValue } = changes[SETTINGS_KEY];
+  if (!oldValue || oldValue[V.SETTING] !== true || (newValue && newValue[V.SETTING] === true)) return;
+  V.giveBack(browserAPI.permissions);
+  // Blocks from here on stay in history, so the next look starts over.
+  browserAPI.storage.local.remove(V.CHECKED_KEY);
 });
 
 // ============================================
