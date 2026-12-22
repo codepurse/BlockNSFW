@@ -1,6 +1,6 @@
 # Privacy Policy for BlockNSFW
 
-**Last Updated:** December 16, 2026
+**Last Updated:** December 22, 2026
 
 ## Overview
 
@@ -16,7 +16,7 @@ BlockNSFW may handle data in the following ways:
 - **When you change settings:** the extension stores your configuration and related preferences in browser extension storage on your device.
 - **When optional network-based features are used:** the extension may send limited data to third-party services that help provide a feature, such as DNS filtering, rule updates, or Reddit NSFW checks.
 - **When you manually submit a report:** the extension sends the information you choose to submit, along with limited technical data needed to process the report.
-- **To lock the browser's extensions page, and to keep blocking when site access is switched off:** the extension sees the address of each tab as it changes (the browser's "tabs" permission). It uses it to tell whether the tab is the browser's own extensions page (such as chrome://extensions or about:addons), and, only while BlockNSFW's site access is switched off, to check the page against the blocklist on your device, the way it would otherwise check it inside the page. Those addresses are not kept or sent anywhere. A page held while site access is off keeps its address in the browser's session storage, in memory only, until the page goes on or the browser closes.
+- **To lock the browser's extensions page, to block or pause the browser's extension store when you list it or make it a gateway, and to keep blocking when site access is switched off:** the extension sees the address of each tab as it changes (the browser's "tabs" permission). It uses it to tell whether the tab is the browser's own extensions page (such as chrome://extensions or about:addons), and to check two kinds of page against your blocklist and gateways on your device, the way it would otherwise check them inside the page: the browsers' own extension stores, where no extension can run, and, only while BlockNSFW's site access is switched off, every page. Those addresses are not kept or sent anywhere. A page held this way keeps its address in the browser's session storage, in memory only, until the page goes on or the browser closes. A gateway's pause page has the address in its own link instead, on a store as on any other site, so that Go on can open it.
 - **For Goodnight, if you use it:** when you say goodnight, the extension reads the address and title of each open tab (the same "tabs" permission) and keeps them on your device, window by window, so it can bring them back in the morning. It closes the browser's windows only when you say goodnight or tap "Go back to bed". Those addresses are never sent anywhere, and they are deleted when you bring the tabs back or choose "Start fresh". Tabs in private windows are never kept.
 
 ## Data We Handle

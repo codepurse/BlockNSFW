@@ -62,6 +62,7 @@
     'Whitelist': 'allow unblock unlock exception site website wrong mistake false allowlist',
 
     // Security
+    'Protection check': 'gaps holes bypass loophole secure checkup weak ways round',
     'The Pact': 'delay cooldown lock commitment wait witness partner',
     'The wait': 'delay cooldown pact hours days',
     'Witness': 'accountability partner friend parent code pact',

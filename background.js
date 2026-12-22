@@ -5023,7 +5023,8 @@ extLockSweep().catch(e => console.warn('BlockNSFW: extensions page sweep failed'
 // withheld the background judges each page itself: with protection locked
 // every page waits on access.html until access is given back, otherwise
 // listed sites go to the blocked page. While access is there, the tab
-// listener returns at once.
+// listener returns at once, except on the browsers' own extension stores,
+// which no extension's site access covers (storePageHeld below).
 
 // null until checked on this wake.
 let siteAccessGranted = null;
@@ -5031,6 +5032,8 @@ let siteAccessGranted = null;
 // one navigation fires several updates, and a block must count once.
 const siteAccessSending = new Set();
 const siteAccessRecent = new Map();
+// Where a tab went while its last page was still being judged.
+const siteAccessNext = new Map();
 
 async function siteAccessCheck() {
   siteAccessGranted = self.SiteAccess ? await self.SiteAccess.contains(browserAPI.permissions) : true;
@@ -5083,10 +5086,14 @@ function siteAccessReason(url) {
 
 // The blocked page, reached the way content.js reaches it: the address in
 // session storage under a random key, never in the URL.
-async function siteAccessBlock(tabId, url) {
-  const reason = siteAccessReason(url);
+//
+// The page the tab was on stays behind it in history, where content.js would
+// have replaced it. `back` says so, or the blocked page's Go back would open
+// that page again, and it would be held again.
+async function siteAccessBlock(tabId, url, found) {
+  const reason = found ? found.reason : siteAccessReason(url);
   const key = await siteAccessStash(`pblocker_block_detail_${self.SiteAccess.newHoldKey().slice(self.SiteAccess.HOLD_PREFIX.length)}`,
-    { url, reason, matched: [], score: null, rule: null });
+    { url, reason, matched: [], score: null, rule: (found && found.rule) || null, back: 2 });
   const page = key
     ? `blocked.html?k=${encodeURIComponent(key)}`
     : `blocked.html?url=${encodeURIComponent(url)}&reason=${encodeURIComponent(reason)}`;
@@ -5099,23 +5106,116 @@ async function siteAccessBlock(tabId, url) {
   await browserAPI.tabs.update(tabId, { url: browserAPI.runtime.getURL(page) });
 }
 
+// The browsers' own extension stores. No content script runs there, and the
+// request rules don't reach them, so a store on the user's blocklist opened all
+// the same (reported 2026-12-09). The tabs permission shows the address, so the
+// background judges it. Only the user's own entries and subscribed lists count:
+// the word filters never judged a store, where every blocker's page is full of
+// the words they look for. Same hosts as isExtensionStorePage in content.js.
+//
+// A gateway on a store is the same: the pause, and closed in Storm Mode and
+// Risk Hours (storeGateway).
+const STORE_HOSTS = ['chromewebstore.google.com', 'chrome.google.com', 'addons.mozilla.org', 'microsoftedge.microsoft.com'];
+
+function isStorePage(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    return STORE_HOSTS.some(host => u.hostname === host || u.hostname.endsWith('.' + host));
+  } catch (_) {
+    return false;
+  }
+}
+
+// What holds this store page: { reason, rule }, or null when nothing does.
+async function storePageHeld(url) {
+  if (!isReady) await initReady;
+  const hostname = new URL(url).hostname.toLowerCase();
+  if (!urlMatchesCompiled(url) && !hostListedInSubscriptions(hostname)) return null;
+  const settings = await getSettings();
+  if (!settings.enabled) return null;
+  if (isInRemoteWhitelist(hostname) || await isWhitelisted(url)) return null;
+  const rule = liveListEntries(settings.customPatterns)
+    .find(entry => buildHostPatterns([entry]).some(regex => regex.test(url)));
+  return rule ? { reason: 'custom_blocklist', rule } : { reason: 'default_blocklist', rule: null };
+}
+
+// The gateway in front of this store page now, or null (shared/gateways.js).
+async function storeGateway(url) {
+  const G = self.Gateways;
+  if (!G) return null;
+  const settings = await getSettings();
+  if (!settings.enabled || !G.match(url, settings)) return null;
+  const store = await browserAPI.storage.local.get(G.HOLD_KEYS);
+  return G.holds(url, settings, store, self.DomainValidate && self.DomainValidate.whitelistPathMatches, Date.now());
+}
+
+// The store page stays behind the pause in history, as it does in siteAccessBlock.
+async function siteAccessPause(tabId, url, gateway) {
+  await browserAPI.tabs.update(tabId, { url: browserAPI.runtime.getURL(self.Gateways.pausePath(gateway, url, 2)) });
+}
+
+// Said before a tab is sent, so that arriving where it is sent clears it.
+function siteAccessSent(tabId, url) {
+  siteAccessRecent.set(tabId, url);
+  setTimeout(() => { if (siteAccessRecent.get(tabId) === url) siteAccessRecent.delete(tabId); }, 3000);
+}
+
+// A store already open meets its gateway when the gateway is added, when Storm
+// Mode or Risk Hours begin, and when the whitelist entry that let it through
+// goes: content.js does the same on every other site.
+async function storeGatewaySweep() {
+  const settings = await getSettings();
+  if (!self.Gateways || !settings.enabled || !self.Gateways.count(settings)) return;
+  let tabs = [];
+  try {
+    tabs = await browserAPI.tabs.query({});
+  } catch (_) {}
+  for (const tab of tabs) {
+    const url = tab && tab.url;
+    if (!isStorePage(url) || siteAccessSending.has(tab.id)) continue;
+    siteAccessSending.add(tab.id);
+    try {
+      const gateway = await storeGateway(url);
+      if (!gateway) continue;
+      siteAccessSent(tab.id, url);
+      await siteAccessPause(tab.id, url, gateway);
+    } catch (error) {
+      console.warn('BlockNSFW: a store tab could not be sent to its gateway', error);
+    } finally {
+      siteAccessSending.delete(tab.id);
+    }
+  }
+}
+
 function siteAccessVisit(tabId, url) {
-  if (typeof tabId !== 'number' || siteAccessSending.has(tabId)) return Promise.resolve();
+  if (typeof tabId !== 'number') return Promise.resolve();
+  if (siteAccessSending.has(tabId)) {
+    siteAccessNext.set(tabId, url);
+    return Promise.resolve();
+  }
   if (siteAccessRecent.get(tabId) === url) return Promise.resolve();
   siteAccessSending.add(tabId);
   return (async () => {
     const mode = await siteAccessMode();
-    if (mode === 'off') return;
-    if (mode === 'hold') {
-      await siteAccessHold(tabId, url);
-    } else if (await shouldBlock(url)) {
-      await siteAccessBlock(tabId, url);
-    } else {
-      return;
+    const store = mode !== 'hold' && isStorePage(url);
+    const held = store ? await storePageHeld(url) : null;
+    const gateway = store && !held ? await storeGateway(url) : null;
+    if (!held && !gateway) {
+      if (mode === 'off') return;
+      if (mode === 'net' && !(await shouldBlock(url))) return;
     }
-    siteAccessRecent.set(tabId, url);
-    setTimeout(() => { if (siteAccessRecent.get(tabId) === url) siteAccessRecent.delete(tabId); }, 3000);
-  })().finally(() => siteAccessSending.delete(tabId));
+    siteAccessSent(tabId, url);
+    if (mode === 'hold') await siteAccessHold(tabId, url);
+    else if (gateway) await siteAccessPause(tabId, url, gateway);
+    else await siteAccessBlock(tabId, url, held);
+  })().finally(() => {
+    siteAccessSending.delete(tabId);
+    // The tab moved while that page was being judged, and it was let through.
+    const next = siteAccessNext.get(tabId);
+    siteAccessNext.delete(tabId);
+    if (next && next !== url && siteAccessRecent.get(tabId) !== url) return siteAccessVisit(tabId, next);
+  });
 }
 
 // Every open page, when access goes or protection locks while it is gone.
@@ -5133,11 +5233,14 @@ async function siteAccessSweep() {
 
 try {
   browserAPI.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-    if (!self.SiteAccess || siteAccessGranted === true || !changeInfo) return;
+    if (!self.SiteAccess || !changeInfo) return;
     let url = '';
     if (typeof changeInfo.url === 'string') url = changeInfo.url;
     else if (changeInfo.status === 'loading' && tab) url = tab.url || tab.pendingUrl || '';
+    // Moved on to another page: coming straight back is a new visit.
+    if (typeof changeInfo.url === 'string' && siteAccessRecent.get(tabId) !== url) siteAccessRecent.delete(tabId);
     if (!self.SiteAccess.isWebUrl(url)) return;
+    if (siteAccessGranted === true && !isStorePage(url)) return;
     siteAccessVisit(tabId, url).catch(e => console.warn('BlockNSFW: site access check failed', e));
   });
 } catch (_) {
@@ -5155,6 +5258,11 @@ if (browserAPI.permissions && browserAPI.permissions.onAdded) {
   // access.html sees this too and sends its tab on.
   browserAPI.permissions.onAdded.addListener(() => { siteAccessCheck().catch(() => {}); });
 }
+
+browserAPI.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !(changes[SETTINGS_KEY] || changes[WHITELIST_KEY] || changes.pblocker_boost_state)) return;
+  storeGatewaySweep().catch(e => console.warn('BlockNSFW: store gateway sweep failed', e));
+});
 
 browserAPI.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || siteAccessGranted !== false || !self.ExtensionsLock) return;

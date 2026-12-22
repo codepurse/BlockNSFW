@@ -343,6 +343,20 @@
     .milestone-line:hover .milestone-open {
       text-decoration: underline;
     }
+    /* The protection check's line (shared/protection-check.js): the same
+       shape, with no eyebrow and no drawing. */
+    .check-line {
+      display: block;
+    }
+    .check-line[hidden] {
+      display: none;
+    }
+    .check-line .milestone-lead {
+      margin-top: 0;
+    }
+    .check-line .milestone-desc {
+      margin-top: var(--space-1);
+    }
     .milestone-art {
       display: block;
       width: 76px;
@@ -839,6 +853,21 @@
     </svg>
   </a>
 
+  <!-- The protection check (shared/protection-check.js): how many gaps there
+       are, and the way to Settings › Security, where each has its button.
+       Hidden with none, while protection is off, during Storm Mode and risk
+       hours, and while one of the lines above is showing. -->
+  <a class="milestone-line check-line" id="check-line" href="options.html#security" hidden>
+    <span class="milestone-words">
+      <span class="milestone-lead" id="check-lead"></span>
+      <span class="milestone-desc" id="check-desc"></span>
+      <span class="arrow-link milestone-open">
+        <span id="check-go">See them</span>
+        <svg class="icon icon-12 icon-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9.5 4l4 4-4 4" /></svg>
+      </span>
+    </span>
+  </a>
+
   <!-- Achievements and their rewards (shared/achievements.js): the run
        shield, a comeback on its way, focus and your own goal, each once it's
        reached; then, for a few days after an achievement and only without
@@ -1254,6 +1283,7 @@
   <script src="shared/goodnight.js"></script>
   <script src="shared/extensions-lock.js"></script>
   <script src="shared/site-access.js"></script>
+  <script src="shared/protection-check.js"></script>
   <script src="shared/model-download-notice.js"></script>
   <script src="shared/weekly.js"></script>
   <script src="shared/supporter.js"></script>

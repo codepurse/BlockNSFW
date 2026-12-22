@@ -2,6 +2,48 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Added
+
+- **Protection check.** Settings › Security now opens with what still lets
+  someone round BlockNSFW, and one button to close each: private windows it
+  doesn't run in, a PIN that hasn't been set, the extensions page left
+  unlocked, and, when they're off, site access, Safe Search and the block on
+  other search engines. A closed one stays on the list and says so. Under it
+  are what is closed already and what no extension can close (removing it,
+  guest windows, another browser), with Extension Guard for those. The popup
+  says how many gaps there are, in one line, until they're closed. It adds no
+  lock of its own: every button presses a setting that was already there, with
+  that setting's own warning. A pact, or an access code asked on every change,
+  counts in place of a PIN. During Storm Mode and Risk Hours it's hidden in
+  both places, so it is never a list of ways out on a hard night. Free for
+  everyone. `shared/protection-check.js` holds what counts as a gap and the
+  words.
+
+### Fixed
+
+- **Your blocklist holds inside sites that change page without reloading.**
+  Many sites are built as one page that swaps its content when you click. An
+  entry for part of such a site (`example.com/section`), a `/pattern/` or a
+  `title/…/` entry held the page when it was opened straight, but not when it
+  was reached by a click inside the site. Every new address and title there is
+  now checked against your entries as it changes, and so are the patterns of
+  lists you subscribe to. Your whitelist still comes first.
+- **Your blocklist holds the browsers' extension stores.** Browsers let no
+  extension run on the Chrome Web Store, or on Firefox's and Edge's own stores,
+  so listing one did nothing. BlockNSFW now sees the tab's address and sends it
+  to the blocked page. Only your own entries and the lists you subscribe to
+  count there; an unlisted store opens as before.
+- **Gateways work on the extension stores.** A gateway on the Chrome Web Store,
+  or on Firefox's or Edge's own store, never paused and never closed, for the
+  same reason. It now pauses there like anywhere else, Go on opens it for the
+  usual fifteen minutes, and Storm Mode and Risk Hours close it, a store
+  already open in a tab included. `Gateways.holds` is now the one rule for
+  whether a gateway stands in front of an address, for every site.
+- **Go back** on the blocked page and on a closed gateway steps over a page
+  that was held this way, instead of opening it again.
+
 ## [2.0.15] - 2026-12-17
 
 ### Added

@@ -17,6 +17,10 @@
 
   var PASS_KEY = 'pblocker_gateway_pass';     // storage.local: { [key]: expiresAt }
   var STOPS_KEY = 'pblocker_gateway_stops';   // storage.local: see normalizeStops
+  var BOOST_KEY = 'pblocker_boost_state';     // storage.local: shared/boost.js STATE_KEY
+  var WHITELIST_KEY = 'pblocker_whitelist';
+  // What `holds` reads from storage, besides the settings.
+  var HOLD_KEYS = [BOOST_KEY, PASS_KEY, WHITELIST_KEY];
   var PAUSES = [5, 10, 30, 60];               // seconds
   var DEFAULT_PAUSE = 10;
   // After Go on, the site stays open this long before the pause comes back.
@@ -223,6 +227,31 @@
     return passes;
   }
 
+  // --- Whether a gateway stands in front of an address now ------------------------
+
+  // The gateway this address meets, or null: it isn't on one, its own page is
+  // whitelisted, or a recent Go on covers it. Storm Mode and Risk Hours close
+  // every gateway, Go on or not. The one answer for content.js, and for
+  // background.js on the browsers' own stores, where no content script runs.
+  // `store` holds HOLD_KEYS.
+  function holds(href, settings, store, pathMatches, now) {
+    var hit = match(href, settings);
+    if (!hit) return null;
+    var s = store && typeof store === 'object' ? store : {};
+    if (exempt(href, s[WHITELIST_KEY], pathMatches, now)) return null;
+    var boost = s[BOOST_KEY];
+    var closed = !!(boost && (boost.active === 'storm' || boost.active === 'risk') &&
+      (!Number(boost.until) || Number(boost.until) > now));
+    return !closed && passValid(s[PASS_KEY], hit.key, now) ? null : hit;
+  }
+
+  // The pause page for it. `back` is how far behind it the page before the
+  // gateway is, when that isn't the one just before (gateway.js goBack).
+  function pausePath(hit, href, back) {
+    return 'gateway.html?g=' + encodeURIComponent(hit.key) + '&to=' + encodeURIComponent(href) +
+      (back > 1 ? '&back=' + back : '');
+  }
+
   // --- Not tonight: the count ----------------------------------------------------
 
   function normalizeStops(raw) {
@@ -274,6 +303,7 @@
   var exported = {
     PASS_KEY: PASS_KEY,
     STOPS_KEY: STOPS_KEY,
+    HOLD_KEYS: HOLD_KEYS,
     PAUSES: PAUSES,
     DEFAULT_PAUSE: DEFAULT_PAUSE,
     PASS_MS: PASS_MS,
@@ -291,6 +321,8 @@
     isImageSearch: function (href) { var u = parse(href); return !!u && isImageSearch(u); },
     passValid: passValid,
     addPass: addPass,
+    holds: holds,
+    pausePath: pausePath,
     normalizeStops: normalizeStops,
     addStop: addStop,
     pattern: pattern

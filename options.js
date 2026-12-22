@@ -4005,6 +4005,171 @@ function setupAccessBanner() {
   renderAccessBanner();
 }
 
+// --- The protection check (shared/protection-check.js) -----------------------
+//
+// The top of Security: the gaps, each with the button that closes it. A button
+// here presses the setting that was already on this page, so its own warning,
+// its own dialogs and its own rules apply, and all of them only tighten
+// protection. Hidden during Storm Mode and Risk Hours.
+
+// Turns a switch on by pressing it. Never presses one that is on already.
+function pressOn(id) {
+  const box = $(id);
+  if (box && !box.checked && !box.disabled) box.click();
+}
+
+const CHECK_BUTTONS = {
+  on: () => pressOn('enabled'),
+  // Asked straight from the click: Firefox shows the prompt only inside the gesture.
+  access: () => self.SiteAccess.request(browserAPI.permissions).then((ok) => {
+    if (!ok) showToast('Your browser didn’t give BlockNSFW access.', 'warning');
+  }),
+  private: () => openExtensionsPageToTurnOnPrivate(false),
+  pin: () => $('set-pin').click(),
+  page: async () => {
+    // The switch may still be drawn as it was before a PIN was set.
+    await renderExtensionsLock();
+    const { state } = await readExtensionsLock();
+    if (state.pin || state.pact) pressOn('lock-extensions-page');
+    else $('set-pin').click();
+  },
+  safe: () => pressOn('safe-search-enabled'),
+  engines: () => pressOn('unsafe-search-enabled')
+};
+
+function buildCheckRow(id) {
+  const li = document.createElement('li');
+  li.className = 'pcheck-row';
+  li.dataset.gap = id;
+  const text = document.createElement('div');
+  text.className = 'pcheck-text';
+  const title = document.createElement('p');
+  title.className = 'pcheck-title';
+  title.id = `pcheck-${id}-title`;
+  title.tabIndex = -1;
+  const says = document.createElement('p');
+  says.className = 'pcheck-says';
+  says.id = `pcheck-${id}-says`;
+  text.append(title, says);
+  li.append(text);
+  return li;
+}
+
+// The right of a row: its button, why there isn't one yet, or "closed". Left
+// alone when it hasn't changed, so a redraw never takes a button from under a
+// finger or the keyboard.
+function fillCheckRow(li, row) {
+  li.querySelector('.pcheck-title').textContent = row.title;
+  li.querySelector('.pcheck-says').textContent = row.says;
+  const kind = !row.open ? 'done' : row.does ? 'does' : 'wait';
+  const words = !row.open ? 'closed' : row.does || row.wait;
+  const was = li.querySelector(':scope > :not(.pcheck-text)');
+  if (was && was.dataset.kind === kind && was.textContent === words) return;
+  let side;
+  if (kind === 'does') {
+    side = document.createElement('button');
+    side.type = 'button';
+    side.className = 'btn btn-primary';
+    side.setAttribute('aria-describedby', `pcheck-${row.id}-title pcheck-${row.id}-says`);
+    side.addEventListener('click', () => {
+      Promise.resolve(CHECK_BUTTONS[row.id]()).catch(() => showToast('That didn’t open. Try again.', 'warning'));
+    });
+  } else {
+    side = document.createElement('p');
+    side.className = kind === 'done' ? 'meta meta-pine pcheck-done' : 'pcheck-wait';
+  }
+  side.dataset.kind = kind;
+  side.textContent = words;
+  if (was) was.replaceWith(side);
+  else li.append(side);
+}
+
+function fillCheckList(list, items, name, says) {
+  list.replaceChildren(...items.map((item) => {
+    const li = document.createElement('li');
+    const a = document.createElement(name.tag);
+    a.className = name.className;
+    a.textContent = item.title;
+    const b = document.createElement(says.tag);
+    if (says.className) b.className = says.className;
+    b.textContent = item.says;
+    li.append(a, ...(name.tag === 'span' ? [' '] : []), b);
+    return li;
+  }));
+}
+
+// The newest look wins: two changes close together (a PIN set, then the page
+// drawn again) could otherwise finish in the wrong order.
+let checkRun = 0;
+
+async function renderProtectionCheck() {
+  const box = $('protection-check');
+  const Check = self.ProtectionCheck;
+  if (!box || !Check || !ExtensionsLock) return;
+  const run = ++checkRun;
+  const facts = await Check.read(browserAPI, navigator.userAgent);
+  if (run !== checkRun) return;
+  const now = Check.look(facts);
+  if (now.hidden) {
+    box.hidden = true;
+    return;
+  }
+
+  const rows = $('pcheck-rows');
+  const focused = rows.contains(document.activeElement) ? document.activeElement : null;
+  const focusedRow = focused ? focused.closest('.pcheck-row') : null;
+
+  // aria-live: written only when it changes, so it is read out once.
+  if ($('pcheck-head').textContent !== now.headline) $('pcheck-head').textContent = now.headline;
+  $('pcheck-lead').textContent = now.lead;
+  const wanted = now.rows.map((row) => row.id);
+  [...rows.children].forEach((li) => { if (!wanted.includes(li.dataset.gap)) li.remove(); });
+  now.rows.forEach((row, i) => {
+    let li = rows.querySelector(`[data-gap="${row.id}"]`);
+    if (!li) li = buildCheckRow(row.id);
+    if (rows.children[i] !== li) rows.insertBefore(li, rows.children[i] || null);
+    fillCheckRow(li, row);
+  });
+
+  fillCheckList($('pcheck-closed'), now.closed,
+    { tag: 'p', className: 'pcheck-closed-name' }, { tag: 'p', className: 'pcheck-closed-says' });
+  $('pcheck-closed-box').hidden = now.closed.length === 0;
+  fillCheckList($('pcheck-beyond-list'), now.beyond,
+    { tag: 'span', className: 'pcheck-beyond-name' }, { tag: 'span', className: '' });
+  $('pcheck-beyond-says').textContent = now.beyondSays;
+  $('pcheck-beyond').hidden = now.beyond.length === 0;
+  $('pcheck-guard-off').hidden = facts.byPolicy;
+  $('pcheck-guard-on').hidden = !facts.byPolicy;
+  box.hidden = false;
+
+  // The button that had focus is gone: its row takes over, or the headline.
+  if (focused && !focused.isConnected) {
+    const next = focusedRow && focusedRow.isConnected ? focusedRow.querySelector('.pcheck-title') : $('pcheck-head');
+    next.focus({ preventScroll: true });
+  }
+}
+
+function setupProtectionCheck() {
+  if (!$('protection-check') || !self.ProtectionCheck || !ExtensionsLock) return;
+  const again = () => {
+    renderProtectionCheck().catch((err) => console.warn('BlockNSFW: the protection check failed', err));
+  };
+  const watched = ExtensionsLock.keys().filter((key) => key !== ExtensionsLock.ALLOW_KEY);
+  browserAPI.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && watched.some((key) => key in changes)) again();
+  });
+  if (browserAPI.permissions && browserAPI.permissions.onAdded) {
+    browserAPI.permissions.onAdded.addListener(again);
+    browserAPI.permissions.onRemoved.addListener(again);
+  }
+  // Private windows change on the browser's own page, which says nothing here.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') again();
+  });
+  window.addEventListener('focus', again);
+  again();
+}
+
 // Turning the lock on is free, as every strengthening is, but it can shut
 // someone out of their own extensions page, so it asks once, with the same
 // list the Settings row shows. Cancel is where focus starts.
@@ -5562,6 +5727,7 @@ async function init() {
 
   // Private windows, and the extensions page lock
   setupExtensionsLock();
+  setupProtectionCheck();
 
   $('save').addEventListener('click', async () => {
     const settings = await getSettings();

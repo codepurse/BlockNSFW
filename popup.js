@@ -653,6 +653,44 @@ async function renderMilestoneLine() {
   }
 }
 
+// The protection check (shared/protection-check.js): how many gaps there are,
+// and the way to Settings › Security, where each has the button that closes
+// it. One thing at a time: a storm warning, a goodnight or a milestone goes
+// first, and this waits for the next time the popup opens.
+async function renderCheckLine() {
+  const line = $('check-line');
+  const Check = self.ProtectionCheck;
+  if (!line || !Check || !self.ExtensionsLock) return;
+  let says = null;
+  try {
+    says = Check.look(await Check.read(browserAPI, navigator.userAgent)).popup;
+  } catch (_) {}
+  const taken = ['storm-warn', 'gn-pop', 'milestone-line'].some((id) => $(id) && !$(id).hidden);
+  if (says && !taken) {
+    $('check-lead').textContent = says.lead;
+    $('check-desc').textContent = says.desc;
+    $('check-go').textContent = says.go;
+  }
+  line.hidden = !says || taken;
+}
+
+function setupCheckLine() {
+  const line = $('check-line');
+  if (!line || !self.ExtensionsLock) return;
+  line.addEventListener('click', (e) => {
+    e.preventDefault();
+    openPage('options.html#security');
+  });
+  const watched = self.ExtensionsLock.keys();
+  browserAPI.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && watched.some((key) => key in changes)) renderCheckLine();
+  });
+  if (browserAPI.permissions && browserAPI.permissions.onAdded) {
+    browserAPI.permissions.onAdded.addListener(renderCheckLine);
+    browserAPI.permissions.onRemoved.addListener(renderCheckLine);
+  }
+}
+
 // --- Achievements and their rewards (shared/achievements.js) ----------------------
 
 // The rows: the run shield, a comeback on its way, focus, and the goal
@@ -2381,8 +2419,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderCheckinRow();
   tidySections();
   renderMonthRow();
-  renderStormWarning().then(renderGoodnight);
-  renderMilestoneLine();
+  const offers = renderStormWarning().then(renderGoodnight);
+  const milestone = renderMilestoneLine();
+  // Last: it steps aside for any of those.
+  Promise.allSettled([offers, milestone]).then(renderCheckLine).then(setupCheckLine);
   renderFace();
   renderSections();
 

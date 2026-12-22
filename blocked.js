@@ -26,6 +26,8 @@ let score = getParam('score') || '';
 // it. Only ever read from session storage (loadStashedDetail): never from the
 // address, which any site can set, since this page is web-accessible.
 let rule = '';
+// How far back the page before the held one is: see goBack.
+let backSteps = 1;
 // Whether the detail came from session storage, which only the extension can
 // write. The query string is any website's to set, so only a stashed detail
 // may offer the one-tap report (renderReport).
@@ -468,6 +470,7 @@ async function loadStashedDetail() {
     score = (typeof record.score === 'number' && isFinite(record.score))
       ? record.score.toFixed(2) : '';
     rule = typeof record.rule === 'string' ? record.rule : '';
+    backSteps = record.back === 2 ? 2 : 1;
     detailTrusted = true;
     return true;
   }
@@ -1169,9 +1172,11 @@ function openTab(target) {
 function goBack() {
   // content.js arrives here via location.replace(), so the blocked site is not
   // in history and stepping back lands on whatever preceded it. A tab opened
-  // straight onto a blocked link has nothing behind it at all.
-  if (history.length > 1) {
-    history.back();
+  // straight onto a blocked link has nothing behind it at all. A tab the
+  // background sent here still has the held page behind it (`back` in
+  // background.js siteAccessBlock), so that one is stepped over.
+  if (history.length > backSteps) {
+    history.go(-backSteps);
   } else {
     location.replace('about:blank');
   }

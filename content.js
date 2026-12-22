@@ -2265,7 +2265,8 @@ function enforceInstagramReelsBlock() {
 // on covers it; during Risk Hours and Storm Mode it goes there regardless, and
 // the page says the site is closed. Checked once per address, so an app that
 // navigates with pushState (Instagram's Explore) meets it too. A page the user
-// whitelisted by its own path (Gateways.exempt) never meets it.
+// whitelisted by its own path (Gateways.exempt) never meets it. The browsers'
+// own stores, where this script can't run, are background.js's (storeGateway).
 const GATEWAY_BOOST_KEY = 'pblocker_boost_state';
 let gatewaySettings = null;
 let gatewayCheckedHref = '';
@@ -2292,22 +2293,87 @@ function enforceGateways() {
   const href = window.location.href;
   if (href === gatewayCheckedHref) return;
   gatewayCheckedHref = href;
-  const hit = Gateways.match(href, gatewaySettings);
-  if (!hit) return;
-  browserAPI.storage.local.get([GATEWAY_BOOST_KEY, Gateways.PASS_KEY, 'pblocker_whitelist']).then((store) => {
+  if (!Gateways.match(href, gatewaySettings)) return;
+  browserAPI.storage.local.get(Gateways.HOLD_KEYS).then((store) => {
     if (window.location.href !== href) return; // moved on while this was read
-    const now = Date.now();
     // Without DomainValidate there is no way to read a path entry, so the
     // pause stands rather than guessing.
     const pathMatches = self.DomainValidate && self.DomainValidate.whitelistPathMatches;
-    if (Gateways.exempt(href, store.pblocker_whitelist, pathMatches, now)) return;
-    const boost = store[GATEWAY_BOOST_KEY];
-    const closed = !!(boost && (boost.active === 'storm' || boost.active === 'risk') &&
-      (!Number(boost.until) || Number(boost.until) > now));
-    if (!closed && Gateways.passValid(store[Gateways.PASS_KEY], hit.key, now)) return;
+    const hit = Gateways.holds(href, gatewaySettings, store, pathMatches, Date.now());
+    if (!hit) return;
     try { window.stop(); } catch (_) {}
-    window.location.replace(browserAPI.runtime.getURL('gateway.html') +
-      '?g=' + encodeURIComponent(hit.key) + '&to=' + encodeURIComponent(href));
+    window.location.replace(browserAPI.runtime.getURL(Gateways.pausePath(hit, href)));
+  }).catch(() => {});
+}
+
+// --- Your blocklist, once the page has loaded ----------------------------------
+//
+// instantBlockEarly judges the address a page loads with. A site built as an
+// app then changes page with pushState and loads nothing, so an entry for one
+// part of it (reddit.com/r/example), or a /pattern/, held that part when it was
+// opened straight and not when it was reached by a click inside the site. Each
+// new address is now put to the same entries, with the same whitelist, and so
+// is each new title, for title/…/ entries. Without entries nothing is watched.
+let ownListCheckedHref = window.location.href; // instantBlockEarly has this one
+let ownListWatched = false;
+let ownTitleWatch = null;
+let ownTitleChecked = '';
+
+function watchOwnList() {
+  if (!IS_TOP_FRAME || isExtensionStorePage()) return; // stores: background.js
+  watchOwnTitles();
+  if (ownListWatched || !(customBlockPatterns.length || subscriptionPatterns.length)) return;
+  ownListWatched = true;
+  try {
+    if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+      window.navigation.addEventListener('currententrychange', enforceOwnList);
+      return;
+    }
+  } catch (_) {}
+  // Browsers without the Navigation API: a string compare once a second.
+  setInterval(enforceOwnList, 1000);
+}
+
+function enforceOwnList() {
+  if (!IS_TOP_FRAME || !isEnabled || blockedTriggered) return;
+  watchOwnList();
+  const href = window.location.href;
+  if (href === ownListCheckedHref) return;
+  ownListCheckedHref = href;
+  if (isExtensionStorePage()) return;
+  const host = normalizeHost(window.location.hostname);
+  const rule = customPatternMatchingHost(href, host, customBlockPatterns);
+  // A subscribed list's own patterns, named as they are when a page loads.
+  if (rule === null && !customPatternsMatchHost(href, host, subscriptionPatterns)) return;
+  isCurrentPageWhitelisted().then((allowed) => {
+    if (allowed || window.location.href !== href) return; // moved on: judged again
+    if (rule === null) redirectToBlockedPage('default_blocklist');
+    else redirectToBlockedPage('custom_blocklist', { rule });
+  }).catch(() => {});
+}
+
+// An app sets its title after it moves, so the title is judged when it changes.
+function watchOwnTitles() {
+  if (ownTitleWatch || typeof KeywordPattern === 'undefined' || !KeywordPattern.parseListEntry) return;
+  if (!customBlockPatterns.some((entry) => KeywordPattern.parseListEntry(entry).kind === 'title')) return;
+  if (!document.head) {
+    document.addEventListener('DOMContentLoaded', watchOwnTitles, { once: true });
+    return;
+  }
+  ownTitleWatch = new MutationObserver(() => {
+    const title = document.title;
+    if (title === ownTitleChecked) return;
+    ownTitleChecked = title;
+    enforceOwnTitle();
+  });
+  ownTitleWatch.observe(document.head, { childList: true, subtree: true, characterData: true });
+}
+
+function enforceOwnTitle() {
+  if (!isEnabled || blockedTriggered) return;
+  if (!customPatternsMatchTitle(document.title || '', customBlockPatterns)) return;
+  isCurrentPageWhitelisted().then((allowed) => {
+    if (!allowed) checkCustomTitlePatterns();
   }).catch(() => {});
 }
 
@@ -6159,6 +6225,7 @@ function notifyBackground(type, data = {}) {
 // Main processing functions
 async function processContent() {
   enforceGateways();
+  enforceOwnList();
   if (isProcessing) return;
   enforceFacebookReelsBlock();
   enforceInstagramReelsBlock();
@@ -6862,6 +6929,8 @@ async function init() {
     // diagnostic emitted earlier could only ever see the default (off) and
     // would be dropped even for someone who had turned debugging on.
     consoleLogPageTitle('init');
+    // A listed address the site moved to while the settings were read is left too.
+    enforceOwnList();
     log('Content script initializing on', window.location.hostname);
     await warmCurrentPageBlocklistHost();
     // Known before the observers start. pageWhitelisted used to be set only

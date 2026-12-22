@@ -6,6 +6,9 @@
 // for a while (shared/gateways.js PASS_MS) and Not tonight is counted. During
 // Risk Hours and Storm Mode the site is closed: there is no Go on, only what
 // helps instead.
+//
+// On a browser's own extension store background.js sends the tab instead, and
+// the store page stays behind this one in history: `&back=2` says so.
 
 (function () {
   'use strict';
@@ -88,7 +91,8 @@
   }
 
   function goBack() {
-    if (window.history.length > 1) window.history.back();
+    const steps = params.get('back') === '2' ? 2 : 1;
+    if (window.history.length > steps) window.history.go(-steps);
     else closeTab();
   }
 

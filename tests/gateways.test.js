@@ -99,6 +99,44 @@ test('the sites where a gateway lives are watched, and only those', () => {
   assert.equal(G.onGatewaySite('https://duckduckgo.com/?q=a', { gateways: ['image-search'] }), true);
 });
 
+test('holds is the whole answer: the gateway, the whitelist, the pass and the hard hours', () => {
+  const { whitelistPathMatches } = require('../shared/validate-domain.js');
+  const now = 1e12;
+  const settings = { gatewaysCustom: ['example.org'] };
+  const holds = (store, href = 'https://example.org/a') => G.holds(href, settings, store, whitelistPathMatches, now);
+  assert.equal(holds({}).key, 'custom:example.org');
+  assert.equal(holds(undefined).key, 'custom:example.org');
+  assert.equal(holds({}, 'https://example.com/'), null);
+  const passed = { [G.PASS_KEY]: G.addPass({}, 'custom:example.org', now) };
+  assert.equal(holds(passed), null, 'a recent Go on covers it');
+  for (const active of ['storm', 'risk']) {
+    assert.ok(holds({ ...passed, pblocker_boost_state: { active, until: now + 1 } }), `${active} closes it, Go on or not`);
+    assert.equal(holds({ ...passed, pblocker_boost_state: { active, until: now } }), null, 'and not once it has ended');
+  }
+  const page = [{ domain: 'example.org', path: '/a', type: 'permanent' }];
+  assert.equal(holds({ pblocker_whitelist: page, pblocker_boost_state: { active: 'storm', until: now + 1 } }), null);
+  assert.ok(holds({ pblocker_whitelist: page }, 'https://example.org/b'));
+  assert.deepEqual(G.HOLD_KEYS.slice().sort(), ['pblocker_boost_state', 'pblocker_gateway_pass', 'pblocker_whitelist']);
+  assert.equal(require('../shared/boost.js').STATE_KEY, 'pblocker_boost_state');
+});
+
+test('the pause page keeps the address, and how far back the page before it is', () => {
+  const hit = { key: 'custom:example.org' };
+  const read = (p) => Object.fromEntries(new URL(p, 'https://x.example/').searchParams);
+  assert.deepEqual(read(G.pausePath(hit, 'https://example.org/a?b=1&c=2')), { g: 'custom:example.org', to: 'https://example.org/a?b=1&c=2' });
+  assert.equal(read(G.pausePath(hit, 'https://example.org/', 2)).back, '2');
+});
+
+test('content.js and background.js both ask holds, and neither keeps its own copy of the rule', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const file of ['content.js', 'background.js']) {
+    const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.match(source, /\.holds\(/, file);
+    assert.doesNotMatch(source, /\.passValid\(|Gateways\.exempt\(href/, file);
+  }
+});
+
 test('a page whitelisted by its own path skips the pause; a whole-site entry does not', () => {
   const { whitelistPathMatches } = require('../shared/validate-domain.js');
   const now = 1000;

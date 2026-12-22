@@ -1395,6 +1395,186 @@
       }
     }
 
+    /* The protection check, at the top of Security: how many gaps, a row for
+       each with the button that closes it, then what is closed already and
+       what no extension can close (shared/protection-check.js). Closed is a
+       word and a pine rule, never a colour alone, and nothing moves. */
+    .pcheck > .group-title {
+      font-family: var(--font-mono);
+      font-size: var(--text-meta);
+      font-weight: 500;
+      line-height: 1.35;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--color-ink-3);
+    }
+    .pcheck-head {
+      margin-top: 10px;
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.012em;
+      text-wrap: balance;
+      color: var(--color-ink);
+    }
+    .pcheck-head:focus,
+    .pcheck-title:focus {
+      outline: none;
+    }
+    .pcheck > .group-desc {
+      max-width: 36rem;
+      margin-top: var(--space-2);
+      font-size: 15px;
+      line-height: 1.55;
+      text-wrap: pretty;
+      color: var(--color-ink-2);
+    }
+    .pcheck-rows {
+      margin: var(--space-6) 0 0;
+      padding: 0;
+      border-top: 1px solid var(--color-rule-2);
+      border-bottom: 1px solid var(--color-rule-2);
+      list-style: none;
+    }
+    .pcheck-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3) var(--space-5);
+      min-height: 80px;
+      padding: 14px 0;
+    }
+    .pcheck-row + .pcheck-row {
+      border-top: 1px solid var(--color-rule);
+    }
+    .pcheck-text {
+      flex: 1 1 20rem;
+      min-width: 0;
+    }
+    .pcheck-title {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--color-ink);
+    }
+    .pcheck-says {
+      max-width: 36rem;
+      margin-top: 3px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .pcheck-row > :is(.btn, .pcheck-wait, .pcheck-done) {
+      flex: none;
+      min-width: 136px;
+      text-align: center;
+    }
+    .pcheck-row > .btn {
+      min-height: 44px;
+    }
+    .pcheck-wait {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--color-ink-2);
+    }
+    .pcheck-sub {
+      margin-top: 28px;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--color-ink-2);
+    }
+    .pcheck-closed {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: var(--space-4) var(--space-6);
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .pcheck-closed > li {
+      padding-top: 12px;
+      border-top: 1px solid var(--color-pine);
+    }
+    .pcheck-closed-name {
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--color-ink);
+    }
+    .pcheck-closed-says {
+      margin-top: 3px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .pcheck-beyond {
+      margin-top: 40px;
+    }
+    .pcheck-beyond-title {
+      font-size: 17px;
+      font-weight: 500;
+      line-height: 1.35;
+      text-wrap: balance;
+      color: var(--color-ink);
+    }
+    .pcheck-beyond .group-desc {
+      margin-top: var(--space-2);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .pcheck-beyond-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .pcheck-beyond-list > li {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--color-rule);
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--color-ink-2);
+    }
+    .pcheck-beyond-name {
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .pcheck-guard {
+      max-width: 36rem;
+      margin-top: 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--color-ink-2);
+    }
+    .pcheck-guard-get {
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    @media (min-width: 60rem) {
+      .pcheck-beyond-list > li:first-child {
+        padding-top: 0;
+      }
+    }
+    @media (max-width: 40rem) {
+      .pcheck-head {
+        font-size: 28px;
+      }
+      .pcheck-row > :is(.pcheck-wait, .pcheck-done) {
+        min-width: 0;
+        text-align: left;
+      }
+    }
+    /* Hidden during Storm Mode and Risk Hours: the next group opens the
+       section, as it did before. */
+    .pcheck[hidden] + .group {
+      margin-top: var(--space-6);
+      padding-top: 0;
+      border-top: 0;
+    }
+
     /* Under each section head: what loosening anything here asks for, said
        once instead of under every row. */
     .section-lock {
@@ -6136,6 +6316,42 @@ title/Example Domain/"></textarea>
           <p class="section-desc">Lock your settings, and choose what happens in private windows.</p>
         </header>
 
+        <!-- The protection check (shared/protection-check.js, options.js
+             renderProtectionCheck): what still lets someone round BlockNSFW,
+             with the button that closes each. Every button presses a setting
+             that is on this page anyway. Hidden until it has looked, and
+             during Storm Mode and Risk Hours. -->
+        <div class="group pcheck" id="protection-check" hidden>
+          <h3 class="group-title">Protection check</h3>
+          <p class="pcheck-head" id="pcheck-head" aria-live="polite" tabindex="-1"></p>
+          <p class="group-desc" id="pcheck-lead"></p>
+          <ul class="pcheck-rows" id="pcheck-rows"></ul>
+          <div id="pcheck-closed-box" hidden>
+            <h4 class="pcheck-sub">Already closed</h4>
+            <ul class="pcheck-closed" id="pcheck-closed"></ul>
+          </div>
+          <div class="group-split pcheck-beyond" id="pcheck-beyond" hidden>
+            <div class="group-aside">
+              <h4 class="pcheck-beyond-title">What an extension can’t close</h4>
+              <p class="group-desc" id="pcheck-beyond-says">The browser keeps these open, whatever you set here.</p>
+            </div>
+            <div class="group-body">
+              <ul class="pcheck-beyond-list" id="pcheck-beyond-list"></ul>
+              <div id="pcheck-guard-off">
+                <div data-os="win">
+                  <p class="pcheck-guard">Extension Guard, a free app for Windows, closes all three. A renamed or portable browser can still slip past it.</p>
+                  <a class="arrow-link pcheck-guard-get" href="https://github.com/codepurse/extension-guard/releases/latest" target="_blank" rel="noopener noreferrer">Get Extension Guard <svg class="icon icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg></a>
+                </div>
+                <p class="pcheck-guard" data-os="other" hidden>Extension Guard, the app that closes these, runs only on Windows for now. What works on <span class="os-name">this computer</span> is under <a class="link" href="#guard-group">Hard to remove</a>, below.</p>
+              </div>
+              <!-- Installed by policy already (options.js). -->
+              <div id="pcheck-guard-on" hidden>
+                <p class="pcheck-guard" data-os="win">Extension Guard closes these, with the switches in its own window. A renamed or portable browser can still slip past it.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="group group-split" id="pact-group">
           <div class="group-aside">
           <div class="group-head">
@@ -7016,6 +7232,7 @@ title/Example Domain/"></textarea>
   <script src="shared/extensions-lock.js"></script>
   <script src="shared/platform.js"></script>
   <script src="shared/site-access.js"></script>
+  <script src="shared/protection-check.js"></script>
   <script src="shared/moments.js"></script>
   <script src="shared/written-for.js"></script>
   <script src="shared/gateways.js"></script>
