@@ -16,6 +16,9 @@ const { loadBackgroundContext } = require('./setup.js');
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const settle = () => new Promise((resolve) => setImmediate(resolve));
+// Waits are cut short, and only the long ones (give-up timeouts) may be left
+// behind: an older Node ends the run while a test still waits on an unref'd one.
+const quickTimeout = (fn, ms) => (ms >= 5000 ? setTimeout(fn, ms).unref() : setTimeout(fn, 1));
 
 const MINUTE = 60 * 1000;
 
@@ -214,7 +217,7 @@ function worker(replies, { os } = {}) {
   const seen = { sent: [], created: 0 };
   const ctx = loadBackgroundContext(undefined, (sandbox) => {
     sandbox.importScripts = () => {};
-    sandbox.setTimeout = (fn, ms) => setTimeout(fn, Math.min(ms || 0, ms >= 5000 ? ms : 1)).unref();
+    sandbox.setTimeout = quickTimeout;
     sandbox.chrome.offscreen = {
       createDocument: async () => { seen.created++; },
       closeDocument: async () => {}
@@ -303,7 +306,7 @@ async function openPage({ phone, frame = false }) {
   const sandbox = {
     console: { log() {}, warn() {}, error() {} },
     Map, Set, WeakSet, Date, Math, JSON, RegExp, Promise, URL, Error, Number,
-    setTimeout: (fn, ms) => setTimeout(fn, ms > 1000 ? ms : 0).unref(),
+    setTimeout: quickTimeout,
     clearTimeout,
     document: page,
     location: { hostname: 'news.example', href: 'https://news.example/' },
