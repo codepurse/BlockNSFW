@@ -115,6 +115,19 @@ All notable project changes should be documented here going forward.
   Android (issue 56); reproduced and tested in Chrome on a computer, not on a
   phone. (`closeWhenIdle` in `offscreen.js`, `askOffscreen` in
   `background.js`, `tellPageHidden` in `ai-image-blocker.js`)
+- **The DNS that setup suggests no longer hides YouTube's comments.** The last
+  step of setup offered CleanBrowsing Family and DNS for Family for the whole
+  device. Both answer for YouTube with Google's Restricted Mode address, which
+  hides every comment and refuses some ordinary videos, and setup didn't say
+  so; YouTube is the site named most in the notes people leave when they
+  uninstall. It now offers CleanBrowsing's Adult Filter and Cloudflare for
+  Families, which leave YouTube alone, says that Cloudflare's also blocks many
+  free streaming and download sites, and keeps CleanBrowsing Family as a
+  stricter choice for a child's device, with what it changes. All four blocked
+  the 23 adult sites they were tried on. Nothing changes on a device that
+  already uses one of the old ones until its owner changes the addresses. The
+  DNS check inside BlockNSFW only asks about a site's name, so it never did
+  this. (`onboarding.html`)
 - **Every blocked page is counted, in Chrome too.** Chrome puts an extension's
   background to sleep after half a minute with nothing to do, and drops a
   message from a page that is gone before it wakes. A held page is gone in a

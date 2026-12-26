@@ -394,3 +394,22 @@ test('setup recommends DNS, says who is asked and what they see, and leaves it o
   assert.doesNotMatch(input, /checked/, 'the privacy policy says it starts off');
   assert.match(read('background.js'), /dnsFilterEnabled: false,\r?\n\s*dnsProvider: 'cloudflare'/, 'Cloudflare is still the one asked first');
 });
+
+test('the DNS setup offers for the whole device leaves YouTube alone', () => {
+  const html = read('onboarding.html');
+  const step = html.slice(html.indexOf('data-step="7"'), html.indexOf('id="done"'));
+  const offered = [...step.matchAll(/data-name="([^"]+)" data-copy="([^"]+)"/g)].map((m) => [m[1], m[2]]);
+  // CleanBrowsing Family (.168) and DNS for Family answer for YouTube with
+  // Restricted Mode, which hides every comment.
+  assert.deepEqual(offered, [
+    ['CleanBrowsing Adult Filter', '185.228.168.10, 185.228.169.11'],
+    ['Cloudflare for Families', '1.1.1.3, 1.0.0.3']
+  ]);
+  // What is read is what is copied.
+  const shown = [...step.matchAll(/<p class="dns-addr tnum">(.*?)<\/p>/g)]
+    .map((m) => [...m[1].matchAll(/<span>([\d.]+)<\/span>/g)].map((a) => a[1]).join(', '));
+  assert.deepEqual(shown, offered.map((o) => o[1]));
+  // The guide opens on the Family Filter, and the stricter choice says what it costs.
+  assert.match(step, /There, pick Adult Filter first\./);
+  assert.match(step, /blocks Reddit, and turns on YouTube’s Restricted Mode, which hides comments and some videos\./);
+});

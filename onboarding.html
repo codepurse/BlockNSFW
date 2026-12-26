@@ -501,6 +501,17 @@
     .dns-addr > span {
       white-space: nowrap;
     }
+    .dns-note {
+      margin-top: 0.3em;
+      font-family: var(--font-sans);
+      font-size: clamp(13px, calc(var(--u) * 1.5), 28px);
+      line-height: 1.4;
+      color: var(--color-on-band-2);
+    }
+    .dns-inline {
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
     .addresses .row-label {
       font-family: var(--font-sans);
       font-size: clamp(13px, calc(var(--u) * 1.5), 28px);
@@ -1327,28 +1338,32 @@
           <ul class="list addresses">
             <li>
               <div class="row-text">
-                <span class="row-label" id="dns-cleanbrowsing">CleanBrowsing Family</span>
-                <p class="dns-addr tnum"><span>185.228.168.168</span><span aria-hidden="true">·</span><span>185.228.169.168</span></p>
+                <span class="row-label" id="dns-cleanbrowsing">CleanBrowsing Adult Filter</span>
+                <p class="dns-addr tnum"><span>185.228.168.10</span><span aria-hidden="true">·</span><span>185.228.169.11</span></p>
               </div>
               <button type="button" class="btn btn-ghost copy-btn" aria-describedby="dns-cleanbrowsing"
-                      data-name="CleanBrowsing Family" data-copy="185.228.168.168, 185.228.169.168">Copy</button>
+                      data-name="CleanBrowsing Adult Filter" data-copy="185.228.168.10, 185.228.169.11">Copy</button>
             </li>
             <li>
               <div class="row-text">
-                <span class="row-label" id="dns-family">DNS for Family</span>
-                <p class="dns-addr tnum"><span>94.130.180.225</span><span aria-hidden="true">·</span><span>78.47.64.161</span></p>
+                <span class="row-label" id="dns-cloudflare">Cloudflare for Families</span>
+                <p class="dns-addr tnum"><span>1.1.1.3</span><span aria-hidden="true">·</span><span>1.0.0.3</span></p>
+                <p class="dns-note" id="dns-cloudflare-note">Also blocks many free streaming and download sites.</p>
               </div>
-              <button type="button" class="btn btn-ghost copy-btn" aria-describedby="dns-family"
-                      data-name="DNS for Family" data-copy="94.130.180.225, 78.47.64.161">Copy</button>
+              <button type="button" class="btn btn-ghost copy-btn" aria-describedby="dns-cloudflare dns-cloudflare-note"
+                      data-name="Cloudflare for Families" data-copy="1.1.1.3, 1.0.0.3">Copy</button>
             </li>
           </ul>
           <p class="fine">
             Both are free and need no account.
-            <a class="arrow-link" id="dns-link" href="https://cleanbrowsing.org/guides/" target="_blank" rel="noopener noreferrer">
+            <a class="arrow-link" id="dns-link" href="https://cleanbrowsing.org/setup" target="_blank" rel="noopener noreferrer">
               How to set this up
               <svg class="icon icon-14 icon-up-right" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" /></svg>
             </a>
+            There, pick Adult Filter first.
           </p>
+          <!-- Not a Copy button: Restricted Mode is why YouTube lost its comments. -->
+          <p class="fine" id="dns-stricter">Stricter, for a child’s device: CleanBrowsing Family, <span class="dns-inline tnum">185.228.168.168</span> and <span class="dns-inline tnum">185.228.169.168</span>. It also blocks Reddit, and turns on YouTube’s Restricted Mode, which hides comments and some videos.</p>
         </div>
       </aside>
     </section>
