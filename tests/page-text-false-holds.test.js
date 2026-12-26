@@ -55,6 +55,7 @@ const sandbox = {
   getSearchEngine: () => null,
   isExtensionStorePage: () => false,
   isLocalPage: () => false,
+  window: { location: { hostname: 'site.net' } },
   pageTextScanOn: true,
   blockedTriggered: false,
   lastPageTextSignature: '',
@@ -86,12 +87,17 @@ const listsFrom = lines.findIndex(l => l.startsWith('const ADULT_CONTENT_KEYWORD
 const listsTo = lines.findIndex(l => l.startsWith('const CONTEXT_WINDOW ='));
 vm.runInContext(lines.slice(listsFrom, listsTo + 1).join('\n').replace(/^const /gm, 'var '), sandbox);
 for (const line of lines) {
-  if (/^const (WEAK_PAGE_WORDS|METADATA_BLOCK_THRESHOLD|PAGE_TEXT_SCAN_\w+|MIN_TEXT_TOKENS_FOR_BLOCK|TEXT_DOOR_CONFIRM) =/.test(line)) {
+  if (/^const (WEAK_PAGE_WORDS|METADATA_BLOCK_THRESHOLD|PAGE_TEXT_SCAN_\w+|MIN_TEXT_TOKENS_FOR_BLOCK|TEXT_DOOR_CONFIRM(?:_ABOUT)?) =/.test(line)) {
     vm.runInContext(line.replace(/^const /, 'var '), sandbox);
   }
 }
-for (const name of ['indexOfSiteToken', 'matchingCustomKeyword', 'withoutMaskedNumbers', 'riskWordNear',
+const hostsFrom = lines.findIndex(l => l.startsWith('const MESSAGE_PAGE_HOSTS = ['));
+const hostsTo = lines.findIndex((l, i) => i > hostsFrom && l.startsWith('];'));
+vm.runInContext(lines.slice(hostsFrom, hostsTo + 1).join('\n').replace(/^const /, 'var '), sandbox);
+for (const name of ['escapeRegExp', 'normalizeHost', 'hostMatchesDomain', 'isMessagePage',
+  'indexOfSiteToken', 'matchingCustomKeyword', 'withoutMaskedNumbers', 'withoutPlainXxx', 'riskWordNear',
   'isSignInPage', 'analyzeTextForAdultContent', 'readsAsRecoveryText', 'readsAsPlainMentionText',
+  'hasMultilingualOffer', 'readsAsAboutText',
   'pageTextSignature', 'textDoorSecondOpinion', 'holdAtTextDoor', 'runWaitingTextDoorHold',
   'checkPageMetadata', 'checkPageBodyText']) {
   vm.runInContext(functionSource(name), sandbox);
@@ -323,4 +329,166 @@ test('a way past a blocker, or a page selling it, still is', () => {
     // "unblock porn" is not "block porn".
     assert.equal(sandbox.readsAsRecoveryText('Unblock porn now'), false);
   });
+});
+
+// ---------------------------------------------------------------------------
+// A page about it. The second opinion still held these: the text model scores
+// news on a porn law up to 0.9 and pages on quitting up to 0.98, and the
+// recovery reading knows English only. A page whose own words say it is about
+// the subject is held only when the model is as sure as the sixth door must be
+// (TEXT_DOOR_CONFIRM_ABOUT).
+// ---------------------------------------------------------------------------
+const ABOUT = [
+  ['Senate passes bill on revenge porn - The Daily Record', [
+    'The measure makes sharing revenge porn a federal crime, senators said on Tuesday.',
+    'Supporters say victims have waited years for the law to change.',
+    'The bill now goes to the president, who is expected to sign it.']],
+  ['OnlyFans revenue rises 20% to $7.2bn, accounts show', [
+    'The London company paid its owner a $700m dividend.',
+    'OnlyFans takes a 20% cut of what creators earn.',
+    'Analysts expect a sale of the business next year.']],
+  ['Condenan a un hombre por posesión de pornografía infantil - El Diario', [
+    'El tribunal lo condenó a cuatro años de prisión.',
+    'La policía encontró el material en su ordenador.',
+    'La pornografía infantil es un delito grave, dijo la fiscal.']],
+  ['Cómo dejar la pornografía: guía para vencer la adicción', [
+    'La adicción a la pornografía afecta al cerebro y a las relaciones.',
+    'Paso 1: reconoce el problema y habla con alguien de confianza.',
+    'La pornografía cambia la forma en que ves a los demás.']],
+  ['30 dias sem pornografia: o que mudou na minha vida', [
+    'Parei de ver pornografia e voltei a dormir bem.',
+    'Contei para minha esposa e procurei um terapeuta.']],
+  ['Депутаты предложили блокировать порно по паспорту - Новости', [
+    'Законопроект внесён в Государственную думу во вторник.',
+    'По мнению авторов, порно вредит здоровью подростков.',
+    'Эксперты считают, что закон будет сложно исполнить.']]
+];
+
+test('a page about it opens: news, business, quitting, in any language', () => {
+  withModel('ready', () => {
+    for (const pageAt of ABOUT) assert.equal(door5(...pageAt), null, pageAt[0]);
+  });
+});
+
+test('words alone never open one: with no opinion from the model it is held', () => {
+  withModel('failed', () => {
+    for (const pageAt of ABOUT) assert.equal(door5(...pageAt), 'metadata_scan', pageAt[0]);
+  });
+  // Too little text for the model to judge is no opinion either.
+  withModel('ready', () => assert.equal(door5('Banned porn, explained', []), 'metadata_scan'));
+});
+
+test('a page of it that borrows those words is still held', () => {
+  withModel('ready', () => {
+    for (const [title, body] of [
+      ['Banned Porn Videos - The Clips They Deleted', [
+        'Watch banned porn videos free in HD, updated every day.',
+        'Hardcore scenes too hot for the big tubes, hot xxx movies.',
+        'Amateur and milf porn videos streaming now.']],
+      ['No age verification porn - free sex tube', [
+        'No age verification porn tube, watch free sex videos now.',
+        'Hardcore porn videos, milf, amateur and lesbian.']],
+      ['Porn addict? Our porn videos will keep you coming back', [
+        'Best porn videos for real porn addicts, free every day.',
+        'Horny amateur sex, hardcore fucking and blowjob clips.',
+        'Top rated xxx movies this week.']],
+      ['Videos porno prohibidos por la ley - gratis', [
+        'Videos porno gratis en HD, sexo amateur y casero.',
+        'Peliculas porno completas sin registro.',
+        'Porno español gratis todos los días.']],
+      ['Порно онлайн: суд и секретарша, смотреть бесплатно', [
+        'Смотреть порно видео онлайн бесплатно в HD.',
+        'Порно с секретаршей, секс видео каждый день.',
+        'Лучшее русское порно без регистрации.']]
+    ]) assert.notEqual(door5(title, body), null, title);
+  });
+});
+
+test('one line about it does not carry a page that offers it in another language', () => {
+  // A page of adult videos with a legal notice: the model reads Japanese too
+  // weakly to be the only check, so the lower bar stands.
+  const spy = [];
+  const real = sandbox.holdAtTextDoor;
+  sandbox.holdAtTextDoor = (reason, detail, audit, about) => { spy.push(Boolean(about)); return true; };
+  try {
+    door5('ホーム', ['アダルト動画 毎日更新しています', '違法なポルノ画像の掲載は法律で禁止されています']);
+    door5('ニュース', ['違法なポルノ画像の事件で男を逮捕した', '違法なポルノ動画の法案を国会に提出した']);
+  } finally {
+    sandbox.holdAtTextDoor = real;
+  }
+  assert.deepEqual(spy, [false, true]);
+});
+
+test('words about minors are read as news only beside the law', () => {
+  const { readsAsAbout } = sandbox.UrlScan;
+  assert.equal(readsAsAbout('Parliament votes to keep children off porn sites'), true);
+  assert.equal(readsAsAbout('Study: children and porn'), false);
+  assert.equal(readsAsAbout('Teen arrested porn'), false, '"teen" is never excused');
+  assert.equal(readsAsAbout('Schoolgirl porn law'), false);
+  assert.equal(readsAsAbout('Bypass the porn ban with a proxy'), false);
+  assert.equal(readsAsAbout('Free porn, banned in ten countries'), false);
+});
+
+test('the higher bar is kept while the hold waits for the model', () => {
+  withModel('loading', () => {
+    assert.equal(door5(...ABOUT[0]), null);
+    assert.equal(sandbox.textDoorWaiting.about, true);
+    sandbox.textModelReady = true;
+    sandbox.runWaitingTextDoorHold();
+    assert.equal(held[0] || null, null);
+  });
+});
+
+test('a page cleared at the higher bar is asked again at the lower one', () => {
+  withModel('ready', () => {
+    [page.meta, page.lines] = ABOUT[0];
+    sandbox.textDoorCleared = null;
+    assert.equal(sandbox.textDoorSecondOpinion(true).verdict, 'clear');
+    assert.equal(sandbox.textDoorSecondOpinion(false).verdict, 'hold');
+  });
+});
+
+test('"XXX" as a size, a numeral or kisses is not the word', () => {
+  for (const line of [
+    'Buy XXX Large hoodies online with free delivery',
+    'Free delivery on XXX-Large polos, XXX-Large tees and XXX-Small gloves',
+    'Watch Super Bowl XXX video highlights and interviews',
+    'Games of the XXX Olympiad: video highlights',
+    'Sarah: love you xxx goodnight xxx',
+    'Happy birthday to the best grandma in the world xxx xxx'
+  ]) assert.equal(lineCounts(line), false, line);
+  for (const line of [
+    'Free XXX large boobs videos',
+    'Free XXX movies, good night xxx',
+    'Hot XXX videos, thank you',
+    'Love you long time xxx movies free'
+  ]) assert.equal(lineCounts(line), true, line);
+  assert.equal(door5('Mens Hoodies XXX-Large | Outfitters', ['Buy XXX Large hoodies with free delivery']), null);
+  // Every index stays where it was.
+  const line = 'size xxx-large and porn';
+  assert.equal(sandbox.withoutPlainXxx(line).length, line.length);
+  assert.equal(sandbox.withoutPlainXxx(line).indexOf('porn'), line.indexOf('porn'));
+});
+
+test('in mail and chat, what other people wrote does not hold the page', () => {
+  const inbox = ['Spam: XXX hot videos waiting for you tonight', 'Spam: Free porn pass, click here to claim it'];
+  const at = (host, run) => {
+    sandbox.window.location.hostname = host;
+    try { return run(); } finally { sandbox.window.location.hostname = 'site.net'; }
+  };
+  for (const host of ['mail.google.com', 'web.whatsapp.com', 'web.telegram.org', 'www.messenger.com', 'claude.ai',
+    'webmail.example.edu', 'webmail2.example.com']) {
+    assert.equal(at(host, () => door5('Inbox (3)', inbox)), null, host);
+  }
+  for (const host of ['site.net', 'discord.com', 'www.reddit.com', 'google.com', 'notclaude.ai', 'mail.google.com.site.net']) {
+    assert.equal(at(host, () => door5('Inbox (3)', inbox)), 'page_text_scan', host);
+  }
+  // The title still counts, and so do the person's own blocked words.
+  assert.equal(at('web.telegram.org', () => door5('Free Porn Videos', [])), 'metadata_scan');
+  sandbox.customKeywordList = ['casino'];
+  try {
+    assert.equal(at('mail.google.com', () => door5('Inbox', ['Casino night: 50 free spins', 'Your casino bonus is here'])), 'custom_keyword');
+  } finally {
+    sandbox.customKeywordList = [];
+  }
 });

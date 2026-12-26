@@ -56,7 +56,7 @@ const listsTo = lines.findIndex(l => l.startsWith('const CONTEXT_WINDOW ='));
 vm.runInContext(lines.slice(listsFrom, listsTo + 1).join('\n').replace(/^const /gm, 'var '), sandbox);
 vm.runInContext(lines.find(l => l.startsWith('const WEAK_PAGE_WORDS')).replace(/^const /, 'var '), sandbox);
 for (const name of ['isLikelyAdultHostEarly', 'isLikelyAdultPathEarly', 'indexOfSiteToken', 'matchingCustomKeyword',
-  'withoutMaskedNumbers', 'riskWordNear', 'analyzeTextForAdultContent', 'readsAsRecoveryText', 'readsAsPlainMentionText']) {
+  'withoutMaskedNumbers', 'withoutPlainXxx', 'riskWordNear', 'analyzeTextForAdultContent', 'readsAsRecoveryText', 'readsAsPlainMentionText']) {
   vm.runInContext(functionSource(name), sandbox);
 }
 const metadataThreshold = Number(content.match(/METADATA_BLOCK_THRESHOLD = (\d+)/)[1]);

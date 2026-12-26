@@ -463,6 +463,156 @@
     return readPart(query).recovery;
   }
 
+  // --- A page about it, not a page of it -------------------------------------
+  //
+  // "Senate passes bill on revenge porn", "Cómo dejar la pornografía", "Porn
+  // and your brain: a doctor explains". One adult word in a title was enough
+  // to hold a page like these at the page-text door, and the text model often
+  // agreed. These words say someone is writing about the subject: the law and
+  // the courts, research, business news, quitting. The readings above know
+  // recovery in English, in an address; these know a page's own words, in the
+  // languages the door knows adult words in.
+  //
+  // Words that double as a porn genre stay out: police, judge, doctor,
+  // teacher, victim. So does "free", in every language.
+
+  // The law, the courts and the press reporting on them. Only beside one of
+  // these may a word about children stand: "a law to keep children off porn
+  // sites", "condenan a un hombre por pornografía infantil".
+  var LAW_WORDS = wordSet(
+    'law laws lawmaker lawmakers legislation legislators senate senator senators congress parliament ' +
+    'government minister regulator regulators ofcom court courts lawsuit lawsuits ruling ' +
+    'arrested charged convicted sentenced jailed prosecutors fined watchdog statute ban bans banned verification ' +
+    'ley leyes gobierno senado tribunal juicio delito delitos condenan condenado condenada detenido detenida arrestan ' +
+    'lei leis governo câmara prende preso crime crimes condenado ' +
+    'loi lois gouvernement tribunal justice interdiction vérification condamné ' +
+    'gesetz gericht urteil verbot jugendschutz verurteilt legge governo tribunale arrestato condannato ' +
+    'yasa mahkeme gözaltı tutuklandı суд суда суде'
+  );
+  // The same in scripts that don't put spaces between words, or that bend a
+  // word's ending: read anywhere in the text.
+  var LAW_PARTS = [
+    'законопроект', 'депутат', 'полици', 'арестова', 'задержа', 'роскомнадзор', 'запрети', 'запрета',
+    '警方', '破获', '破獲', '案件', '刑事', '法律', '法院', '逮捕', '容疑', '違法', '警視庁', '法案', '規制',
+    '경찰', '검거', '체포', '법원', '법안'
+  ];
+
+  // Everything else that says a page is about it.
+  var ABOUT_WORDS = wordSet(
+    'study studies research researchers survey statistics review consumption psychology explained explains ' +
+    'policy campaigners wikipedia encyclopedia myth myths revenue tax investors shareholders valuation acquisition ' +
+    'infected malware adware remove removing ' +
+    'quit quitting addiction addict addicted recovery recovering relapse nofap harms harmful brain ' +
+    'adicción adicto adicta dejar dejé vencer superar testimonio estudio cerebro ' +
+    'vício viciado viciada vencer superar parei parar testemunho estudo cérebro ' +
+    'addiction dépendance arrêter arrêté sevrage témoignage étude cerveau ' +
+    'pornosucht sucht süchtig aufhören beratung betroffene studie gehirn ' +
+    'dipendenza smettere smesso testimonianza cervello'
+  );
+  var ABOUT_PARTS = [
+    'зависимост', 'избавить', 'бросить', 'исследован', 'bağımlılı', 'kurtulma',
+    '戒除', '戒色', '成瘾', '成癮', '危害', '依存', '中毒', '중독', '끊는'
+  ];
+  // "sin pornografía", "30 dias sem pornografia": without it.
+  var WITHOUT_IT = /(^|[^\p{L}])(sin|sem|sans|ohne|senza|без)\s+(la\s+|a\s+|le\s+)?(porn|порн)/u;
+
+  // Words that say it is on offer here, whatever else the text says: the words
+  // for looking above, less the ones news and studies use too, and the same in
+  // other languages.
+  var NEWS_USES = wordSet(
+    'onlyfans fansly chaturbate family game games link links star stars actress actresses ' +
+    'video videos vid vids movie movies photos pictures comic comics leak leaked'
+  );
+  var OFFER_WORDS = wordSet(
+    'gratis gratuit gratuite gratuits kostenlos kostenlose amador amadora caseiro caseira putaria gostosa ' +
+    'novinha novinhas ninfeta ninfetas sexo nackt geile titten izle nude nudes naked hentai xxx ' +
+    'бесплатно смотреть онлайн скачать шлюх шлюхи'
+  );
+  Object.keys(SEEKING_WORDS).forEach(function (word) {
+    if (!NEWS_USES[word]) OFFER_WORDS[word] = true;
+  });
+  var OFFER_PARTS = ['免费', '免費', '在线观看', '線上看', '高清', '下载', '下載', '无码', '無碼', '無料', '無修正', '見放題', '무료', '다시보기', '다운로드'];
+  // The words about children the law may be about. The rest of MINOR_WORDS
+  // ("schoolgirl", "loli", "teen") is what someone looks for, and always holds.
+  var CHILD_WORDS = wordSet(
+    'child children childs kid kids minor minors underage young younger youth school schools ' +
+    'infantil infantis infantiles menores niños niñas crianças enfant enfants mineurs kinder minderjährige minori'
+  );
+
+  function hasPart(lower, parts) {
+    for (var i = 0; i < parts.length; i++) if (lower.indexOf(parts[i]) !== -1) return true;
+    return false;
+  }
+
+  /**
+   * True when text that carries an adult word reads as being about the
+   * subject: a news story, a study, a page on quitting, in English or one of
+   * the other languages the page-text door reads. Not beside a word that
+   * offers it, one for getting past a blocker, or one about minors, unless the
+   * text is about the law. The caller checks that there is an adult word: this
+   * says nothing about text without one.
+   *
+   * @param {string} text
+   * @returns {boolean}
+   */
+  function readsAsAbout(text) {
+    var lower = String(text == null ? '' : text).toLowerCase();
+    if (!lower || hasPart(lower, OFFER_PARTS)) return false;
+    var law = hasPart(lower, LAW_PARTS);
+    var about = law || hasPart(lower, ABOUT_PARTS) || WITHOUT_IT.test(lower);
+    var child = false;
+    var words = lower.split(/[^\p{L}\p{N}]+/u);
+    for (var i = 0; i < words.length; i++) {
+      var word = words[i];
+      if (!word) continue;
+      if (OFFER_WORDS[word] || BYPASS_WORDS[word]) return false;
+      if (CHILD_WORDS[word]) child = true;
+      else if (MINOR_WORDS[word]) return false;
+      if (LAW_WORDS[word]) law = true;
+      else if (ABOUT_WORDS[word]) about = true;
+    }
+    return law || (about && !child);
+  }
+
+  // --- "xxx" that is a size, a number or kisses ------------------------------
+  //
+  // "XXX-Large", "Super Bowl XXX", "Games of the XXX Olympiad", "Chapter XXX".
+  // A size word stands unless the next word is an adult one ("xxx large tits").
+  var XXX_SIZE = /\bxxx[\s-]?(?:large|small)\b(?=(?:\s+([\p{L}\p{N}]+))?)/gu;
+  var XXX_NUMERAL = /\b(super\s?bowl|wrestlemania|chapter|article|section|appendix|psalm)\s+xxx\b|\bxxx(?=\s+(olympiad|olympics|olympic)\b)/g;
+  // "Lots of love xxx", "goodnight xxx": at the end of a line that is saying
+  // goodbye, thank you or happy birthday, and offers nothing.
+  var XXX_KISSES = /\bxxx(?=[\s.!?,\p{Extended_Pictographic}\uFE0F]*(?:xx+[\s.!?,\p{Extended_Pictographic}\uFE0F]*)*$)/gu;
+  var FAREWELL = /\b(lots of love|much love|all my love|love you|love u|miss you|good\s?night|night night|sweet dreams|see (you|u|ya)|speak soon|talk soon|take care|thank you|thanks|congratulations|congrats|happy (birthday|anniversary|christmas|new year)|merry christmas|get well soon|hugs)\b/;
+
+  function blank(run) {
+    return ' '.repeat(run.length);
+  }
+
+  /**
+   * Text with every "xxx" that is a size, a Roman numeral or kisses blanked
+   * out, so what is left of the word is the adult one. Spaces of the same
+   * length keep every index in place. Expects one line, in lower case.
+   *
+   * @param {string} lowerText
+   * @returns {string}
+   */
+  function withoutPlainXxx(lowerText) {
+    if (!lowerText || lowerText.indexOf('xxx') === -1) return lowerText;
+    var text = lowerText.replace(XXX_SIZE, function (run, next) {
+      if (next && (SEEKING_WORDS[next] || WEAK_PARTNERS[next] || ADULT_KIND[next])) return run;
+      return blank(run);
+    });
+    text = text.replace(XXX_NUMERAL, blank);
+    if (FAREWELL.test(text)) {
+      var offers = text.split(/[^\p{L}\p{N}]+/u).some(function (word) {
+        return word !== 'xxx' && OFFER_WORDS[word];
+      });
+      if (!offers) text = text.replace(XXX_KISSES, blank);
+    }
+    return text;
+  }
+
   var exported = {
     FILTER_OFF_VALUES: FILTER_OFF_VALUES,
     FILTER_ON_VALUES: FILTER_ON_VALUES,
@@ -473,7 +623,9 @@
     isHarmlessAddress: isHarmlessAddress,
     isRecoverySearch: isRecoverySearch,
     readsAsRecovery: readsAsRecovery,
-    readsAsPlainMention: readsAsPlainMention
+    readsAsPlainMention: readsAsPlainMention,
+    readsAsAbout: readsAsAbout,
+    withoutPlainXxx: withoutPlainXxx
   };
 
   if (typeof module !== 'undefined' && module.exports) {

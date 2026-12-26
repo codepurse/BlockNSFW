@@ -128,6 +128,36 @@ All notable project changes should be documented here going forward.
   already uses one of the old ones until its owner changes the addresses. The
   DNS check inside BlockNSFW only asks about a site's name, so it never did
   this. (`onboarding.html`)
+- **The fifth door tells a page about porn from a page of it.** News on a porn
+  law, a study, or a page on quitting carries the same word as an adult page,
+  and one in the title was enough to hold it: the text model asked for a second
+  opinion scores news like that up to 0.9, and a Russian page on quitting 0.98.
+  The reading that lets recovery pages through knew English only. The door now
+  also reads the words that say a page is about the subject (law and courts,
+  research, business news, quitting, "sin" or "sem pornografía") in English and
+  ten other languages. Such a page is held only when the model is as sure as
+  the sixth door has to be (0.995, not 0.15). Words alone never open one: with
+  no opinion from the model it is held, as before. Nor does it apply beside a
+  word that offers it ("free", "gratis", "смотреть", "無料"), one for getting
+  past a blocker, or one about minors, unless the text is about the law. The
+  user's own blocked words are untouched. (`readsAsAbout` in
+  `shared/url-scan.js`, `TEXT_DOOR_CONFIRM_ABOUT` in `content.js`)
+- **"XXX" as a size, a number or kisses isn't the adult word.** "XXX-Large",
+  "Super Bowl XXX", "Games of the XXX Olympiad" and "goodnight xxx" no longer
+  count at the fifth door. "XXX" beside a word for looking still does.
+- **Mail and chat aren't held for what other people wrote.** A spam subject line
+  or a friend's message could hold Gmail, Outlook, WhatsApp, Telegram,
+  Messenger or an AI chat. Their lines are no longer counted at the fifth door.
+  Their titles, the user's own blocked words, the picture checks and the
+  on-device AI still apply. Discord and Reddit are communities and are read as
+  before.
+  Measured together on 3,712 labelled pages: all 827 adult pages held before are
+  still held, 290 of them on sites the model never trained on, and wrong holds
+  fell from 9 to 8, since those pages rarely mention porn. On 17 ordinary pages
+  that do, written after the rules, wrong holds fell from 12 to 5 (2 once a few
+  words they showed were missing had been added), and all 14
+  adult pages written to borrow the same words were still held. Checked in real
+  Chrome and Firefox with stand-in pages.
 - **Every blocked page is counted, in Chrome too.** Chrome puts an extension's
   background to sleep after half a minute with nothing to do, and drops a
   message from a page that is gone before it wakes. A held page is gone in a

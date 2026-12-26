@@ -708,6 +708,15 @@ function containsMultilingualAdultKeyword(lowerText) {
   return null;
 }
 
+// The ones above that only name the subject, as "pornography" does in English:
+// a newspaper and a parish write them too. The rest ("porno izle", "videos
+// porno", "야동") are what a site calls what it offers, and are never read as
+// being about it (readsAsAboutText).
+const MULTILINGUAL_SUBJECT_WORDS = new Set([
+  '色情', '情色', 'ポルノ動画', 'ポルノ画像', '포르노', 'порно', 'порнография',
+  'pornofilm', 'pornofilme', 'film porno', 'films pornos', 'pornografía', 'pornografia'
+]);
+
 const SAFE_CONTEXT_KEYWORDS = [
   'help', 'healing', 'recovery', 'quit', 'freedom', 'overcome', 'overcoming',
   'stop', 'avoid', 'resist', 'prevention', 'support', 'supportive',
@@ -2684,6 +2693,28 @@ function isExtensionStorePage() {
     hostMatchesDomain(host, 'microsoftedge.microsoft.com');
 }
 
+// Mail, messages and AI chats, where the words on the page are what other
+// people sent, or the person's own: a spam subject line, "goodnight xxx" from a
+// friend, a question about blocking porn. Lines like those say nothing about
+// the site, so the page-text door doesn't count them here (checkPageBodyText).
+// The title, the person's own blocked words, the picture checks and the
+// on-device AI still apply. Only places that are mostly private messages:
+// Discord and Reddit are communities, and stay read.
+const MESSAGE_PAGE_HOSTS = [
+  'mail.google.com', 'chat.google.com', 'messages.google.com', 'gemini.google.com',
+  'outlook.live.com', 'outlook.office.com', 'outlook.office365.com', 'outlook.cloud.microsoft',
+  'teams.microsoft.com', 'teams.live.com', 'teams.cloud.microsoft', 'copilot.microsoft.com',
+  'mail.yahoo.com', 'mail.aol.com', 'mail.proton.me', 'app.fastmail.com', 'mail.zoho.com', 'app.tuta.com',
+  'mail.yandex.com', 'mail.yandex.ru', 'e.mail.ru', 'navigator.gmx.net', 'navigator.gmx.com', 'freemail.hu',
+  'web.whatsapp.com', 'web.telegram.org', 'messenger.com', 'app.slack.com',
+  'claude.ai', 'chatgpt.com', 'chat.openai.com'
+];
+
+function isMessagePage() {
+  const host = normalizeHost(window.location.hostname);
+  return /^webmail\d*\./.test(host) || MESSAGE_PAGE_HOSTS.some(domain => hostMatchesDomain(host, domain));
+}
+
 // A search engine SafeSearch can't reach, known from the page itself: SearXNG
 // runs on thousands of hosts that no list can name, and says what it is in
 // every page's generator meta (shared/unsafe-search.js). The ones an address
@@ -2767,6 +2798,22 @@ function readsAsPlainMentionText(text, analysis) {
   return UrlScan.readsAsPlainMention(text);
 }
 
+// Is this about the subject rather than of it: a story on a new law, a study,
+// "Cómo dejar la pornografía" (shared/url-scan.js readsAsAbout)? For text that
+// already matched an adult word. It doesn't open a page on its own. It sets a
+// higher bar for the text model's second opinion (TEXT_DOOR_CONFIRM_ABOUT), so
+// a page that only borrows the words is still held. A word that offers it, in
+// any of the languages above, is never excused.
+function readsAsAboutText(text) {
+  if (!text || typeof UrlScan === 'undefined' || !UrlScan.readsAsAbout) return false;
+  return !hasMultilingualOffer(text.toLowerCase()) && UrlScan.readsAsAbout(text);
+}
+
+// A multilingual keyword that names what a site offers, not just the subject.
+function hasMultilingualOffer(lowerText) {
+  return MULTILINGUAL_ADULT_KEYWORDS_LOWER.some(kw => !MULTILINGUAL_SUBJECT_WORDS.has(kw) && lowerText.includes(kw));
+}
+
 // Scan page title and meta tags for adult content
 function checkPageMetadata() {
   // Skip search engines (users need to search)
@@ -2795,7 +2842,8 @@ function checkPageMetadata() {
     // Name the keyword that fired. Without it this block was undiagnosable:
     // the page says only "its title or metadata matched", and unlike the body
     // scan below it passed nothing for the blocked page to show.
-    return holdAtTextDoor('metadata_scan', { matched: analysis.matchedKeywords.slice(0, 5) }, reason);
+    return holdAtTextDoor('metadata_scan', { matched: analysis.matchedKeywords.slice(0, 5) }, reason,
+      readsAsAboutText(textToCheck));
   }
   
   return false;
@@ -2888,8 +2936,15 @@ function checkPageBodyText() {
   lastPageTextSignature = signature;
 
   let matchedLines = 0;
+  // Lines counted that are about the subject, or on a page that is.
+  let aboutLines = 0;
+  // Whether a line offers it in another language. Then nothing raises the bar:
+  // the model catches too few of those pages to be the only check.
+  let offered = false;
   const matchedKeywords = new Set();
   let customRule = null;
+  let aboutPage = null;
+  const messagePage = isMessagePage();
   // Prose about porn names it on nearly every line, and counting lines can't
   // tell an essay from a catalogue: Fight the New Drug's articles were held
   // here. A page whose own title says it is about getting away from it isn't
@@ -2907,6 +2962,7 @@ function checkPageBodyText() {
   for (const line of lines) {
     const analysis = analyzeTextForAdultContent(line, scanOptions);
     if (!analysis.isAdult) continue;
+    if (messagePage && !analysis.customRule) continue;
     if (!analysis.customRule && !containsMultilingualAdultKeyword(line.toLowerCase())) {
       if (recoveryPage === null) recoveryPage = readsAsRecoveryText(pageMetadataText());
       if (recoveryPage || readsAsRecoveryText(line)) continue;
@@ -2919,6 +2975,15 @@ function checkPageBodyText() {
       }
     }
 
+    if (!analysis.customRule) {
+      if (aboutPage === null) {
+        const metadata = pageMetadataText();
+        aboutPage = analyzeTextForAdultContent(metadata, scanOptions).totalMatches > 0 && readsAsAboutText(metadata);
+      }
+      if (hasMultilingualOffer(line.toLowerCase())) offered = true;
+      else if (aboutPage || readsAsAboutText(line)) aboutLines++;
+    }
+
     matchedLines++;
     analysis.matchedKeywords.forEach(keyword => matchedKeywords.add(keyword));
     if (customRule === null && analysis.customRule) customRule = analysis.customRule;
@@ -2928,15 +2993,20 @@ function checkPageBodyText() {
       redirectToBlockedPage('custom_keyword', { rule: customRule });
       return true;
     }
-    if (matchedLines >= PAGE_TEXT_SCAN_MATCH_THRESHOLD) {
-      const keywordSummary = Array.from(matchedKeywords).slice(0, 5);
-      const reason = keywordSummary.length > 0
-        ? `Page body contained repeated explicit content signals: ${keywordSummary.join(', ')}`
-        : 'Page body contained repeated explicit content signals';
+    // Two lines that aren't about it hold the page as before. Until there are
+    // two, the lines that are about it can only hold it at the higher bar.
+    if (matchedLines - aboutLines >= PAGE_TEXT_SCAN_MATCH_THRESHOLD) break;
+  }
 
-      log(reason);
-      return holdAtTextDoor('page_text_scan', { matched: keywordSummary }, reason);
-    }
+  if (matchedLines >= PAGE_TEXT_SCAN_MATCH_THRESHOLD) {
+    const keywordSummary = Array.from(matchedKeywords).slice(0, 5);
+    const reason = keywordSummary.length > 0
+      ? `Page body contained repeated explicit content signals: ${keywordSummary.join(', ')}`
+      : 'Page body contained repeated explicit content signals';
+
+    log(reason);
+    return holdAtTextDoor('page_text_scan', { matched: keywordSummary }, reason,
+      !offered && matchedLines - aboutLines < PAGE_TEXT_SCAN_MATCH_THRESHOLD);
   }
 
   return false;
@@ -3100,9 +3170,17 @@ function checkPageTextWithModel() {
 // model is fetched once, on the first page that needs it; until it is ready
 // the hold waits (textDoorWaiting) and the other checks carry on.
 const TEXT_DOOR_CONFIRM = 0.15;
+// The bar for a page whose own words say it is about the subject
+// (readsAsAboutText). The model leans towards adult on those too: news on a
+// porn law scores up to 0.9, a Russian page on quitting 0.98. So there it has to
+// be as sure as the sixth door must be to hold a page by itself (its Balanced
+// level). Words alone never open one: without an opinion the page is held.
+const TEXT_DOOR_CONFIRM_ABOUT = 0.995;
 
 // { verdict: 'hold' | 'clear' | 'wait', prob } for the page as it reads now.
-function textDoorSecondOpinion() {
+// `about`: the page's words say it is about the subject, not of it.
+function textDoorSecondOpinion(about) {
+  const confirm = about ? TEXT_DOOR_CONFIRM_ABOUT : TEXT_DOOR_CONFIRM;
   if (typeof TextClassifier === 'undefined' || textModelFailed) return { verdict: 'hold', prob: -1 };
   if (!textModelReady || !textModel) {
     ensureTextModelLoaded();
@@ -3115,11 +3193,13 @@ function textDoorSecondOpinion() {
   const gathered = gatherTextForModel();
   const spaced = isSignInPage();
   const parts = {
-    head: withoutMaskedNumbers(String(gathered.head || '').toLowerCase(), spaced),
-    body: withoutMaskedNumbers(String(gathered.body || '').toLowerCase(), spaced)
+    head: withoutPlainXxx(withoutMaskedNumbers(String(gathered.head || '').toLowerCase(), spaced)),
+    body: withoutPlainXxx(withoutMaskedNumbers(String(gathered.body || '').toLowerCase(), spaced))
   };
   const key = pageTextSignature([parts.head, parts.body]);
-  if (textDoorCleared && textDoorCleared.key === key) return { verdict: 'clear', prob: textDoorCleared.prob };
+  if (textDoorCleared && textDoorCleared.key === key && textDoorCleared.prob < confirm) {
+    return { verdict: 'clear', prob: textDoorCleared.prob };
+  }
 
   const norm = TextClassifier.normalizeForClassifier(parts.head + ' ' + parts.body);
   const tokens = norm ? norm.split(' ').length : 0;
@@ -3136,20 +3216,20 @@ function textDoorSecondOpinion() {
     prob = -1;
   }
   if (prob < 0) return { verdict: 'hold', prob: -1 };
-  if (prob >= TEXT_DOOR_CONFIRM) return { verdict: 'hold', prob };
+  if (prob >= confirm) return { verdict: 'hold', prob };
   textDoorCleared = { key, prob };
   return { verdict: 'clear', prob };
 }
 
 // Hold the page at the page-text door if the second opinion agrees. True when
 // the page is held; false when the model reads it as not adult, or while the
-// hold waits for the model to load.
-function holdAtTextDoor(reason, detail, auditReason) {
+// hold waits for the model to load. `about`: see textDoorSecondOpinion.
+function holdAtTextDoor(reason, detail, auditReason, about) {
   if (blockedTriggered) return true;
-  const opinion = textDoorSecondOpinion();
+  const opinion = textDoorSecondOpinion(about);
   if (opinion.verdict === 'wait') {
     if (!textDoorWaiting) {
-      textDoorWaiting = { reason, detail, auditReason };
+      textDoorWaiting = { reason, detail, auditReason, about };
       // Waiting on the page rather than the model: ask again once it has text.
       // (Waiting on the model, ensureTextModelLoaded asks again itself.)
       if (document.readyState === 'loading') {
@@ -3159,7 +3239,7 @@ function holdAtTextDoor(reason, detail, auditReason) {
     return false;
   }
   if (opinion.verdict === 'clear') {
-    log(`Page-text door: the text model reads this page as not adult (${opinion.prob.toFixed(3)} < ${TEXT_DOOR_CONFIRM}), so it opens`);
+    log(`Page-text door: the text model reads this page as not adult (${opinion.prob.toFixed(3)} < ${about ? TEXT_DOOR_CONFIRM_ABOUT : TEXT_DOOR_CONFIRM}), so it opens`);
     return false;
   }
   const scoreNote = opinion.prob >= 0 ? ` (text model ${opinion.prob.toFixed(2)})` : '';
@@ -3171,7 +3251,7 @@ function runWaitingTextDoorHold() {
   const waiting = textDoorWaiting;
   textDoorWaiting = null;
   if (!waiting || blockedTriggered || !isEnabled || !pageTextScanOn) return;
-  holdAtTextDoor(waiting.reason, waiting.detail, waiting.auditReason);
+  holdAtTextDoor(waiting.reason, waiting.detail, waiting.auditReason, waiting.about);
 }
 
 function escapeRegExp(value) {
@@ -3264,6 +3344,12 @@ function withoutMaskedNumbers(lowerText, spaced) {
     run => (run.indexOf('x') === -1 ? run : ' '.repeat(run.length)));
 }
 
+// An "xxx" that is a size, a Roman numeral or kisses blanked out too, the same
+// way (shared/url-scan.js): "XXX-Large", "Super Bowl XXX", "lots of love xxx".
+function withoutPlainXxx(lowerText) {
+  return (typeof UrlScan !== 'undefined' && UrlScan.withoutPlainXxx) ? UrlScan.withoutPlainXxx(lowerText) : lowerText;
+}
+
 // Is a risk word among the few words either side of the match at
 // [start, end)? Each side is read 60 characters out, and the piece cut at that
 // edge is dropped, since it may be half a word ("webcams" cut to "cams").
@@ -3323,8 +3409,8 @@ function analyzeTextForAdultContent(text, options) {
   }
 
   // The user's own words and the multilingual list above read the text as it
-  // is; from here on a masked number isn't "xxx".
-  lowerText = withoutMaskedNumbers(lowerText, Boolean(options && options.signInPage));
+  // is; from here on a masked number isn't "xxx", nor is a size or kisses.
+  lowerText = withoutPlainXxx(withoutMaskedNumbers(lowerText, Boolean(options && options.signInPage)));
 
   const neutralThreshold = 2;
   let totalMatches = 0;
