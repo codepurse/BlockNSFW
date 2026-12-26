@@ -446,6 +446,56 @@
     return 'allow';
   }
 
+  // ---- An adult word on the page ---------------------------------------------
+  // The model weighs every word, so ordinary ones add up: sign-in pages and
+  // Cloudflare's "Just a moment..." check scored 0.90 to 0.99 on "if", "not",
+  // "login" and "cookies", and 41 of the 67 holds people reported at the sixth
+  // door were wrong. A page it calls adult has to have a word that could be.
+  // Loose on purpose ("adult", "teen", "sexton"): a word here never holds a
+  // page, it only lets the model's verdict stand.
+  //
+  // Matched against normalizeForClassifier text. Anywhere: scripts without
+  // spaces, and words adult sites glue to others.
+  var ADULT_ANYWHERE = (
+    'porn xxx hentai fuck порн хентай セックス エロ アダルト 無修正 熟女 中出し 巨乳 痴女 人妻 ポルノ av女優 エッチ おっぱい 色情 情色 成人' + ' ' +
+    '无码 無碼 做爱 做愛 性爱 性愛 裸 淫 黄片 黃片 约炮 約炮 야동 섹스 성인 포르노 야설 سكس سکس اباحي إباحي پورن نيك โป๊ เย็ด' + ' ' +
+    'सेक्स चुदाई पॉर्न अश्लील סקס פורנו πορν σεξ'
+  ).split(' ');
+  // At the start of a word: "sexy", "milfs", "blowjobs".
+  var ADULT_STARTS = (
+    'sex pussy cocksuck cumshot creampie blowjob handjob footjob rimjob titjob deepthroat' + ' ' +
+    'gangbang bukkake threesome foursome milf gilf dilf slut whore hooker erotic erotik érotique' + ' ' +
+    'erótic nsfw onlyfan fansly chaturbat stripchat camgirl camboy stripper striptease masturbat' + ' ' +
+    'orgasm dildo fetish bdsm rule34 futanari incest stepmom stepsis stepdaughter xvideo xhamster' + ' ' +
+    'xnxx redtube brazzers bangbros spankbang cuckold shemale ladyboy trannies tranny escort' + ' ' +
+    'upskirt voyeur swinger boobs tits titt nudis nudit seks sesso szex bokep ngentot memek' + ' ' +
+    'kontol kantot follar folla buceta putaria safada desnud pelad salope ficken nackt scopa' + ' ' +
+    'sikiş sikis amcık cipk секс трах минет сиськ шлюх эрот проститут мастурб оргазм анальн' + ' ' +
+    'fisting érotica порев ебат выеб'
+  ).split(' ');
+  // Whole words only: "cum" is in "document", "anal" in "analysis".
+  var ADULT_WHOLE = (
+    'cock cocks dick dicks cum cums cumming orgy orgies anal boob boobies nude nudes naked horny' + ' ' +
+    'futa yaoi ecchi jav javhd bondage kinky softcore hardcore uncensored adult adults amateur' + ' ' +
+    'amateurs busty lewd coño polla putas puta tetas nua nuas nue nues baise pute nuda cazzo figa' + ' ' +
+    'neuken kurwa địt lồn голые голая голую анал teen teens ass lesbian lesbians nipples kink'
+  ).split(' ');
+  var ADULT_WORD_RE = new RegExp(
+    ADULT_ANYWHERE.join('|') +
+    '|(?:^| )(?:' + ADULT_STARTS.join('|') + '|(?:' + ADULT_WHOLE.join('|') + ')(?= |$))'
+  );
+  // The same for a site's name, where words are run together.
+  var ADULT_HOST_RE = /porn|xxx|sex|fuck|hentai|milf(?!ord)|nude|naked|erotic|xvideo|xhamster|boobs|pussy(?!cat)|slut|escort|hardcore|bokep/;
+
+  // Is there an adult word in this text, or in the name of the site it is on?
+  function hasAdultWord(text, hostname) {
+    // Essex, Sussex, Wessex and Middlesex are counties.
+    var host = String(hostname || '').toLowerCase().replace(/(?:es|sus|wes|middle)sex/g, ' ');
+    if (ADULT_HOST_RE.test(host)) return true;
+    var norm = normalizeForClassifier(text);
+    return !!norm && ADULT_WORD_RE.test(norm);
+  }
+
   // The model's thresholds for a strictness level, or null if it has none.
   function thresholdsFor(model, level) {
     var all = model && model.thresholds;
@@ -519,6 +569,7 @@
     imagesCorroborate: imagesCorroborate,
     verdictForText: verdictForText,
     thresholdsFor: thresholdsFor,
+    hasAdultWord: hasAdultWord,
     explain: explain,
     topContributors: topContributors
   };

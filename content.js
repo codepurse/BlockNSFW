@@ -1490,8 +1490,11 @@ function isLikelyAdultHostEarly(host) {
   // the segment rule above can't see into (shared/host-keywords.js).
   if (typeof HostBlockKeywords !== 'undefined' && HostBlockKeywords.recoveryHostMatches &&
       HostBlockKeywords.recoveryHostMatches(h)) return false;
+  // Pornic, XXXLutz, Siriporn: ordinary names with the letters in them.
+  const name = (typeof HostBlockKeywords !== 'undefined' && HostBlockKeywords.withoutOrdinaryNames)
+    ? HostBlockKeywords.withoutOrdinaryNames(h) : h;
   const adultHostTokens = ['porn', 'porno', 'pornography', 'xxx', 'nsfw', 'hentai'];
-  return adultHostTokens.some(t => h.includes(t));
+  return adultHostTokens.some(t => name.includes(t));
 }
 
 function isLikelyAdultPathEarly(urlStr) {
@@ -1631,7 +1634,12 @@ function getBlockedReasonLabel(reasonKey) {
         if (typeof tempUntil === 'number' && Date.now() < tempUntil) return;
         if (!settings.enabled) return;
 
+        // Once: a page being read first (readBeforeHolding) can be held by its
+        // address after the list below has already sent it away.
+        let sentAway = false;
         const redirectNow = (reasonKey, notifyReasonLabel, detail) => {
+          if (sentAway || blockedTriggered) return;
+          sentAway = true;
           // A blocked sub-frame is reported as a frame, not as a page: it
           // is one element of someone else's page, and counting it under
           // "websites blocked" would inflate that figure every time an
@@ -1706,7 +1714,20 @@ function getBlockedReasonLabel(reasonKey) {
           includePathSignals: true,
           preferInstantCodes: true
         });
-        if (instantReasonKey) {
+        // Only the page's address says so ("/news/porn-age-check-law",
+        // "/wiki/Pornography"), and it doesn't say someone is looking for it.
+        // The page-text door reads the page before anything is shown; the
+        // other checks below still run meanwhile.
+        const waits = instantReasonKey === 'instant_keyword_match' && IS_TOP_FRAME &&
+          settings.pageTextScan !== false && !proxiedHost && !getSearchEngine() &&
+          !localReason({
+            useSmartBlockingEnabled: settings.useSmartBlocking,
+            includeCustomPatterns: false
+          }) &&
+          typeof UrlScan !== 'undefined' && !!UrlScan.addressCanWait && UrlScan.addressCanWait(urlStr);
+        if (waits) {
+          readBeforeHolding(() => redirectNow(instantReasonKey, getBlockedReasonLabel(instantReasonKey)));
+        } else if (instantReasonKey) {
           redirectNow(instantReasonKey, getBlockedReasonLabel(instantReasonKey));
           return;
         }
@@ -3095,6 +3116,16 @@ function getAiImageEvidence() {
   return { checked: 0, blocked: 0 };
 }
 
+// Does the page, or its site's name, have an adult word in it? What the sixth
+// door asks before it holds a page on the model's score alone (hasAdultWord in
+// shared/text-classifier-core.js). A masked number ("XXX-XXX-1234") or a size
+// is not one.
+function pageHasAdultWord(parts) {
+  const text = String((parts.head || '') + '\n' + (parts.body || '')).toLowerCase();
+  return TextClassifier.hasAdultWord(
+    withoutPlainXxx(withoutMaskedNumbers(text, isSignInPage())), window.location.hostname);
+}
+
 function checkPageTextWithModel() {
   if (blockedTriggered) return false;
   if (!isEnabled || !aiTextBlocker) return false;
@@ -3135,6 +3166,11 @@ function checkPageTextWithModel() {
   const imageEvidence = getAiImageEvidence();
   const verdict = TextClassifier.verdictForText(prob, thresholds, imageEvidence);
   if (debugMode) log(`AI text score ${prob.toFixed(3)} (block ${thresholds.block}, fuse ${thresholds.fuse}) -> ${verdict}`);
+
+  if ((verdict === 'block' || verdict === 'fuse-block') && !pageHasAdultWord(parts)) {
+    log(`AI text score ${prob.toFixed(3)}, but no adult word on the page, so it opens`);
+    return false;
+  }
 
   if (verdict === 'block' || verdict === 'fuse-block') {
     // Explain the verdict: the words that pushed the page's most adult windows
@@ -3252,6 +3288,79 @@ function runWaitingTextDoorHold() {
   textDoorWaiting = null;
   if (!waiting || blockedTriggered || !isEnabled || !pageTextScanOn) return;
   holdAtTextDoor(waiting.reason, waiting.detail, waiting.auditReason, waiting.about);
+}
+
+// --- An address that looks adult, on a page that may not be -------------------
+//
+// The address door held news about a porn law, Wikipedia's article and a
+// sign-in page with the word in its return address, all before a word of them
+// was read. When the address alone says so and isn't looking for it
+// (UrlScan.addressCanWait), the page stays covered while the page-text door
+// reads it. It opens only if that door has nothing against it. Held on its
+// address, as before: a page with too little text to judge by the time the
+// wait is over, and one the model is as sure of as the sixth door has to be.
+const ADDRESS_READ_STEP_MS = 200;
+// Once the page has arrived, and for one that is still arriving.
+const ADDRESS_READ_MAX_MS = 5000;
+const ADDRESS_READ_LOADING_MAX_MS = 20000;
+const ADDRESS_COVER_ID = 'pblocker-address-cover';
+
+// Covered with opacity: innerText leaves out what visibility hides, and there
+// would be nothing to read.
+function coverPage(on) {
+  const cover = document.getElementById(ADDRESS_COVER_ID);
+  if (!on) {
+    if (cover && cover.parentNode) cover.parentNode.removeChild(cover);
+    return;
+  }
+  if (cover || !document.documentElement) return;
+  const style = document.createElement('style');
+  style.id = ADDRESS_COVER_ID;
+  style.textContent = 'html { opacity: 0 !important; pointer-events: none !important; }';
+  document.documentElement.appendChild(style);
+}
+
+// 'wait', 'hold' or 'open' for the page as it reads now.
+function addressReadVerdict() {
+  if (document.readyState === 'loading') return 'wait';
+  if (typeof TextClassifier === 'undefined' || textModelFailed) return 'hold';
+  if (!textModelReady || !textModel) {
+    ensureTextModelLoaded();
+    return textModelFailed ? 'hold' : 'wait';
+  }
+  const parts = gatherTextForModel();
+  const norm = TextClassifier.normalizeForClassifier(parts.head + ' ' + parts.body);
+  if ((norm ? norm.split(' ').length : 0) < MIN_TEXT_TOKENS_FOR_BLOCK) return 'wait';
+  // The page-text door's own two checks; each sends the page away itself.
+  if (checkPageMetadata() || checkPageBodyText() || blockedTriggered) return 'held';
+  const opinion = textDoorSecondOpinion(true);
+  if (opinion.verdict === 'wait') return 'wait';
+  return opinion.verdict === 'hold' && pageHasAdultWord(parts) ? 'hold' : 'open';
+}
+
+function readBeforeHolding(hold) {
+  coverPage(true);
+  const started = Date.now();
+  let arrived = 0;
+  const look = () => {
+    if (blockedTriggered) return;
+    if (!arrived && document.readyState !== 'loading') arrived = Date.now();
+    const timeLeft = arrived ? Date.now() - arrived < ADDRESS_READ_MAX_MS
+      : Date.now() - started < ADDRESS_READ_LOADING_MAX_MS;
+    let verdict = 'hold';
+    try {
+      verdict = addressReadVerdict();
+    } catch (_) {}
+    if (verdict === 'wait' && timeLeft) {
+      setTimeout(look, ADDRESS_READ_STEP_MS);
+    } else if (verdict === 'open') {
+      coverPage(false);
+    } else if (verdict !== 'held') {
+      hold();
+    }
+  };
+  // Settings and the page's words come first, whichever is later.
+  setTimeout(look, 0);
 }
 
 function escapeRegExp(value) {

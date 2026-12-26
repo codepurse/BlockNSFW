@@ -414,6 +414,47 @@
   }
 
   /**
+   * True when an address with an adult word in it says nothing about looking
+   * for it, so the page's own words can settle it: "/news/porn-age-check-law",
+   * "/wiki/Pornography", a sign-in page whose return address has the word. The
+   * address door then lets the page-text door read the page first (content.js
+   * readBeforeHolding). Held at once, as before: a search, a word for looking
+   * ("free", "videos"), for getting past a blocker or about minors, "hentai",
+   * and two kinds of adult word.
+   *
+   * @param {string|URL|Location} urlLike
+   * @returns {boolean}
+   */
+  function addressCanWait(urlLike) {
+    var u = toUrl(urlLike);
+    if (!u) return false;
+    var parts;
+    try {
+      parts = addressParts(u);
+    } catch (_) {
+      return false;
+    }
+    var carried = false;
+    for (var i = 0; i < parts.length; i++) {
+      if (!readPart(parts[i].text).adult) continue;
+      if (parts[i].kind !== 'slug') return false;
+      var first = null;
+      var words = parts[i].text.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+      for (var j = 0; j < words.length; j++) {
+        var word = words[j];
+        if (!word) continue;
+        if (SEEKING_WORDS[word] || BYPASS_WORDS[word] || MINOR_WORDS[word]) return false;
+        var kind = ADULT_KIND[word];
+        if (!kind) continue;
+        if (kind === 'hentai' || (first && first !== kind)) return false;
+        first = kind;
+      }
+      carried = true;
+    }
+    return carried;
+  }
+
+  /**
    * The same for a page's own title and description: "Selena Gomez - Fetish
    * (Official Video) ft. Gucci Mane", "XXX (2002 film) - Wikipedia". Its only
    * adult word is a weak one, nothing beside it is looking, and a plain word
@@ -502,6 +543,7 @@
     'study studies research researchers survey statistics review consumption psychology explained explains ' +
     'policy campaigners wikipedia encyclopedia myth myths revenue tax investors shareholders valuation acquisition ' +
     'infected malware adware remove removing ' +
+    'definition dictionary monitoring detector detection classifier moderation ' +
     'quit quitting addiction addict addicted recovery recovering relapse nofap harms harmful brain ' +
     'adicción adicto adicta dejar dejé vencer superar testimonio estudio cerebro ' +
     'vício viciado viciada vencer superar parei parar testemunho estudo cérebro ' +
@@ -621,6 +663,7 @@
     buildUrlScanText: buildUrlScanText,
     isRecoveryAddress: isRecoveryAddress,
     isHarmlessAddress: isHarmlessAddress,
+    addressCanWait: addressCanWait,
     isRecoverySearch: isRecoverySearch,
     readsAsRecovery: readsAsRecovery,
     readsAsPlainMention: readsAsPlainMention,

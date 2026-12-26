@@ -2,6 +2,17 @@
 
 All notable project changes should be documented here going forward.
 
+## [Unreleased]
+
+### Fixed
+- **The AI text blocker (the sixth door) holds a page only if it has an adult word on it, or in the site's name.** The model adds up every word, so sign-in pages, a bot check and an algorithm site read as adult on "if", "not" and "login". Of 43 ordinary pages people reported, or like them, loaded again on 2026-12-26, 7 were still held at Strict; now 1 is, a site that is already allowed. On sites the model never trained on, it holds the same 278 adult pages as before.
+- **The address door (the fourth) no longer holds a page for its address alone when the address isn't looking for it.** News about a porn law, Wikipedia's article and a sign-in page with the word in its return address stay covered while the page-text door reads them, and open if it has nothing against them. A search, "free", "videos", words about minors and "hentai" are still held at once, and so is a page with too little text to read.
+- **Pornic, Pornichet, Pornainen, XXXLutz and Thai names such as Siriporn** are no longer read as adult site names.
+- 16 ordinary sites came off the blocklist, most of them local businesses in Pornic and Pornichet.
+
+### Added
+- 116 sites people reported as missing are on the blocklist. A family DNS filter calls each of them adult.
+
 ## [2.0.16] - 2026-12-22
 
 ### Added

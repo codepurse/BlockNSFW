@@ -212,3 +212,13 @@ test('AMBIGUOUS_HOST_KEYWORDS: documents the rejected seed list', () => {
       'AMBIGUOUS_HOST_KEYWORDS missing documentation for ' + t);
   }
 });
+
+test('ordinary names with an adult word in their letters are taken out before the check', () => {
+  const left = host => /porn|xxx/.test(HK.withoutOrdinaryNames(host));
+  for (const host of ['pornic.fr', 'www.ville-pornic.fr', 'yoga-pornichet.com', 'pornainen.fi', 'www.xxxlutz.de', 'xxxlshop.at', 'siriporn.com', 'pornchai.co.th']) {
+    assert.equal(left(host), false, host);
+  }
+  for (const host of ['srpski-pornic.blogspot.com', 'pornic.biz', 'pornichd.fr', 'xxxlutz-porn.com', 'pornchai-xxx.com', 'xxxl-tube.com', 'camporn.com', 'pornhub.com', 'siripornhd.com']) {
+    assert.equal(left(host), true, host);
+  }
+});

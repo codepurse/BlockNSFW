@@ -266,6 +266,34 @@
     return !HOST_SEEKING_STEMS.test(rest);
   }
 
+  // Ordinary names that happen to have an adult word's letters in them, which
+  // content.js's early check read as adult and held before the page opened:
+  //   Pornic, Pornichet   seaside towns in France. "pornić" is also what Balkan
+  //                       adult sites call a clip, so Pornic only on .fr/.bzh.
+  //   Pornainen           a municipality in Finland.
+  //   XXXLutz             a furniture chain in a dozen countries.
+  //   Siriporn, Pornchai  Thai given names, at the start of a label only:
+  //                       "amporn" is also the end of "camporn".
+  // Taken out of the name before it is checked, so "pornchai-xxx.com" and
+  // "xxxlutz-porn.com" are still held. Each was looked for in data/HOSTS.txt
+  // (2026-12-26) and names no adult site there.
+  var ORDINARY_NAMES = new RegExp(
+    '(^|[.-])(?:' +
+      'pornichet|pornainen|xxxl(?:utz|shop|group|digital)|' +
+      '(?:siri|som|supa|jira|chira|thana|wilai|urai|natta|kanya|pattara|wara|sasi|suda|chuti|kitti)porn|' +
+      'porn(?:chai|thip|sak|pimol|sawan|thep|napa|prapa|wipa)' +
+    ')(?=[.-]|$)', 'g');
+  var PORNIC = /(^|[.-])pornic(?=[.-])(?=.*\.(?:fr|bzh)$)/g;
+
+  /**
+   * The hostname with those names blanked out, for a check that looks for an
+   * adult word anywhere inside it.
+   */
+  function withoutOrdinaryNames(hostname) {
+    return String(hostname == null ? '' : hostname).toLowerCase()
+      .replace(ORDINARY_NAMES, '$1').replace(PORNIC, '$1');
+  }
+
   // Internal: run the strict scan over one form of the hostname.
   function labelMatches(candidate) {
     if (!candidate) return false;
@@ -319,6 +347,7 @@
     SAFE_HOST_TOKENS: SAFE_HOST_TOKENS,
     safeHostMatches: safeHostMatches,
     recoveryHostMatches: recoveryHostMatches,
+    withoutOrdinaryNames: withoutOrdinaryNames,
     matchesAdultKeywordHost: matchesAdultKeywordHost
   };
 

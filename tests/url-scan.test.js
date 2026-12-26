@@ -7,7 +7,7 @@
 // same page with the filter turned off must still block.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildUrlScanText, isFilterSwitchEngaged, isRecoverySearch } = require('../shared/url-scan.js');
+const { buildUrlScanText, isFilterSwitchEngaged, isRecoverySearch, addressCanWait } = require('../shared/url-scan.js');
 
 // The regex the early block runs over buildUrlScanText's output.
 const EARLY_PATH_KEYWORDS = /\b(porn|porno|pornography|xxx|nsfw|hentai|nude|naked|erotic)\b/i;
@@ -166,4 +166,17 @@ test('isRecoverySearch reads whole words', () => {
   // "nonstop" is not "stop", and "helpless" is not "help".
   assert.equal(isRecoverySearch('https://www.google.com/search?q=nonstop+porn'), false);
   assert.equal(isRecoverySearch('https://www.google.com/search?q=helpless+porn'), false);
+});
+
+test('an address that only mentions it can wait for the page to be read', () => {
+  for (const url of [
+    'https://www.bbc.com/news/porn-age-check-law', 'https://en.wikipedia.org/wiki/Pornography',
+    'https://plato.stanford.edu/entries/pornography-censorship/', 'https://stackoverflow.com/questions/1/detect-nsfw-images-in-python',
+    'https://id.site.org/authorize?return=https%3A%2F%2Fsite.org%2Fnews%2Fporn-law'
+  ]) assert.equal(addressCanWait(url), true, url);
+  for (const url of [
+    'https://site.net/free-porn', 'https://site.net/porn-videos/', 'https://site.net/teen-porn', 'https://site.net/porn-in-schools',
+    'https://site.net/unblocked-porn', 'https://site.net/hentai/123', 'https://site.net/nude-xxx', 'https://site.net/naked-girls',
+    'https://www.google.com/search?q=porn', 'https://x.com/search?q=porn', 'https://site.net/news/porn-law?tag=nude', 'https://site.net/plain'
+  ]) assert.equal(addressCanWait(url), false, url);
 });

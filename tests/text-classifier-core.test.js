@@ -438,3 +438,14 @@ test('performance: an 8,000-character page scores in well under a frame', () => 
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   assert.ok(ms < 50, `scorePage took ${ms.toFixed(1)} ms`);
 });
+
+test('hasAdultWord finds one in many languages, not inside an ordinary word', () => {
+  for (const text of ['Free porn', 'Sexy MILFs', 'videos of cum', 'порно видео', '無修正動画', '야동 모음', 'افلام سكس', 'szexvideók', 'nackte Frauen', 'adults only']) {
+    assert.equal(require('../shared/text-classifier-core.js').hasAdultWord(text), true, text);
+  }
+  for (const text of ['', 'Document analysis under the circumstances', 'Just a moment... Verify you are not a robot', 'Анализ данных', 'Moby Dickens and the peacock', 'Titanic: accumulated costs']) {
+    assert.equal(require('../shared/text-classifier-core.js').hasAdultWord(text), false, text);
+  }
+  for (const host of ['essex.ac.uk', 'sussex.gov.uk', 'middlesexcounty.org', 'milford.edu', 'netflix.com']) assert.equal(require('../shared/text-classifier-core.js').hasAdultWord('', host), false, host);
+  for (const host of ['freesextube.net', 'milfzone.com']) assert.equal(require('../shared/text-classifier-core.js').hasAdultWord('', host), true, host);
+});

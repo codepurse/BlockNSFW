@@ -44,10 +44,11 @@ function contentConst(name) {
 
 // A page: title, meta contents, visible lines, and what the AI image blocker
 // found on it ({ checked, blocked }). Returns what the extension did.
-function runScan({ title = '', metas = [], lines = [], strictness = 'balanced', images = { checked: 0, blocked: 0 }, model = MODEL }) {
+function runScan({ title = '', metas = [], lines = [], strictness = 'balanced', images = { checked: 0, blocked: 0 }, model = MODEL, host = 'site.net' }) {
   const redirects = [];
   const sandbox = {
     TextClassifier: TC,
+    UrlScan: require('../shared/url-scan.js'),
     textModel: model,
     textModelReady: !!model,
     textScanPending: false,
@@ -61,7 +62,8 @@ function runScan({ title = '', metas = [], lines = [], strictness = 'balanced', 
       body: {},
       querySelectorAll: () => metas.map(content => ({ getAttribute: () => content })),
     },
-    window: { AIImageBlocker: { pageEvidence: () => ({ ...images }) } },
+    window: { AIImageBlocker: { pageEvidence: () => ({ ...images }) }, location: { hostname: host } },
+    isSignInPage: () => false,
     getSearchEngine: () => null,
     isExtensionStorePage: () => false,
     isLocalPage: () => false,
@@ -78,6 +80,11 @@ function runScan({ title = '', metas = [], lines = [], strictness = 'balanced', 
     ${contentFunctionSource('getAiTextThresholds')}
     ${contentFunctionSource('gatherTextForModel')}
     ${contentFunctionSource('getAiImageEvidence')}
+    const MASKED_NUMBER_REGEX = ${contentConst('MASKED_NUMBER_REGEX')};
+    const MASKED_NUMBER_SPACED_REGEX = ${contentConst('MASKED_NUMBER_SPACED_REGEX')};
+    ${contentFunctionSource('withoutMaskedNumbers')}
+    ${contentFunctionSource('withoutPlainXxx')}
+    ${contentFunctionSource('pageHasAdultWord')}
     ${contentFunctionSource('checkPageTextWithModel')}
     this.result = checkPageTextWithModel();
     this.thresholds = getAiTextThresholds(aiTextStrictness);
@@ -318,4 +325,27 @@ test('without a model the scan does nothing and the constants remain as a fallba
   const { blocked, thresholds } = runScan({ ...ADULT, model: null });
   assert.equal(blocked, false);
   assert.ok(thresholds.block > 0 && thresholds.block < 1);
+});
+
+// The model adds up ordinary words. These read as adult to it at Strict, and
+// people reported pages like them held: sign-in forms, a bot check.
+const SURE = { ...MODEL, thresholds: { strict: { block: 0.2, fuse: 0.05 } } };
+
+test('a page with no adult word is never held, whatever the model says', () => {
+  const page = {
+    title: 'Login - Principal',
+    lines: ['If you are not able to login, check that cookies are on in your browser.',
+      'Does this page not work? Call us if you have not received your code, 555-XXX-XXXX.'],
+    strictness: 'strict',
+    model: SURE,
+  };
+  assert.equal(runScan(page).blocked, false);
+  assert.equal(runScan({ ...page, images: { checked: 8, blocked: 8 } }).blocked, false, 'nor with misread pictures');
+  assert.equal(runScan({ ...page, lines: [...page.lines, 'Hot milf videos'] }).blocked, true, 'one adult word and the verdict stands');
+});
+
+test('the name of the site counts as a word', () => {
+  const page = { title: 'Home', lines: ['Browse all the videos, categories, models and channels, updated every day.'], strictness: 'strict', model: { ...MODEL, thresholds: { strict: { block: 0.0001, fuse: 0 } } } };
+  assert.equal(runScan({ ...page, host: 'www.essex.ac.uk' }).blocked, false);
+  assert.equal(runScan({ ...page, host: 'www.lovesextube.com' }).blocked, true);
 });
