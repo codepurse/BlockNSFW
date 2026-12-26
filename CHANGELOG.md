@@ -100,6 +100,21 @@ All notable project changes should be documented here going forward.
 
 ### Fixed
 
+- **A phone is much less likely to shut BlockNSFW down.** With the AI image
+  blocker on, pictures are judged in a hidden page. When the process of a page
+  like that is killed, a Chromium browser unloads the whole extension, and
+  nothing is blocked until someone turns it back on. Phones kill background
+  processes when memory runs low. The page was meant to close after five idle
+  minutes, but the timer was in the background worker, which the browser stops
+  after half a minute, so it stayed open for good. It now closes itself: after
+  five idle minutes on a computer, one on a phone, and three seconds after you
+  leave the browser or the tab on a phone. It never closes with a picture
+  being judged or a model downloading, and a picture that meets it closing is
+  asked again in a new one. A kill while pictures are being judged can still
+  unload the extension; that part is the browser's. Reported on Vivaldi for
+  Android (issue 56); reproduced and tested in Chrome on a computer, not on a
+  phone. (`closeWhenIdle` in `offscreen.js`, `askOffscreen` in
+  `background.js`, `tellPageHidden` in `ai-image-blocker.js`)
 - **Every blocked page is counted, in Chrome too.** Chrome puts an extension's
   background to sleep after half a minute with nothing to do, and drops a
   message from a page that is gone before it wakes. A held page is gone in a

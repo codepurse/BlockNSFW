@@ -218,6 +218,12 @@
         <h3 class="group-label">Fixed</h3>
         <ul class="rows rows-closed">
           <li class="entry">
+            <h4 class="entry-title">Phones are less likely to shut BlockNSFW down</h4>
+            <p class="entry-body">
+              With the AI image blocker on, part of BlockNSFW stayed open in the background. If a phone closed it to free up memory, the browser turned the whole extension off, and nothing was blocked until you turned it back on. That part now closes by itself when it isn&rsquo;t needed. It can still happen while pictures are being checked, but much less often. Thank you to the person who reported it.
+            </p>
+          </li>
+          <li class="entry">
             <h4 class="entry-title">Your blocklist holds inside more sites</h4>
             <p class="entry-body">
               Some sites change page without loading a new one. If you blocked one part of a site like that, you could still reach it by clicking around inside the site. Now it&rsquo;s blocked there too, and so are your patterns and the lists you follow.

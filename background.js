@@ -355,28 +355,25 @@ async function ensureOffscreenDocument() {
     }
   }
   _offscreenCreating = null;
-  touchOffscreenDocument();
   return true;
 }
 
-// The offscreen document persists for the browser session once created, holding
-// a live WebGL context and — by design, see offscreen.js — every model that has
-// been initialised, so switching model in settings leaves both resident. That
-// persistence is right while the feature is in use; nothing was releasing it
-// when it stopped being used. Firefox reclaims the equivalent automatically by
-// suspending its event page, so this is a Chromium-only leak.
-const OFFSCREEN_IDLE_MS = 5 * 60 * 1000;
-let _offscreenIdleTimer = null;
-
-function touchOffscreenDocument() {
-  if (!offscreenAvailable()) return;
-  clearTimeout(_offscreenIdleTimer);
-  _offscreenIdleTimer = setTimeout(closeOffscreenDocument, OFFSCREEN_IDLE_MS);
-}
+// The offscreen document closes itself once nobody needs it (closeWhenIdle in
+// offscreen.js). The timer must not live here: it did until 2.0.16, as a
+// five-minute setTimeout, and the browser stops this worker after about 30
+// seconds idle and the timer with it, so the document was never closed. That
+// matters beyond the memory it holds. When the process of an open offscreen
+// document dies, Chromium unloads the WHOLE extension until someone reloads
+// it, and a phone short of memory kills background processes all the time
+// (issue 56). With no document open, the same kill costs nothing: the worker
+// starts again at the next page.
+//
+// This closes it at once, for when the AI image blocker is switched off.
+// Counted, so a request cut off by it doesn't open the document again.
+let _offscreenShutdowns = 0;
 
 async function closeOffscreenDocument() {
-  clearTimeout(_offscreenIdleTimer);
-  _offscreenIdleTimer = null;
+  _offscreenShutdowns++;
   if (!offscreenAvailable() || typeof chrome.offscreen.closeDocument !== 'function') return;
   // Deliberately does NOT gate on hasOffscreenDocument(): that reads
   // chrome.runtime.getContexts, which is Chrome 116+, so on 109-115 it always
@@ -402,10 +399,55 @@ function sendToOffscreen(payload, timeoutMs) {
       settled = true;
       clearTimeout(timer);
       const lastErr = browserAPI.runtime.lastError;
-      if (lastErr) return reject(new Error(lastErr.message || String(lastErr)));
+      if (lastErr) {
+        // Nobody answered: the document was closing, or already gone.
+        const gone = new Error(lastErr.message || String(lastErr));
+        gone.offscreenGone = true;
+        return reject(gone);
+      }
       resolve(res);
     });
   });
+}
+
+// Android, whatever the page is told: "Desktop site" changes the user agent
+// but not this. The document closes sooner there (see offscreen.js).
+let _runningOnPhone = null;
+function runningOnPhone() {
+  if (!_runningOnPhone) {
+    _runningOnPhone = (async () => {
+      try {
+        const info = await browserAPI.runtime.getPlatformInfo();
+        return !!info && info.os === 'android';
+      } catch (_) {
+        return false;
+      }
+    })();
+  }
+  return _runningOnPhone;
+}
+
+// Opens the offscreen document if it isn't open, and asks it. The document
+// closes itself when idle, so a request can meet one that is just going away.
+// This worker can't judge pictures itself where offscreen documents exist
+// (see preloadAiRuntime), so giving up there would show a picture unchecked:
+// open it again and ask again. Closing takes a moment, hence the waits.
+const OFFSCREEN_RETRY_WAITS_MS = [100, 300, 1000];
+
+async function askOffscreen(payload, timeoutMs) {
+  const phone = await runningOnPhone();
+  const shutdowns = _offscreenShutdowns;
+  for (let attempt = 0; ; attempt++) {
+    await ensureOffscreenDocument();
+    try {
+      return await sendToOffscreen({ ...payload, phone }, timeoutMs);
+    } catch (err) {
+      const retry = err && err.offscreenGone && attempt < OFFSCREEN_RETRY_WAITS_MS.length &&
+        shutdowns === _offscreenShutdowns;
+      if (!retry) throw err;
+      await new Promise((resolve) => setTimeout(resolve, OFFSCREEN_RETRY_WAITS_MS[attempt]));
+    }
+  }
 }
 
 // A bundled model is a local file read; a model whose weights come off the
@@ -3120,8 +3162,7 @@ async function clearModelWeights(model) {
   let cleared = false;
   if (offscreenAvailable()) {
     try {
-      await ensureOffscreenDocument();
-      const res = await sendToOffscreen(
+      const res = await askOffscreen(
         { op: 'clear_weights', model: descriptor.id }, 15000);
       cleared = !!(res && res.cleared);
     } catch (_) {}
@@ -3384,9 +3425,8 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // still get blocked (just slower).
       if (message.src && offscreenAvailable()) {
         try {
-          await ensureOffscreenDocument();
           const requested = self.AiImageModels.resolveModel(message.model);
-          let res = await sendToOffscreen({
+          let res = await askOffscreen({
             op: 'classify', src: message.src, model: requested.id
           }, classifyTimeoutFor(requested.id));
           // Offscreen says which model judged it: the bundled one fills in
@@ -3397,7 +3437,7 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
             const fallbackId = self.AiImageModels.FALLBACK_MODEL_ID;
             console.warn('[BlockNSFW] offscreen', requested.id, 'classify failed,',
               'falling back to', fallbackId + ':', res && res.error);
-            res = await sendToOffscreen({
+            res = await askOffscreen({
               op: 'classify', src: message.src, model: fallbackId
             }, classifyTimeoutFor(fallbackId));
             servedBy = fallbackId;
@@ -3457,9 +3497,8 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       if (offscreenAvailable()) {
         try {
-          await ensureOffscreenDocument();
           for (const candidateId of candidates) {
-            const res = await sendToOffscreen({
+            const res = await askOffscreen({
               op: 'ping',
               forceRetry: message.forceRetry === true,
               waitForDownload,
@@ -3469,6 +3508,8 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
               sendResponse({
                 ready: true,
                 backend: res.backend,
+                // The page says when it is left, so the document can close.
+                phone: await runningOnPhone(),
                 model: candidateId,
                 fellBackFrom: candidateId === requested.id ? null : requested.id,
                 requestedError: candidateId === requested.id ? '' : requestedError
@@ -3542,8 +3583,7 @@ browserAPI.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       if (offscreenAvailable()) {
         try {
-          await ensureOffscreenDocument();
-          const res = await sendToOffscreen(
+          const res = await askOffscreen(
             { op: 'model_status', model: descriptor.id }, 15000);
           if (res && res.success) { sendResponse({ ...res, bundled: false }); return; }
         } catch (_) {}

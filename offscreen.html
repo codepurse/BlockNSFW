@@ -8,8 +8,9 @@
   <!--
     Offscreen document: hosts the NSFW.js image classifier on the WebGL (GPU)
     backend. Unlike the MV3 service worker, an offscreen document has a DOM and
-    a WebGL context, and it persists (it is not killed on idle), so the model
-    loads once and inference is GPU-fast. Scripts are loaded as extension
+    a WebGL context, and it stays open while pictures are being judged, so the
+    model loads once and inference is GPU-fast. It closes itself when idle
+    (closeWhenIdle in offscreen.js). Scripts are loaded as extension
     resources (script-src 'self'), so no CSP relaxation is needed.
   -->
   <!--

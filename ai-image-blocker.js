@@ -32,6 +32,10 @@
     queuedImages: new WeakSet(),
     lru: new Map(),
     settings: null,
+    // On a phone (the worker says so), and this page is being unloaded rather
+    // than left open behind something else. See tellPageHidden.
+    phone: false,
+    unloading: false,
     // True while the page this frame belongs to is on the whitelist. content.js
     // sets it (setPageAllowed) as soon as it knows; see isAiActive.
     pageAllowed: false
@@ -446,6 +450,32 @@
     return cached ? cached.verdict : 'allow';
   }
 
+  // On a phone, says when the person leaves this page for another app or tab
+  // and nothing here is waiting for a verdict, so the document that judges
+  // pictures closes at once. A phone kills background processes when memory
+  // runs low, and losing that document unloads the whole extension (issue 56).
+  function tellPageHidden() {
+    if (!state.phone || state.unloading || document.visibilityState !== 'hidden') return;
+    if (state.inflight.size > 0 || state.pendingQueue.length > 0) return;
+    try {
+      chrome.runtime.sendMessage({ target: 'offscreen-ai', op: 'page_hidden' },
+        () => { void (chrome.runtime && chrome.runtime.lastError); });
+    } catch (_) {
+      // The extension was updated under this page. Nothing to close.
+    }
+  }
+
+  function watchForLeaving() {
+    if (state.phone) return;
+    state.phone = true;
+    if (window.top !== window) return; // the page itself speaks for its frames
+    // Going to another page hides this one too, after pagehide. That isn't
+    // leaving: the next page needs the document in a moment.
+    window.addEventListener('pagehide', () => { state.unloading = true; });
+    window.addEventListener('pageshow', () => { state.unloading = false; });
+    document.addEventListener('visibilitychange', tellPageHidden);
+  }
+
   function getOrStartClassification(src) {
     if (state.inflight.has(src)) return state.inflight.get(src);
     const promise = (async () => {
@@ -454,6 +484,7 @@
       } finally {
         state.inflight.delete(src);
         drainQueue();
+        tellPageHidden();
       }
     })();
     state.inflight.set(src, promise);
@@ -616,6 +647,7 @@
         return;
       }
       if (result && result.ready) {
+        if (result.phone === true) watchForLeaving();
         state.modelReady = true;
         state.modelFailed = false;
         clearModelRetryTimer();

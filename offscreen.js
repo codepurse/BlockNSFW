@@ -17,6 +17,8 @@
 //   op:'ping'     { model }             -> { ready:true, backend } | { ready:false, error }
 //   op:'model_status' { model }         -> { success, cached }
 //   op:'clear_weights' { model }        -> { success, cleared }
+// Every one of those also carries `phone`. From a page (ai-image-blocker.js):
+//   op:'page_hidden'                    -> no answer; see closeWhenIdle
 
 const Models = self.AiImageModels;
 
@@ -101,6 +103,53 @@ function startDownload(id) {
     .finally(() => { downloading.delete(id); });
 }
 
+// Closing when nobody needs it. The timer lives here because the service
+// worker is stopped after about 30 seconds idle, and a timer in it with it.
+// An open document is a risk to everything else: if its process is killed,
+// Chromium unloads the whole extension until someone reloads it, and phones
+// kill background processes when memory runs low (issue 56). So a phone gets
+// a shorter wait, and a much shorter one once its page is left for another
+// app or tab, before the phone can freeze this timer too. Opening again costs
+// a second or two on the next picture.
+const IDLE_CLOSE_MS = 5 * 60 * 1000;
+const PHONE_IDLE_CLOSE_MS = 60 * 1000;
+const PHONE_HIDDEN_CLOSE_MS = 3 * 1000;
+// A close that hasn't happened after this long isn't going to.
+const CLOSE_GRACE_MS = 2 * 1000;
+let onPhone = false;
+let activeRequests = 0;
+let closing = false;
+let closeTimer = null;
+
+function stillNeeded() {
+  if (activeRequests > 0 || downloading.size > 0) return true;
+  // A failed download is remembered only here. Closing would forget it, and
+  // the next page would start the whole download again straight away.
+  for (const failedAt of downloadFailedAt.values()) {
+    if (Date.now() - failedAt < DOWNLOAD_RETRY_MS) return true;
+  }
+  return false;
+}
+
+function closeWhenIdle(delayMs) {
+  clearTimeout(closeTimer);
+  const wait = delayMs || (onPhone ? PHONE_IDLE_CLOSE_MS : IDLE_CLOSE_MS);
+  closeTimer = setTimeout(() => {
+    if (stillNeeded()) { closeWhenIdle(wait); return; }
+    // From here a request gets no answer, so the worker opens a new document
+    // and asks that one (askOffscreen in background.js).
+    closing = true;
+    closeTimer = setTimeout(() => { closing = false; closeWhenIdle(); }, CLOSE_GRACE_MS);
+    window.close();
+  }, wait);
+}
+
+// Runs a request, and starts the wait over when it is done.
+function keepOpenFor(work) {
+  activeRequests++;
+  return work.finally(() => { activeRequests--; closeWhenIdle(); });
+}
+
 // The model that should judge a picture right now. The bundled model, or a
 // downloaded one already in memory, is used as it is. A downloaded one whose
 // weights are on disk is loaded first (a second or two). One that still has
@@ -161,16 +210,23 @@ async function classify(src, modelId) {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.target !== 'offscreen-ai') return; // not for us
+  if (closing) return; // the worker asks the next document
+  if (typeof message.phone === 'boolean') onPhone = message.phone;
+
+  if (message.op === 'page_hidden') {
+    if (onPhone) closeWhenIdle(PHONE_HIDDEN_CLOSE_MS);
+    return;
+  }
 
   if (message.op === 'classify') {
-    classify(message.src, message.model)
+    keepOpenFor(classify(message.src, message.model))
       .then((res) => sendResponse({ success: true, scores: res.scores, model: res.model }))
       .catch((err) => sendResponse({ success: false, error: err && err.message || String(err) }));
     return true; // async
   }
 
   if (message.op === 'ping') {
-    (async () => {
+    keepOpenFor((async () => {
       const descriptor = Models.resolveModel(message.model);
       // Settings' download button waits for the download itself. Anything
       // else (a page getting ready) is told at once that the model is still
@@ -184,7 +240,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       await loadModel(descriptor.id);
       return { ready: true, backend: activeBackend };
-    })()
+    })())
       .then(sendResponse)
       .catch((err) => sendResponse({ ready: false, error: err && err.message || String(err) }));
     return true; // async
@@ -192,7 +248,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.op === 'model_status') {
     const descriptor = Models.resolveModel(message.model);
-    (async () => {
+    keepOpenFor((async () => {
       const cached = descriptor.bundled
         ? true
         : await self.VitClassifier.isCached(descriptor.id);
@@ -215,19 +271,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         downloadError: downloadError.get(descriptor.id) || '',
         retryMs: DOWNLOAD_RETRY_MS
       });
-    })().catch((err) => sendResponse({ success: false, error: err && err.message || String(err) }));
+    })()).catch((err) => sendResponse({ success: false, error: err && err.message || String(err) }));
     return true; // async
   }
 
   if (message.op === 'clear_weights') {
-    (async () => {
+    keepOpenFor((async () => {
       const descriptor = Models.resolveModel(message.model);
       loaded.delete(descriptor.id);
       const cleared = await self.VitClassifier.clearCachedWeights(descriptor.id);
       sendResponse({ success: true, cleared });
-    })().catch((err) => sendResponse({ success: false, error: err && err.message || String(err) }));
+    })()).catch((err) => sendResponse({ success: false, error: err && err.message || String(err) }));
     return true; // async
   }
 
   return false;
 });
+
+// One that is opened and never asked anything closes too.
+closeWhenIdle();
