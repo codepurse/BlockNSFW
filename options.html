@@ -2744,13 +2744,19 @@
     }
 
     /* New Year 2027: a note from the maker beside a day calendar that is open
-       at today's page. When the card opens, the page for 31 December 2026
-       tears off, once, and lies under the calendar. The ground is held pine in
-       both themes; the calendar is paper in both. It is shown in January 2027
-       only, and its × folds it to one line for good (options-layout.js, which
-       also sets the day). */
+       at today's page. When the card opens and can be seen, the page for
+       31 December 2026 tears off, once, and lies under the calendar, and a few
+       fireworks go up behind it and the letter (ui/new-year.js). The ground is
+       held pine in both themes; the calendar is paper in both. It is shown in
+       January 2027 only, and its × folds it to one line for good
+       (options-layout.js, which also sets the day). */
     #new-year-card {
       --new-year-board: #0d3b31;
+      /* The fireworks: brass, pine, clay and a pale brass. */
+      --new-year-spark-1: #b57f1c;
+      --new-year-spark-2: #1d7a62;
+      --new-year-spark-3: #b8492f;
+      --new-year-spark-4: #d2a548;
       padding: 40px 48px 36px 40px;
       border-top: 0;
       background: var(--color-pine-3);
@@ -2761,10 +2767,18 @@
     @media (prefers-color-scheme: dark) {
       :root:not([data-scheme="light"]) #new-year-card {
         --new-year-board: #0f2620;
+        --new-year-spark-1: #e6b85c;
+        --new-year-spark-2: #8fd3ba;
+        --new-year-spark-3: #ea8f73;
+        --new-year-spark-4: #fbf3df;
       }
     }
     :root[data-scheme="dark"] #new-year-card {
       --new-year-board: #0f2620;
+      --new-year-spark-1: #e6b85c;
+      --new-year-spark-2: #8fd3ba;
+      --new-year-spark-3: #ea8f73;
+      --new-year-spark-4: #fbf3df;
     }
     html[data-new-year-read] #new-year-card {
       padding: 14px var(--space-5);
@@ -2782,6 +2796,18 @@
       display: grid;
       grid-template-columns: 300px minmax(0, 40rem);
       column-gap: 56px;
+    }
+    /* Behind the calendar and the letter, over the whole card. */
+    .new-year-sky {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .new-year-calendar,
+    .new-year-letter {
+      position: relative;
     }
     .new-year-calendar svg {
       display: block;
@@ -2822,6 +2848,14 @@
     .new-year-leaf {
       transform: translate(48px, 460px) rotate(-11deg) scale(0.75);
       animation: new-year-tear 1.1s cubic-bezier(0.45, 0.05, 0.3, 1) 600ms backwards;
+    }
+    /* ui/new-year.js: held until the card is in view, and off for good once it
+       has fallen, so looking at another section doesn't put it back. */
+    #new-year-card[data-show="waiting"] .new-year-leaf {
+      animation-play-state: paused;
+    }
+    #new-year-card[data-show="done"] .new-year-leaf {
+      animation: none;
     }
     .new-year-leaf .new-year-month,
     .new-year-leaf .new-year-weekday {
@@ -8010,6 +8044,8 @@ title/Example Domain/"></textarea>
     <p class="notice-item" id="notice-alert" role="alert"></p>
   </div>
 
+  <!-- The New Year note's fireworks, January 2027. -->
+  <script src="ui/new-year.js"></script>
   <script src="shared/browser-key.js"></script>
   <script src="appwrite-client.js"></script>
   <script src="shared/validate-domain.js"></script>

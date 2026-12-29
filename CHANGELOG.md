@@ -15,7 +15,7 @@ All notable project changes should be documented here going forward.
 
 ### Added
 - 116 sites people reported as missing are on the blocklist. A family DNS filter calls each of them adult.
-- **A New Year note from the maker on Settings › Welcome**, beside a day calendar that is open at today's page. It shows in January 2027 only, and its × folds it to one line for good.
+- **A New Year note from the maker on Settings › Welcome**, beside a day calendar that is open at today's page. When it opens, 31 December tears off and a few fireworks go up behind it: once, for five seconds, without sound, and not with reduced motion. It shows in January 2027 only, and its × folds it to one line for good.
 
 ## [2.0.16] - 2026-12-22
 
