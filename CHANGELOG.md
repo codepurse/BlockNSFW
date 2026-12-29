@@ -2,7 +2,7 @@
 
 All notable project changes should be documented here going forward.
 
-## [Unreleased]
+## [2.0.17] - 2026-12-29
 
 ### Fixed
 - **The AI text blocker (the sixth door) holds a page only if it has an adult word on it, or in the site's name.** The model adds up every word, so sign-in pages, a bot check and an algorithm site read as adult on "if", "not" and "login". Of 43 ordinary pages people reported, or like them, loaded again on 2026-12-26, 7 were still held at Strict; now 1 is, a site that is already allowed. On sites the model never trained on, it holds the same 278 adult pages as before.
