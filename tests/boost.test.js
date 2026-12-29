@@ -158,6 +158,13 @@ test('restore leaves a value the user changed during the boost', () => {
   assert.equal(Boost.restore(changed, boosted.snapshot, 'risk').imageFilterLevel, 'moderate');
 });
 
+test('restore: a key an older version raised goes too, for a boost on during the update', () => {
+  const settings = { ...Boost.overlay({ aiStrictness: 'relaxed' }, 'risk').settings, searchImagesBlurred: true };
+  const back = Boost.restore(settings, { aiStrictness: 'relaxed', searchImagesBlurred: null }, 'risk');
+  assert.equal('searchImagesBlurred' in back, false);
+  assert.equal(back.aiStrictness, 'relaxed');
+});
+
 test('refusal names the boost and when it ends', () => {
   const storm = Boost.refusal({ active: 'storm', until: T0 + HOUR }, T0);
   assert.match(storm, /^Storm Mode is on until .+\. Nothing that loosens protection can be changed until then\.$/);

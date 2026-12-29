@@ -9,6 +9,9 @@ All notable project changes should be documented here going forward.
 - **The address door (the fourth) no longer holds a page for its address alone when the address isn't looking for it.** News about a porn law, Wikipedia's article and a sign-in page with the word in its return address stay covered while the page-text door reads them, and open if it has nothing against them. A search, "free", "videos", words about minors and "hentai" are still held at once, and so is a page with too little text to read.
 - **Pornic, Pornichet, Pornainen, XXXLutz and Thai names such as Siriporn** are no longer read as adult site names.
 - 16 ordinary sites came off the blocklist, most of them local businesses in Pornic and Pornichet.
+- **The blur on image searches ends when Risk Hours or Storm Mode do.** A backup made during either one kept the raised settings, so restoring it left every image search blurred for good, with no switch to end it. The blur now follows Risk Hours and Storm Mode themselves, which also frees anyone already stuck, and a backup holds your own settings, not the raised ones.
+- **Image searches are blurred on Brave Search however you get there.** Brave changes from All to Images without loading a page, so during Risk Hours and Storm Mode its pictures were blurred only when the Images address was opened directly. Going back to All no longer leaves that page blurred either.
+- **Restoring a backup leaves settings and lists as they are during Risk Hours and Storm Mode**, as it already did under the Pact. History, the path and your words still come back.
 
 ### Added
 - 116 sites people reported as missing are on the blocklist. A family DNS filter calls each of them adult.

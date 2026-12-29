@@ -17,8 +17,11 @@
 // photo, the voice and the page you made come back only where there are none.
 // Settings and lists
 // are replaced, but only when the caller allows it: options-backup.js asks
-// for the PIN when one is set and never replaces them while the Pact is on,
-// so a backup is never a way around protection.
+// for the PIN when one is set and never replaces them while the Pact, Storm
+// Mode or Risk Hours are on, so a backup is never a way around protection.
+//
+// Made during Storm Mode or Risk Hours, it holds your own settings and not the
+// raised ones: restored later, those would stay on with nothing to end them.
 //
 // Loaded as a classic <script> in pages and as a CommonJS module in tests.
 
@@ -79,6 +82,8 @@
     ]);
     var Page = mod('YourPage', deps);
     if (Page) out.push(Page.KEY, Page.PHOTO_KEY);
+    var Boost = mod('Boost', deps);
+    if (Boost) out.push(Boost.STATE_KEY);   // read to undo it (make), never carried
     return out.filter(function (k, i) { return out.indexOf(k) === i; });
   }
 
@@ -93,6 +98,11 @@
     SETTINGS_KEYS.forEach(function (k) {
       if (s[k] !== undefined && s[k] !== null) settings[k] = s[k];
     });
+    var Boost = mod('Boost', deps);
+    var boost = Boost ? Boost.normalizeState(s[Boost.STATE_KEY]) : null;
+    if (boost && settings.pblocker_settings) {
+      settings.pblocker_settings = Boost.restore(settings.pblocker_settings, boost.snapshot, boost.active);
+    }
     var photo = Moments.photoSrc(s[Moments.PHOTO_KEY]);
     var voice = Moments.voiceSrc(s[Moments.VOICE_KEY]);
     var Page = mod('YourPage', deps);

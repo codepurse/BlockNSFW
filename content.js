@@ -449,8 +449,8 @@ let mediaObserver = null; // Observer for videos/media
 let debugMode = false; // Verbose logging disabled by default
 let blockedTriggered = false;
 let facebookReelsEnabled = false;
-// Set during Storm Mode and Risk Hours (shared/boost.js); see
-// applySearchImageBlur.
+// On while Storm Mode or Risk Hours are (shared/boost.js); see
+// readSearchImageBlur.
 let searchImagesBlurred = false;
 let instagramReelsEnabled = false;
 
@@ -2047,7 +2047,46 @@ function applySearchImageBlur() {
   (document.head || document.documentElement).appendChild(style);
 }
 
+// `boost` is what storage holds under GATEWAY_BOOST_KEY: there only while Storm
+// Mode or Risk Hours are on. The blur used to be a value in the settings, and a
+// backup made during Risk Hours carried it: restored, every image search stayed
+// blurred for good, with no switch to end it. That value is no longer read.
+//
+// `turn` is searchImageBlurTurn as it stood when storage was asked. The
+// background writes the settings first and the boost after, so the settings
+// changing starts a read, and nothing promises its answer comes before the news
+// of the boost. One that is older than the news says nothing about the boost.
+let searchImageBlurTurn = 0;
+function readSearchImageBlur(boost, turn) {
+  if (turn === searchImageBlurTurn) {
+    searchImagesBlurred = !!(boost && (boost.active === 'storm' || boost.active === 'risk'));
+  }
+  applySearchImageBlur();
+  watchSearchImages();
+}
+
+// Some of these sites change tab in place: Brave goes from All to Images with
+// pushState and loads nothing, so its images were never blurred that way. While
+// Storm Mode or Risk Hours are on, the address is watched on the sites that
+// have an image tab, and on no others.
+const IMAGE_TAB_HOST = /(^|\.)(google|yandex)\.[a-z.]+$|(^|\.)(bing|duckduckgo)\.com$|^(safe\.)?search\.brave\.com$/;
+let searchImagesWatched = false;
+function watchSearchImages() {
+  if (searchImagesWatched || !searchImagesBlurred || !IS_TOP_FRAME) return;
+  if (!IMAGE_TAB_HOST.test(window.location.hostname.toLowerCase())) return;
+  searchImagesWatched = true;
+  try {
+    if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+      window.navigation.addEventListener('currententrychange', applySearchImageBlur);
+      return;
+    }
+  } catch (_) {}
+  // Browsers without the Navigation API: a look at the address once a second.
+  setInterval(applySearchImageBlur, 1000);
+}
+
 async function loadSettings() {
+  const blurTurn = searchImageBlurTurn;
   try {
     const result = await browserAPI.storage.local.get([
       'pblocker_settings',
@@ -2056,6 +2095,7 @@ async function loadSettings() {
       'pblocker_subscriptions',
       'pblocker_subscription_rules',
       'pblocker_color_scheme',
+      GATEWAY_BOOST_KEY,
       UNSAFE_SEARCH_KEY,
       QUIET_LOOK_KEY
     ]);
@@ -2121,8 +2161,7 @@ async function loadSettings() {
     // and scores up to 8000 chars per scan, for a feature the user never chose.
     aiTextBlocker = settings.aiTextBlocker === true;
     aiTextStrictness = settings.aiTextStrictness || 'balanced';
-    searchImagesBlurred = settings.searchImagesBlurred === true;
-    applySearchImageBlur();
+    readSearchImageBlur(result[GATEWAY_BOOST_KEY], blurTurn);
     // A gateway just added should meet the page already open, so the
     // current address is checked again.
     gatewaySettings = settings;
@@ -7104,6 +7143,9 @@ function setupEventListeners() {
     if (changes.pblocker_color_scheme) {
       setHeldUiScheme(changes.pblocker_color_scheme.newValue);
     }
+
+    // Storm Mode or Risk Hours starting or ending, on an image search already open.
+    if (changes[GATEWAY_BOOST_KEY]) readSearchImageBlur(changes[GATEWAY_BOOST_KEY].newValue, ++searchImageBlurTurn);
 
     // Storm Mode or Risk Hours starting closes a gateway already open, and so
     // does the whitelist entry that let this page past it going away.

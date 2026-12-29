@@ -11,8 +11,9 @@ global.Gateways = require('../shared/gateways.js');
 global.Ledger = require('../shared/ledger.js');
 global.Path = require('../shared/path.js');
 global.Progress = require('../shared/progress.js');
+global.Boost = require('../shared/boost.js');
 const Backup = require('../shared/backup.js');
-const { Moments, Ledger, Path, Progress } = global;
+const { Moments, Ledger, Path, Progress, Boost } = global;
 
 const NOW = new Date(2026, 9, 11, 15, 0).getTime();
 const DAY = 24 * 60 * 60 * 1000;
@@ -170,9 +171,28 @@ test('a backup of this same computer adds nothing to its history', () => {
   assert.ok(!(Progress.ELSEWHERE_KEY in writes), 'this computer is never kept beside itself');
 });
 
-test('Settings restores settings only after the PIN, and never under a Pact', () => {
+// 2026-12-29: restored after Risk Hours, such a backup left image searches
+// blurred and everything at strict, with nothing on that would end it.
+test('a backup made during Risk Hours or Storm Mode holds the settings from before it', () => {
+  const mine = { enabled: true, aiImageBlocker: false, aiStrictness: 'relaxed', imageFilterLevel: 'moderate', blockedPageTheme: 'verse' };
+  for (const kind of ['risk', 'storm']) {
+    const boosted = Boost.overlay(mine, kind);
+    assert.equal(boosted.settings.aiStrictness, 'strict', `${kind} raised it`);
+    const store = { ...oldComputer(), pblocker_settings: boosted.settings, [Boost.STATE_KEY]: { active: kind, until: NOW, snapshot: boosted.snapshot } };
+    const backup = JSON.parse(JSON.stringify(Backup.make(store, { now: NOW, id: ID_OLD, app: '' })));
+    for (const [key, value] of Object.entries(mine)) assert.equal(backup.settings.pblocker_settings[key], value, `${kind}: ${key}`);
+    assert.ok(!JSON.stringify(backup).includes(Boost.STATE_KEY), 'that it was on is not carried');
+    assert.equal(store.pblocker_settings.aiStrictness, 'strict', 'and this computer keeps its raised settings');
+    const { writes } = Backup.plan(Backup.parse(JSON.stringify(backup)).backup, {}, { id: ID_NEW, now: NOW, withSettings: true });
+    assert.equal(writes.pblocker_settings.aiStrictness, 'relaxed');
+    assert.ok(!(Boost.STATE_KEY in writes));
+  }
+  assert.ok(Backup.keys().includes(Boost.STATE_KEY), 'Settings reads whether one is on');
+});
+
+test('Settings restores settings only after the PIN, and never under a Pact, Storm Mode or Risk Hours', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'options-backup.js'), 'utf8');
-  assert.match(src, /let withSettings = d\.settings && !pactOn;/);
+  assert.match(src, /let withSettings = d\.settings && !heldBy;/);
   assert.match(src, /withSettings = await requirePINIfSet\('replace your settings and lists from a backup', \{ critical: true \}\);/);
   assert.match(src, /Backup\.plan\(backup, local, \{ id, now, withSettings \}/);
   for (const script of ['build-chrome.ps1', 'build-firefox.ps1']) {

@@ -15,6 +15,8 @@
 // sees the boost without knowing it exists. When it ends, `restore` puts back
 // each value the boost changed, unless the user changed it since. Protection
 // itself is never switched back off: a boost that turned it on leaves it on.
+// The blur on image searches is no setting: content.js reads STATE_KEY for it,
+// so it can't outlast the boost.
 //
 // The background owns all of this (background.js, "Storm Mode and Risk
 // Hours"); pages read STATE_KEY to know whether a boost is on.
@@ -51,8 +53,7 @@
     unsafeSearchEnabled: true,
     pageTextScan: true,
     facebookReelsEnabled: true,
-    instagramReelsEnabled: true,
-    searchImagesBlurred: true
+    instagramReelsEnabled: true
   };
 
   // Lighter: no models switched on that the user had chosen to leave off.
@@ -64,8 +65,7 @@
     aiTextStrictness: 'strict',
     safeSearchEnabled: true,
     unsafeSearchEnabled: true,
-    pageTextScan: true,
-    searchImagesBlurred: true
+    pageTextScan: true
   };
 
   // --- Storm Mode ------------------------------------------------------------
@@ -293,13 +293,15 @@
   }
 
   // Puts back what the boost changed. A key the user has changed since is
-  // left as they set it. `enabled` is never put back to off.
+  // left as they set it. `enabled` is never put back to off. A key an older
+  // version raised and this one doesn't (searchImagesBlurred, up to 2.0.16) is
+  // put back too, for a boost that was on during the update.
   function restore(settings, snapshot, kind) {
     var target = targetFor(kind) || {};
     var next = Object.assign({}, settings || {});
     Object.keys(snapshot || {}).forEach(function (key) {
       if (key === 'enabled') return;
-      if (next[key] !== target[key]) return;
+      if (Object.prototype.hasOwnProperty.call(target, key) && next[key] !== target[key]) return;
       if (snapshot[key] === null) delete next[key];
       else next[key] = snapshot[key];
     });

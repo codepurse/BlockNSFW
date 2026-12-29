@@ -4,10 +4,10 @@
 //
 // Restoring adds history and never takes it away. Settings and lists are
 // replaced only after the PIN (and access code) when one is set, and never
-// while the Pact is on: a backup is not a way around protection. The rest
-// comes back either way.
+// while the Pact, Storm Mode or Risk Hours are on: a backup is not a way around
+// protection. The rest comes back either way.
 //
-// Uses showToast, showConfirmModal, requirePINIfSet and readPact from
+// Uses showToast, showConfirmModal, requirePINIfSet, readPact and Boost from
 // options.js, loaded before it.
 
 (function () {
@@ -62,8 +62,18 @@
     }
   }
 
+  // Why settings and lists stay as they are, or '' when they may be replaced.
+  async function settingsHeldBy() {
+    try {
+      if (typeof Pact !== 'undefined' && !!Pact && Pact.isActive(await readPact())) return 'the Pact is on';
+    } catch (_) {}
+    const boost = Boost ? await Boost.readState(browserAPI.storage.local) : null;
+    if (!boost) return '';
+    return boost.active === 'storm' ? 'Storm Mode is on' : 'your risk hours are on';
+  }
+
   // What's in it, in a sentence or two, for the question before restoring.
-  function summary(d, pactOn) {
+  function summary(d, heldBy) {
     const what = [];
     if (d.days) what.push(plural(d.days, 'day', 'days') + ' of history');
     if (d.pathDays) what.push(`the path to day ${d.pathDays}`);
@@ -74,8 +84,8 @@
     const from = [d.from ? `from ${d.from}` : '', d.when ? `saved ${formatDay(d.when)}` : ''].filter(Boolean).join(', ');
     let text = `This backup${from ? ` (${from})` : ''} holds ${what.length ? what.join(', ') : 'no history yet'}. It’s added to what’s here, and nothing here is lost.`;
     if (d.settings) {
-      text += pactOn
-        ? ' Your settings and lists stay as they are while the Pact is on.'
+      text += heldBy
+        ? ` Your settings and lists stay as they are while ${heldBy}.`
         : ' Your settings and lists are replaced with the backup’s.';
     }
     return text;
@@ -99,16 +109,15 @@
     }
     const backup = parsed.backup;
     const d = Backup.describe(backup);
-    let pactOn = false;
-    try { pactOn = typeof Pact !== 'undefined' && !!Pact && Pact.isActive(await readPact()); } catch (_) {}
+    const heldBy = await settingsHeldBy();
     const confirmed = await showConfirmModal({
       title: 'Restore this backup?',
-      description: summary(d, pactOn),
+      description: summary(d, heldBy),
       confirmText: 'Restore'
     });
     if (!confirmed) return;
 
-    let withSettings = d.settings && !pactOn;
+    let withSettings = d.settings && !heldBy;
     let skippedForPin = false;
     if (withSettings) {
       withSettings = await requirePINIfSet('replace your settings and lists from a backup', { critical: true });
@@ -134,7 +143,7 @@
       if (Object.keys(writes).length) await browserAPI.storage.local.set(writes);
       let message = 'Backup restored.';
       if (settings) message += ' Your settings and lists are the backup’s now.';
-      else if (d.settings && pactOn) message += ' Your settings stayed as they are, because the Pact is on.';
+      else if (d.settings && heldBy) message += ` Your settings stayed as they are, because ${heldBy}.`;
       else if (skippedForPin) message += ' Your settings stayed as they are, since the PIN wasn’t entered.';
       showToast(message, 'success');
       if (settings) setTimeout(() => location.reload(), 1500);
