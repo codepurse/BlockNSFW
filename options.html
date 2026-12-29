@@ -1898,6 +1898,7 @@
       padding: var(--space-3) 0;
     }
     html[data-release-read] #release-card > :not(.welcome-strip),
+    html[data-new-year-read] #new-year-card > :not(.welcome-strip),
     html[data-letter-back-read] #letter-back-card > :not(.welcome-strip),
     html[data-holiday-read] #holiday-card > :not(.welcome-strip),
     html[data-pass-read] #pass-card > :not(.welcome-strip),
@@ -1908,6 +1909,7 @@
       display: none;
     }
     html[data-release-read] #release-card > .welcome-strip,
+    html[data-new-year-read] #new-year-card > .welcome-strip,
     html[data-letter-back-read] #letter-back-card > .welcome-strip,
     html[data-holiday-read] #holiday-card > .welcome-strip,
     html[data-pass-read] #pass-card > .welcome-strip,
@@ -1918,6 +1920,7 @@
       display: flex;
     }
     html[data-release-gone] #release-card,
+    html[data-new-year-gone] #new-year-card,
     html[data-letter-back-gone] #letter-back-card,
     html[data-holiday-gone] #holiday-card {
       display: none;
@@ -2079,7 +2082,8 @@
        under it keep a smaller one, and What's New, after the last band, a
        wider one. A hidden card (out of its days) still counts as the sibling
        here, so each gap holds whichever cards are showing. */
-    #dev-message-card + #x-card,
+    #dev-message-card + #new-year-card,
+    #new-year-card + #x-card,
     #x-card + #story-card,
     #story-card + #letter-back-card,
     #letter-back-card + #holiday-card,
@@ -2735,6 +2739,190 @@
     }
     @media (max-width: 640px) {
       #x-card {
+        padding: var(--space-5);
+      }
+    }
+
+    /* New Year 2027: a note from the maker beside a day calendar that is open
+       at today's page. When the card opens, the page for 31 December 2026
+       tears off, once, and lies under the calendar. The ground is held pine in
+       both themes; the calendar is paper in both. It is shown in January 2027
+       only, and its × folds it to one line for good (options-layout.js, which
+       also sets the day). */
+    #new-year-card {
+      --new-year-board: #0d3b31;
+      padding: 40px 48px 36px 40px;
+      border-top: 0;
+      background: var(--color-pine-3);
+      color: var(--color-ink);
+      overflow: hidden;
+      container-type: inline-size;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-scheme="light"]) #new-year-card {
+        --new-year-board: #0f2620;
+      }
+    }
+    :root[data-scheme="dark"] #new-year-card {
+      --new-year-board: #0f2620;
+    }
+    html[data-new-year-read] #new-year-card {
+      padding: 14px var(--space-5);
+    }
+    #new-year-card .welcome-strip-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    #new-year-card .welcome-strip-open {
+      color: var(--color-pine);
+    }
+    .new-year-band {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 40rem);
+      column-gap: 56px;
+    }
+    .new-year-calendar svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .new-year-board {
+      fill: var(--new-year-board);
+    }
+    .new-year-hole {
+      fill: var(--color-pine-3);
+    }
+    .new-year-month {
+      font-family: var(--font-sans);
+      font-size: 17px;
+      font-weight: 600;
+      fill: #1a1a16;
+    }
+    .new-year-day {
+      font-family: var(--font-display);
+      font-size: 268px;
+      font-weight: 400;
+      letter-spacing: -0.05em;
+      font-variant-numeric: lining-nums;
+      fill: #0d3b31;
+    }
+    .new-year-day[data-digits="2"] {
+      font-size: 208px;
+      transform: translateY(-18px);
+    }
+    .new-year-weekday {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-style: italic;
+      fill: #1a1a16;
+    }
+    .new-year-leaf {
+      transform: translate(48px, 460px) rotate(-11deg) scale(0.75);
+      animation: new-year-tear 1.1s cubic-bezier(0.45, 0.05, 0.3, 1) 600ms backwards;
+    }
+    .new-year-leaf .new-year-month,
+    .new-year-leaf .new-year-weekday {
+      fill: #57574d;
+    }
+    .new-year-leaf .new-year-day {
+      fill: #6e6d63;
+    }
+    /* From its place on the pad, over today's page. */
+    @keyframes new-year-tear {
+      from { transform: translate(20px, 58px) rotate(0deg) scale(1); }
+    }
+    .new-year-letter {
+      min-width: 0;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    .new-year-title {
+      font-family: var(--font-display);
+      font-size: 46px;
+      font-weight: 400;
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      color: var(--color-ink);
+      text-wrap: balance;
+    }
+    .new-year-title em {
+      display: block;
+      font-style: italic;
+      color: var(--color-pine);
+    }
+    .new-year-title:focus {
+      outline: none;
+    }
+    .new-year-letter p {
+      margin-top: 14px;
+      text-wrap: pretty;
+    }
+    .new-year-title + p {
+      margin-top: 24px;
+    }
+    .new-year-letter .new-year-wish {
+      margin: 22px 0 20px;
+      font-family: var(--font-display);
+      font-size: 27px;
+      font-style: italic;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      color: var(--color-pine);
+    }
+    /* Room around the word for the script's swashes, which run past it. */
+    .new-year-letter .new-year-sign {
+      padding: 0 18px 0 2px;
+      font-family: var(--font-signature);
+      font-size: 60px;
+      line-height: 1;
+    }
+    .new-year-dismiss {
+      position: absolute;
+      top: var(--space-2);
+      right: var(--space-2);
+      z-index: 1;
+      color: var(--color-ink);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .new-year-leaf {
+        animation: none;
+      }
+    }
+    @container (max-width: 50rem) {
+      .new-year-band {
+        grid-template-columns: 220px minmax(0, 1fr);
+        column-gap: 36px;
+      }
+      .new-year-title {
+        font-size: 38px;
+      }
+    }
+    /* Too narrow for both side by side: the calendar stands over the letter,
+       without the torn page. */
+    @container (max-width: 38rem) {
+      .new-year-band {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 28px;
+      }
+      .new-year-calendar {
+        width: 190px;
+        height: 281px;
+        overflow: hidden;
+      }
+      .new-year-leaf {
+        display: none;
+      }
+    }
+    @container (max-width: 26rem) {
+      .new-year-title {
+        font-size: 32px;
+      }
+    }
+    @media (max-width: 640px) {
+      #new-year-card {
         padding: var(--space-5);
       }
     }
@@ -5361,8 +5549,9 @@
           <p class="section-desc">What’s new in this version, and where to start.</p>
         </header>
 
-        <!-- Warden leads Welcome, above Your story, the letter back and the
-             Christmas note: the maker asked for it at the very top. -->
+        <!-- Warden leads Welcome, above the New Year note, Your story, the
+             letter back and the Christmas note: the maker asked for it at the
+             very top. -->
         <div class="welcome-card band-pine" id="dev-message-card">
           <button type="button" class="welcome-strip" data-welcome="open">
             <span class="welcome-strip-title">Warden</span>
@@ -5416,9 +5605,64 @@
           </button>
         </div>
 
+        <!-- New Year 2027: a note from the maker, in plain words, beside a day
+             calendar open at today's page (options-layout.js sets it; the page
+             is 1 January until then). It comes straight after Warden, shows
+             through January 2027 only, and opens in full until its × folds it
+             to one line for good. No prices, no asks. The maker chose the
+             direct words. -->
+        <div class="welcome-card" id="new-year-card">
+          <button type="button" class="welcome-strip" data-welcome="open">
+            <span class="welcome-strip-title">Happy New Year</span>
+            <span class="welcome-strip-meta">a note for 2027, from Alfon, who makes BlockNSFW</span>
+            <span class="welcome-strip-open">Show <svg class="icon icon-12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" /></svg></span>
+          </button>
+          <div class="new-year-band">
+            <div class="new-year-calendar">
+              <svg viewBox="0 0 300 716" id="new-year-calendar" role="img" aria-label="A day calendar open at Friday 1 January 2027. The page for 31 December 2026 is torn off." focusable="false">
+                <rect class="new-year-board" width="300" height="444" />
+                <circle class="new-year-hole" cx="150" cy="20" r="5" />
+                <path fill="#cfc8b6" d="M26 60H274V414H26Z" />
+                <path fill="#e4dece" d="M23 60H277V410H23Z" />
+                <path fill="none" stroke="#a59d88" d="M26 410.5H274M29 414.5H271" />
+                <rect fill="#fbf9f4" x="20" y="58" width="260" height="348" />
+                <path fill="#ddd7c7" transform="translate(20 58)" d="M0 0V16L11 13L20 18L34 12L46 17L59 13L73 19L84 14L98 17L111 12L126 18L138 13L152 16L167 12L179 18L193 14L206 17L220 12L233 18L246 14L260 17V0Z" />
+                <text class="new-year-month" x="150" y="112" text-anchor="middle">January 2027</text>
+                <text class="new-year-day" id="new-year-day" x="142" y="316" text-anchor="middle">1</text>
+                <path fill="none" stroke="#1a1a16" d="M44 346.5H256" />
+                <text class="new-year-weekday" id="new-year-weekday" x="150" y="380" text-anchor="middle">Friday</text>
+                <g class="new-year-leaf">
+                  <path fill="#ebe6da" d="M0 16L11 13L20 18L34 12L46 17L59 13L73 19L84 14L98 17L111 12L126 18L138 13L152 16L167 12L179 18L193 14L206 17L220 12L233 18L246 14L260 17V348H0Z" />
+                  <text class="new-year-month" x="130" y="54" text-anchor="middle">December 2026</text>
+                  <text class="new-year-day" data-digits="2" x="122" y="258" text-anchor="middle">31</text>
+                  <path fill="none" stroke="#6e6d63" d="M24 288.5H236" />
+                  <text class="new-year-weekday" x="130" y="322" text-anchor="middle">Thursday</text>
+                </g>
+                <rect fill="#c99a3a" x="14" y="40" width="272" height="24" />
+                <path fill="none" stroke="#1a1a16" stroke-width="2.5" d="M40 52H52M248 52H260" />
+              </svg>
+            </div>
+            <div class="new-year-letter">
+              <h3 class="new-year-title" data-welcome="heading" tabindex="-1">Happy New Year! <em>No porn, no fap in 2027.</em></h3>
+              <p>Hey, it’s Alfon. I make BlockNSFW.</p>
+              <p>So, 2027. I really want this to be the year you quit. I know, you’ve probably said that before. Maybe you said it last January and it lasted a week. That’s okay. Say it again. Most people need more than one try.</p>
+              <p>I won’t lie to you, some nights are going to be rough. You’ll be tired or bored, alone in your room with your phone, and your head will go “just this once.” You already know how that ends, and how you feel after. So when it hits, get up. Leave the phone there. Wash your face, go outside, message someone. Give it ten minutes. It really does pass.</p>
+              <p>And if you mess up, okay, you messed up. Don’t tell yourself the whole year is ruined and go back to it for a month. Just start again the next day.</p>
+              <p>Imagine getting to December and being able to say “I actually did it.” I want that for you so much.</p>
+              <p class="new-year-wish">Let’s make 2027 a good year for us.</p>
+              <p>Okay, that’s it from me. You can do this. Have a great year.</p>
+              <p class="new-year-sign">Alfon</p>
+            </div>
+          </div>
+          <button type="button" class="icon-btn new-year-dismiss" data-welcome="ack" aria-label="Fold this note">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+          </button>
+        </div>
+
         <!-- On X: the maker's first social account, @madebyalfon, made in
              December 2026. A short card on paper, second on Welcome, straight
-             after Warden, as the maker asked: what gets posted there and one
+             after Warden, as the maker asked (in January 2027 the New Year
+             note comes between them): what gets posted there and one
              button to the profile. X carries a lot of
              what people here are trying to stay away from, so it says plainly
              that nobody needs it, and that every update is in the Changelog

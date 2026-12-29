@@ -75,6 +75,19 @@
       only: /^2\.0(\.|$)/,
       gone: 'data-release-gone'
     },
+    // New Year 2027: a note from the maker beside a day calendar. It opens in
+    // full until its × folds it; folded, it stays one line for good, and its
+    // strip opens it again for that visit. Shown through January 2027, by this
+    // computer's calendar.
+    {
+      card: 'new-year-card',
+      attr: 'data-new-year-read',
+      key: 'pblocker_new_year_2027_read',
+      shows: '1',
+      from: new Date(2027, 0, 1).getTime(),
+      until: new Date(2027, 1, 1).getTime(),
+      gone: 'data-new-year-gone'
+    },
     // December 2026: a letter back from the maker, written the week their job
     // came to an end, above the Christmas note. It opens in full until its ×
     // folds it; folded, it stays one line for good, and its strip opens it
@@ -165,6 +178,25 @@
       if (count) parts.push(count + (count === 1 ? ' change' : ' changes'));
       meta.textContent = parts.join(' · ');
     }
+  }
+
+  // The New Year note's day calendar is open at today's page. Outside January
+  // 2027 the note isn't shown, and the page stays at the 1st.
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function setNewYearPage() {
+    var day = document.getElementById('new-year-day');
+    var weekday = document.getElementById('new-year-weekday');
+    var calendar = document.getElementById('new-year-calendar');
+    if (!day || !weekday || !calendar) return;
+    var now = new Date();
+    if (now.getFullYear() !== 2027 || now.getMonth() !== 0) return;
+    var date = String(now.getDate());
+    var name = WEEKDAYS[now.getDay()];
+    day.textContent = date;
+    day.setAttribute('data-digits', String(date.length));
+    weekday.textContent = name;
+    calendar.setAttribute('aria-label', 'A day calendar open at ' + name + ' ' + date +
+      ' January 2027. The page for 31 December 2026 is torn off.');
   }
 
   function initWidthToggle() {
@@ -314,6 +346,9 @@
   function init() {
     initWidthToggle();
     initWelcomeCards();
+    setNewYearPage();
+    // Settings left open past midnight turns the page when it's looked at.
+    window.addEventListener('focus', setNewYearPage);
     initWardenLaunch();
     initNav();
   }

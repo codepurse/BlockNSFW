@@ -35,7 +35,7 @@ function card() {
 }
 
 // Runs options-layout.js once, as a page load would, and returns what it left.
-function load({ version = '1.8.0', stored = {}, now = null } = {}) {
+function load({ version = '1.8.0', stored = {}, now = null, extra = {} } = {}) {
   const attrs = {};
   const root = {
     getAttribute: (n) => (n in attrs ? attrs[n] : null),
@@ -44,7 +44,7 @@ function load({ version = '1.8.0', stored = {}, now = null } = {}) {
     hasAttribute: (n) => n in attrs
   };
   const store = Object.assign({}, stored);
-  const cards = { 'release-card': card(), 'letter-back-card': card(), 'holiday-card': card(), 'story-card': card(), 'x-card': card(), 'pass-card': card(), 'dev-message-card': card(), 'whats-new-card': card() };
+  const cards = { 'release-card': card(), 'new-year-card': card(), 'letter-back-card': card(), 'holiday-card': card(), 'story-card': card(), 'x-card': card(), 'pass-card': card(), 'dev-message-card': card(), 'whats-new-card': card() };
   const meta = element();
   // Attributes as they stood once the <head> script had run, before any
   // listener: what the first paint sees.
@@ -56,13 +56,14 @@ function load({ version = '1.8.0', stored = {}, now = null } = {}) {
       atFirstPaint = Object.assign({}, attrs);
       fn();
     },
-    getElementById: (id) => cards[id] || (id === 'whats-new-strip-meta' ? meta : null),
+    getElementById: (id) => cards[id] || extra[id] || (id === 'whats-new-strip-meta' ? meta : null),
     querySelector: () => null,
     querySelectorAll: (sel) => (sel === '#whats-new-card .wn-list > li' ? new Array(10).fill({}) : [])
   };
+  const listeners = {};
   const context = {
     document,
-    window: { scrollY: 0, addEventListener() {} },
+    window: { scrollY: 0, addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); } },
     localStorage: {
       getItem: (k) => (k in store ? store[k] : null),
       setItem: (k, v) => { store[k] = String(v); }
@@ -77,7 +78,7 @@ function load({ version = '1.8.0', stored = {}, now = null } = {}) {
     };
   }
   vm.runInNewContext(SOURCE, context);
-  return { attrs, atFirstPaint, store, cards, meta };
+  return { attrs, atFirstPaint, store, cards, meta, listeners, context };
 }
 
 test('a fresh install shows both cards in full', () => {
@@ -118,11 +119,11 @@ test('the banner opens on every visit, whatever an earlier build stored', () => 
   assert.ok(!('data-dev-message-read' in atFirstPaint));
 });
 
-test('Warden leads Welcome, then On X, Your story, the letter back, the Christmas note, the 2.0 card, Pass It On and What’s New', () => {
+test('Warden leads Welcome, then the New Year note, On X, Your story, the letter back, the Christmas note, the 2.0 card, Pass It On and What’s New', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
   const section = html.slice(html.indexOf('id="section-welcome"'), html.indexOf('id="section-protection"'));
   const order = [...section.matchAll(/<div class="welcome-card[^"]*" id="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['dev-message-card', 'x-card', 'story-card', 'letter-back-card', 'holiday-card', 'release-card', 'pass-card', 'whats-new-card']);
+  assert.deepEqual(order, ['dev-message-card', 'new-year-card', 'x-card', 'story-card', 'letter-back-card', 'holiday-card', 'release-card', 'pass-card', 'whats-new-card']);
 });
 
 // On X: the maker's first social account, @madebyalfon.
@@ -164,7 +165,7 @@ test('On X folds like the other cards and keeps the band gaps on both sides', ()
   assert.match(html, /html\[data-x-read\] #x-card > :not\(\.welcome-strip\),/);
   assert.match(html, /html\[data-x-read\] #x-card > \.welcome-strip,/);
   assert.match(html, /html\[data-x-read\] #x-card \{\s*padding: 14px var\(--space-5\);/);
-  assert.match(html, /#dev-message-card \+ #x-card,\s*#x-card \+ #story-card,/);
+  assert.match(html, /#dev-message-card \+ #new-year-card,\s*#new-year-card \+ #x-card,\s*#x-card \+ #story-card,/);
 });
 
 // Your story: an ask for how BlockNSFW has helped, by email, to share on the
@@ -244,6 +245,94 @@ test('Your story folds like the other cards and keeps the band gap', () => {
   assert.match(html, /html\[data-story-read\] #story-card \{\s*padding: 14px var\(--space-5\);/);
 });
 
+// The New Year note: January 2027, from the maker, beside a day calendar.
+function newYear() {
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  const start = html.indexOf('<div class="welcome-card" id="new-year-card">');
+  assert.ok(start > 0, 'the New Year note is in Welcome');
+  return html.slice(start, html.indexOf('id="x-card"', start)).replace(/<!--[\s\S]*?-->/g, '');
+}
+
+function page() {
+  const attrs = {};
+  return { textContent: '', attrs, setAttribute(n, v) { attrs[n] = String(v); } };
+}
+
+test('the New Year note shows through January 2027, and not outside it', () => {
+  const at = (...day) => load({ version: '2.0.17', now: new Date(...day).getTime() }).atFirstPaint;
+  assert.ok('data-new-year-gone' in at(2026, 11, 29, 12));
+  assert.ok('data-new-year-gone' in at(2026, 11, 31, 23, 59));
+  assert.ok(!('data-new-year-gone' in at(2027, 0, 1, 0, 0)));
+  assert.ok(!('data-new-year-gone' in at(2027, 0, 31, 23, 59)));
+  assert.ok('data-new-year-gone' in at(2027, 1, 1, 0, 0));
+  assert.ok('data-new-year-gone' in at(2028, 0, 1, 12), 'not again the next year');
+});
+
+test('the New Year note opens in full until its × folds it, then stays one line for good', () => {
+  const now = new Date(2027, 0, 5, 9).getTime();
+  const first = load({ now });
+  assert.ok(!('data-new-year-read' in first.atFirstPaint), 'open by default');
+  first.cards['new-year-card'].parts['[data-welcome="ack"]'].click();
+  assert.ok('data-new-year-read' in first.attrs);
+  assert.ok(first.cards['new-year-card'].parts['[data-welcome="open"]'].focused);
+  assert.equal(first.store.pblocker_new_year_2027_read, '1');
+  const later = load({ now, stored: first.store });
+  assert.ok('data-new-year-read' in later.atFirstPaint, 'folded on the next visit');
+  later.cards['new-year-card'].parts['[data-welcome="open"]'].click();
+  assert.ok(!('data-new-year-read' in later.attrs), 'its strip opens it again');
+  assert.ok(later.cards['new-year-card'].parts['[data-welcome="heading"]'].focused);
+});
+
+test('the New Year calendar is open at today’s page, and turns when Settings is looked at the next day', () => {
+  const open = (...day) => {
+    const extra = { 'new-year-day': page(), 'new-year-weekday': page(), 'new-year-calendar': page() };
+    return { extra, run: load({ now: new Date(...day).getTime(), extra }) };
+  };
+  const first = open(2027, 0, 1, 8).extra;
+  assert.equal(first['new-year-day'].textContent, '1');
+  assert.equal(first['new-year-day'].attrs['data-digits'], '1');
+  assert.equal(first['new-year-weekday'].textContent, 'Friday');
+
+  const { extra, run } = open(2027, 0, 24, 23, 50);
+  assert.equal(extra['new-year-day'].textContent, '24');
+  assert.equal(extra['new-year-day'].attrs['data-digits'], '2', 'two digits take the smaller size');
+  assert.equal(extra['new-year-weekday'].textContent, 'Sunday');
+  assert.match(extra['new-year-calendar'].attrs['aria-label'], /open at Sunday 24 January 2027\./);
+  const next = new Date(2027, 0, 25, 0, 5).getTime();
+  run.context.Date = class extends Date {
+    constructor(...args) { super(...(args.length ? args : [next])); }
+  };
+  run.listeners.focus.forEach((fn) => fn());
+  assert.equal(extra['new-year-day'].textContent, '25');
+  assert.equal(extra['new-year-weekday'].textContent, 'Monday');
+
+  // Outside January 2027 the page is left as the markup has it.
+  assert.equal(open(2026, 11, 29, 12).extra['new-year-day'].textContent, '');
+  assert.match(newYear(), /id="new-year-day"[^>]*>1<\/text>/);
+  assert.match(newYear(), /id="new-year-weekday"[^>]*>Friday<\/text>/);
+});
+
+test('the New Year note keeps the maker’s words, is signed by name, and sells and asks nothing', () => {
+  const card = newYear();
+  assert.match(card, /<h3 class="new-year-title"[^>]*>Happy New Year! <em>No porn, no fap in 2027\.<\/em><\/h3>/);
+  assert.match(card, /Just start again the next day\./);
+  assert.match(card, /Let’s make 2027 a good year for us\./);
+  assert.match(card, /<p class="new-year-sign">Alfon<\/p>/);
+  const text = card.replace(/<[^>]+>/g, ' ');
+  assert.ok(!/\b(Supporter|Lifetime|price|discount|offer|review|upvote)\b/i.test(text), 'no prices, no asks');
+  assert.ok(!/<a\b/.test(card), 'no links');
+  // The folded line can be left up on a shared screen.
+  const strip = card.slice(card.indexOf('class="welcome-strip"'), card.indexOf('class="new-year-band"'));
+  assert.ok(!/porn|fap/i.test(strip.replace(/<[^>]+>/g, ' ')));
+});
+
+test('the torn page falls once, and not at all with reduced motion', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
+  assert.match(html, /\.new-year-leaf \{[^}]*animation: new-year-tear 1\.1s [^;]*backwards;/);
+  assert.ok(!/new-year-tear[^;]*infinite/.test(html));
+  assert.match(html, /@media \(prefers-reduced-motion: reduce\) \{\s*\.new-year-leaf \{\s*animation: none;/);
+});
+
 // The letter back: December 2026, from the maker, to everyone who wrote after
 // the Christmas note, written the week their job came to an end.
 function letterBack() {
@@ -312,11 +401,11 @@ test('the letter back sells nothing and asks nothing, and reads true any day it 
 
 test('the bands under Warden keep the band gap, whichever of them are in their days', () => {
   const html = fs.readFileSync(path.join(ROOT, 'options.html'), 'utf8');
-  assert.match(html, /html\[data-letter-back-gone\] #letter-back-card,\s*html\[data-holiday-gone\] #holiday-card \{\s*display: none;/);
+  assert.match(html, /html\[data-new-year-gone\] #new-year-card,\s*html\[data-letter-back-gone\] #letter-back-card,\s*html\[data-holiday-gone\] #holiday-card \{\s*display: none;/);
   // A hidden card still counts as the sibling, so the chain holds the gap
   // under Warden when the letter back, the note, or both are out of days.
-  assert.match(html, /#dev-message-card \+ #x-card,\s*#x-card \+ #story-card,\s*#story-card \+ #letter-back-card,\s*#letter-back-card \+ #holiday-card,\s*#holiday-card \+ #release-card \{\s*margin-top: var\(--space-4\);/);
-  assert.ok(!/data-(letter-back|holiday)-gone\][^{]*\+/.test(html), 'no gap rule waits on a card being gone');
+  assert.match(html, /#dev-message-card \+ #new-year-card,\s*#new-year-card \+ #x-card,\s*#x-card \+ #story-card,\s*#story-card \+ #letter-back-card,\s*#letter-back-card \+ #holiday-card,\s*#holiday-card \+ #release-card \{\s*margin-top: var\(--space-4\);/);
+  assert.ok(!/data-(new-year|letter-back|holiday)-gone\][^{]*\+/.test(html), 'no gap rule waits on a card being gone');
 });
 
 test('snow settles on the letter back like the other Welcome bands', () => {
